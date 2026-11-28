@@ -80,17 +80,19 @@ public class LargeCapacityTankWidget extends TankWidget {
             int drawHeight = size.height - fluidRenderOffset;
             // drawFluidForGui shrinks the height by one pixel internally
             int pixelHeight = drawHeight - 1;
+            // it also divides by the capacity it is given, which is pixelHeight here
+            if (pixelHeight > 0) {
+                long scaled = (long) lastFluidInTank.amount * pixelHeight / syncedCapacity;
+                int pixels = (int) Math.max(1, Math.min(pixelHeight, scaled));
 
-            long scaled = (long) lastFluidInTank.amount * pixelHeight / syncedCapacity;
-            int pixels = (int) Math.max(1, Math.min(pixelHeight, scaled));
+                FluidStack stackToDraw = lastFluidInTank.copy();
+                stackToDraw.amount = pixels;
 
-            FluidStack stackToDraw = lastFluidInTank.copy();
-            stackToDraw.amount = pixels;
-
-            GlStateManager.disableBlend();
-            RenderUtil.drawFluidForGui(stackToDraw, pixelHeight,
-                    pos.x + fluidRenderOffset, pos.y + fluidRenderOffset, drawWidth, drawHeight);
-            GlStateManager.enableBlend();
+                GlStateManager.disableBlend();
+                RenderUtil.drawFluidForGui(stackToDraw, pixelHeight,
+                        pos.x + fluidRenderOffset, pos.y + fluidRenderOffset, drawWidth, drawHeight);
+                GlStateManager.enableBlend();
+            }
         }
 
         if (overlay != null) {
