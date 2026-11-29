@@ -16,8 +16,10 @@ import net.minecraft.util.ResourceLocation;
  * <p>
  * An item keeps an arbitrary number of <em>Extended Location Identifier</em> folder paths. These are
  * used by the machine GUI both to organize the folder tree (the item appears under <em>every</em> of
- * its locations) and to search: the GUI searches the registered id together with the whole of every
- * location path.
+ * its locations) and to search: the GUI searches the registered id, the localized display name and
+ * the whole of every location path. The display name matters for variant blocks such as BMRF, where
+ * many metadata variants share one registered id but have distinct lang labels ({@code BMRF-258},
+ * etc.).
  * </p>
  *
  * <p>
@@ -85,12 +87,15 @@ public final class ExtendedChiselItem {
     }
 
     /**
-     * The lowercase text the machine GUI searches: the registered id plus every location path. Cached
-     * after the first call.
+     * The lowercase text the machine GUI searches: the registered id, the localized display name and
+     * every location path. The display name lets metadata variants of one block (for example the
+     * BMRF series, whose variants share a registered id but have labels like {@code BMRF-258}) be
+     * found individually. Cached after the first call.
      */
     public String getSearchableText() {
         if (searchableText == null) {
             StringBuilder sb = new StringBuilder(itemId.toLowerCase(Locale.ROOT));
+            sb.append(' ').append(displayName.toLowerCase(Locale.ROOT));
             for (String loc : locations) {
                 sb.append(' ').append(loc.toLowerCase(Locale.ROOT));
             }
