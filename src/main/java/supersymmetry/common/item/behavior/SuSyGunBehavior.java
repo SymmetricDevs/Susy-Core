@@ -51,6 +51,8 @@ public class SuSyGunBehavior implements IItemBehaviour, IItemDurabilityManager, 
     @Getter
     private final int burstIntervalTicks;
     @Getter
+    private final int minMagazineSize;
+    @Getter
     private final int maxMagazineSize;
     @Getter
     private final int reloadTicks;
@@ -79,7 +81,7 @@ public class SuSyGunBehavior implements IItemBehaviour, IItemDurabilityManager, 
 
     public SuSyGunBehavior(double muzzleVelocity, double spread, float damage,
                            int cooldownTicks, List<GunFireMode> fireModes, int burstCount,
-                           int burstIntervalTicks, int maxMagazineSize, int reloadTicks, String caliber,
+                           int burstIntervalTicks, int minMagazineSize, int maxMagazineSize, int reloadTicks, String caliber,
                            GunReloadMode reloadMode, float recoilStrength, double aimTime,
                            Set<AttachmentSlot> attachmentSlots) {
         if (fireModes == null || fireModes.isEmpty()) {
@@ -112,7 +114,8 @@ public class SuSyGunBehavior implements IItemBehaviour, IItemDurabilityManager, 
         this.fireModes = Collections.unmodifiableList(modes);
         this.burstCount = burstCount;
         this.burstIntervalTicks = Math.max(burstIntervalTicks, 1);
-        this.maxMagazineSize = Math.max(maxMagazineSize, 0);
+        this.minMagazineSize = Math.max(minMagazineSize, 0);
+        this.maxMagazineSize = Math.max(maxMagazineSize, minMagazineSize);
         this.reloadTicks = reloadTicks;
         this.caliber = caliber;
         this.reloadMode = reloadMode;
@@ -221,12 +224,20 @@ public class SuSyGunBehavior implements IItemBehaviour, IItemDurabilityManager, 
         } else {
             if (!magTag.hasKey(NBT_CALIBER)) return;
             if (!magTag.getString(NBT_CALIBER).equals(gunBehavior.getCaliber())) return;
+            String ammoType = FULL_METAL_JACKET.name;
+            if (magTag.hasKey(NBT_AMMO_TYPE)) {
+                ammoType = magTag.getString(NBT_AMMO_TYPE);
+            }
             NBTTagCompound gunTag = getOrCreateTag(gun);
+            if (gunTag.hasKey(NBT_AMMO_TYPE)) {
+                if (!gunTag.getString(NBT_AMMO_TYPE).equals(ammoType)) return;
+            }
+
             int currentAmmo = gunBehavior.getAmmo(gun);
             int ammo = magazine.getCount() + currentAmmo;
             if (ammo > gunBehavior.getMaxMagazineSize()) ammo = gunBehavior.getMaxMagazineSize();
             gunTag.setInteger(NBT_AMMO, ammo);
-            gunTag.setString(NBT_AMMO_TYPE, FULL_METAL_JACKET.name);
+            gunTag.setString(NBT_AMMO_TYPE, ammoType);
             gunTag.setInteger(NBT_MAGAZINE_SIZE, gunBehavior.getMaxMagazineSize());
             magazine.shrink(gunBehavior.getMaxMagazineSize() - currentAmmo);
         }
@@ -514,6 +525,7 @@ public class SuSyGunBehavior implements IItemBehaviour, IItemDurabilityManager, 
         private final int cooldownTicks;
         private int burstCount = 1;
         private int burstIntervalTicks = 1;
+        private int minMagazineSize = 0;
         private int maxMagazineSize = 0;
         private int reloadTicks = 0;
         private final String caliber;
@@ -543,7 +555,8 @@ public class SuSyGunBehavior implements IItemBehaviour, IItemDurabilityManager, 
             return this;
         }
 
-        public Builder magazine(int maxSize, int reloadTicks) {
+        public Builder magazine(int minSize, int maxSize, int reloadTicks) {
+            this.minMagazineSize = minSize;
             this.maxMagazineSize = maxSize;
             this.reloadTicks = reloadTicks;
             return this;
@@ -579,7 +592,7 @@ public class SuSyGunBehavior implements IItemBehaviour, IItemDurabilityManager, 
                 resolvedModes.add(burstCount > 1 ? GunFireMode.BURST : GunFireMode.SEMI_AUTO);
             }
             return new SuSyGunBehavior(muzzleVelocity, spread, damage, cooldownTicks, resolvedModes,
-                    burstCount, burstIntervalTicks, maxMagazineSize, reloadTicks, caliber, reloadMode,
+                    burstCount, burstIntervalTicks, minMagazineSize, maxMagazineSize, reloadTicks, caliber, reloadMode,
                     recoilStrength, aimTime, attachmentSlots);
         }
     }

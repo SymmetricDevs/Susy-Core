@@ -58,6 +58,7 @@ public class GunMagazineBehavior implements IItemBehaviour, IItemDurabilityManag
     @Nullable public static ItemStack findValidMagazine(EntityPlayer player, ItemStack gun) {
         if (gun.getItem() instanceof MetaItem metaItem) {
             if (metaItem.getBehaviours(gun).getFirst() instanceof SuSyGunBehavior gunBehavior) {
+                int minMagSize = gunBehavior.getMinMagazineSize();
                 int maxMagSize = gunBehavior.getMaxMagazineSize();
                 String caliber = gunBehavior.getCaliber();
                 if (gunBehavior.getReloadMode() != GunReloadMode.INTEGRAL_MAGAZINE &&
@@ -69,7 +70,7 @@ public class GunMagazineBehavior implements IItemBehaviour, IItemDurabilityManag
                             if (metaItem1.getBehaviours(checkedItem)
                                     .getFirst() instanceof GunMagazineBehavior magBehavior &&
                                     checkedItem.hasTagCompound()) {
-                                if (magBehavior.getMaxCapacity() <= maxMagSize &&
+                                if (magBehavior.getMaxCapacity() <= maxMagSize && magBehavior.getMaxCapacity() >= minMagSize &&
                                         checkedItem.getTagCompound().hasKey(NBT_CALIBER) &&
                                         checkedItem.getTagCompound().hasKey(NBT_AMMO) &&
                                         checkedItem.getTagCompound().hasKey(NBT_AMMO_TYPE)) {

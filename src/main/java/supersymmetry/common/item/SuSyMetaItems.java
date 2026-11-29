@@ -293,109 +293,109 @@ public class SuSyMetaItems {
         // 100-200: guns
         FLINTLOCK_PISTOL = metaItem.addItem(100, "flintlock_pistol").setMaxStackSize(1)
                 .addComponents(gun(100, 20, 6f, 1, CALIBER_PAPER_CARTRIDGE)
-                        .magazine(1, 400).setReloadMode(GunReloadMode.INTEGRAL_MAGAZINE).modes(BOLT_ACTION)
-                        .setRecoil(0.2f).build());
+                        .magazine(1, 1, 400).setReloadMode(GunReloadMode.INTEGRAL_MAGAZINE).modes(BOLT_ACTION)
+                        .setRecoil(0.2f).aimTime(6).build());
         MUSKET = metaItem.addItem(101, "musket").setMaxStackSize(1)
                 .addComponents(gun(200, 12, 9f, 1, CALIBER_PAPER_CARTRIDGE)
-                        .magazine(1, 600).setReloadMode(GunReloadMode.INTEGRAL_MAGAZINE).modes(BOLT_ACTION)
-                        .setRecoil(0.5f).build());
+                        .magazine(1, 1, 600).setReloadMode(GunReloadMode.INTEGRAL_MAGAZINE).modes(BOLT_ACTION)
+                        .setRecoil(0.5f).aimTime(12).build());
         BLUNDERBUSS = metaItem.addItem(102, "blunderbuss").setMaxStackSize(1)
                 .addComponents(gun(50, 40, 12f, 1, CALIBER_PAPER_CARTRIDGE)
-                        .magazine(1, 600).setReloadMode(GunReloadMode.INTEGRAL_MAGAZINE).modes(BOLT_ACTION)
-                        .setRecoil(0.7f).build());
+                        .magazine(1, 1, 600).setReloadMode(GunReloadMode.INTEGRAL_MAGAZINE).modes(BOLT_ACTION)
+                        .setRecoil(0.7f).aimTime(7).build());
         REVOLVER = metaItem.addItem(103, "revolver").setMaxStackSize(1)
                 .addComponents(gun(180, 15, 5f, 6, CALIBER_11x24_BP)
-                        .magazine(6, 300).setReloadMode(GunReloadMode.INTEGRAL_MAGAZINE).modes(SEMI_AUTO)
-                        .setRecoil(0.15f).attachments(SIDEARM_SLOTS).build());
+                        .magazine(6, 6, 300).setReloadMode(GunReloadMode.INTEGRAL_MAGAZINE).modes(SEMI_AUTO)
+                        .setRecoil(0.15f).aimTime(5).attachments(SIDEARM_SLOTS).build());
         BREECHLOADING_RIFLE = metaItem.addItem(104, "breechloading_rifle").setMaxStackSize(1)
                 .addComponents(gun(370, 5, 10f, 1, CALIBER_13x45_BP)
-                        .magazine(1, 200).setReloadMode(GunReloadMode.INTEGRAL_MAGAZINE).modes(BOLT_ACTION)
-                        .setRecoil(0.3f).build());
+                        .magazine(1, 1, 200).setReloadMode(GunReloadMode.INTEGRAL_MAGAZINE).modes(BOLT_ACTION)
+                        .setRecoil(0.3f).aimTime(11).build());
         DOUBLE_BARREL_SHOTGUN = metaItem.addItem(105, "double_barrel_shotgun").setMaxStackSize(1)
                 .addComponents(gun(300, 30, 15f, 1, CALIBER_18_SHOTGUN_BP)
-                        .magazine(2, 250).setReloadMode(GunReloadMode.INTEGRAL_MAGAZINE).modes(BOLT_ACTION)
-                        .setRecoil(0.4f).build());
+                        .magazine(2, 2, 250).setReloadMode(GunReloadMode.INTEGRAL_MAGAZINE).modes(BOLT_ACTION)
+                        .setRecoil(0.4f).aimTime(7).build());
         BASIC_PISTOL = metaItem.addItem(106, "basic_pistol").setMaxStackSize(1)
                 .addComponents(gun(250, 9, 6f, 5, CALIBER_11x24)
-                        .attachments(SIDEARM_SLOTS).modes(SEMI_AUTO).magazine(10, 5).setRecoil(0.1f).build());
+                        .attachments(SIDEARM_SLOTS).aimTime(4).modes(SEMI_AUTO).magazine(10, 10,5).setRecoil(0.1f).build());
         BOLT_ACTION_RIFLE = metaItem.addItem(107, "bolt_action_rifle").setMaxStackSize(1)
                 .addComponents(gun(850, 1, 12f, 37, CALIBER_7_5x55)
-                        .magazine(5, 104).setReloadMode(GunReloadMode.STRIPPER_CLIP).setRecoil(0.4f).modes(BOLT_ACTION)
+                        .magazine(5, 5,104).setReloadMode(GunReloadMode.STRIPPER_CLIP).setRecoil(0.4f).modes(BOLT_ACTION)
                         .aimTime(11).build());
         PUMP_SHOTGUN = metaItem.addItem(108, "pump_shotgun").setMaxStackSize(1)
-                .addComponents(gun(350, 25, 20f, 50, CALIBER_18_SHOTGUN)
-                        .magazine(5, 200).setReloadMode(GunReloadMode.INTEGRAL_MAGAZINE).setRecoil(0.35f)
-                        .modes(BOLT_ACTION).build());
+                .addComponents(gun(350, 25, 20f, 12, CALIBER_18_SHOTGUN)
+                        .magazine(5, 5,200).setReloadMode(GunReloadMode.INTEGRAL_MAGAZINE).setRecoil(0.35f)
+                        .aimTime(5).modes(BOLT_ACTION).build());
         IMPROVED_PISTOL = metaItem.addItem(109, "improved_pistol").setMaxStackSize(1)
                 .addComponents(gun(270, 6, 6.5f, 4, CALIBER_11x24)
-                        .modes(SEMI_AUTO).attachments(SIDEARM_SLOTS).magazine(15, 100).setRecoil(0.09f).build());
+                        .modes(SEMI_AUTO).aimTime(4).attachments(SIDEARM_SLOTS).magazine(10, 15, 100).setRecoil(0.09f).build());
         SEMI_AUTO_RIFLE = metaItem.addItem(110, "semi_auto_rifle").setMaxStackSize(1)
                 .addComponents(gun(850, 1, 12f, 7, CALIBER_7_5x55)
-                        .modes(SEMI_AUTO).setRecoil(0.32f).magazine(10, 59).aimTime(9).build());
+                        .modes(SEMI_AUTO).setRecoil(0.32f).magazine(5, 10, 59).aimTime(9).build());
         BASIC_SMG = metaItem.addItem(111, "basic_smg").setMaxStackSize(1)
-                .addComponents(gun(350, 6, 5f, 3, CALIBER_11x24)
-                        .modes(FULL_AUTO, SEMI_AUTO).setRecoil(0.1f).magazine(30, 100).build());
+                .addComponents(gun(350, 6, 5f, 2, CALIBER_11x24)
+                        .modes(FULL_AUTO, SEMI_AUTO).setRecoil(0.1f).aimTime(9).magazine(30,50, 100).build());
         ADVANCED_PISTOL = metaItem.addItem(112, "advanced_pistol").setMaxStackSize(1)
                 .addComponents(gun(300, 4, 7f, 4, CALIBER_5_7x30)
-                        .magazine(30, 60).setRecoil(0.05f).attachments(SIDEARM_SLOTS).modes(SEMI_AUTO).build());
+                        .magazine(10, 30, 60).setRecoil(0.05f).aimTime(3).attachments(SIDEARM_SLOTS).modes(SEMI_AUTO).build());
         AUTOMATIC_BATTLE_RIFLE = metaItem.addItem(113, "automatic_battle_rifle").setMaxStackSize(1)
                 .addComponents(gun(850, 1.5, 12f, 2, CALIBER_7_5x55)
-                        .modes(FULL_AUTO, SEMI_AUTO).magazine(30, 100).setRecoil(0.35f).build());
+                        .modes(FULL_AUTO, SEMI_AUTO).magazine(15, 30, 100).setRecoil(0.35f).aimTime(11).build());
         SEMI_AUTO_SHOTGUN = metaItem.addItem(114, "semi_auto_shotgun").setMaxStackSize(1)
                 .addComponents(gun(350, 25, 22f, 6, CALIBER_18_SHOTGUN)
-                        .modes(SEMI_AUTO).setRecoil(0.3f).magazine(15, 100).build());
+                        .modes(SEMI_AUTO).setRecoil(0.3f).magazine(5, 15, 100).aimTime(5).build());
         ADVANCED_SMG = metaItem.addItem(115, "advanced_smg").setMaxStackSize(1)
-                .addComponents(gun(400, 4, 7f, 2, CALIBER_11x24)
-                        .modes(FULL_AUTO, SEMI_AUTO, BURST).magazine(50, 65).burst(3, 2).setRecoil(0.06f).build());
+                .addComponents(gun(400, 4, 7f, 2, CALIBER_11x24).aimTime(5)
+                        .modes(FULL_AUTO, SEMI_AUTO, BURST).magazine(30, 50, 65).burst(3, 2).setRecoil(0.06f).build());
         BASIC_ASSAULT_RIFLE = metaItem.addItem(116, "basic_assault_rifle").setMaxStackSize(1)
                 .addComponents(gun(700, 3, 9f, 2, CALIBER_5_5x45)
-                        .modes(FULL_AUTO, SEMI_AUTO).setRecoil(0.15f).magazine(50, 65).build());
+                        .modes(FULL_AUTO, SEMI_AUTO).setRecoil(0.15f).magazine(20, 50, 65).aimTime(7).build());
         BASIC_SNIPER_RIFLE = metaItem.addItem(117, "basic_sniper_rifle").setMaxStackSize(1)
                 .addComponents(gun(900, 0.3, 30f, 45, CALIBER_8_6x70)
-                        .modes(BOLT_ACTION).setRecoil(0.5f).magazine(5, 100).build());
+                        .modes(BOLT_ACTION).setRecoil(0.5f).magazine(5, 5, 100).aimTime(14).build());
         HEAVY_PISTOL = metaItem.addItem(118, "heavy_pistol").setMaxStackSize(1)
-                .addComponents(gun(500, 3, 12f, 5, CALIBER_13x30)
-                        .modes(SEMI_AUTO).setRecoil(0.4f).magazine(15, 100).attachments(SIDEARM_SLOTS).build());
+                .addComponents(gun(500, 3, 12f, 5, CALIBER_13x30).aimTime(6)
+                        .modes(SEMI_AUTO).setRecoil(0.4f).magazine(10, 15, 100).attachments(SIDEARM_SLOTS).build());
         BASIC_DMR = metaItem.addItem(119, "basic_dmr").setMaxStackSize(1)
-                .addComponents(gun(850, 0.7, 22f, 15, CALIBER_7_5x55)
-                        .modes(SEMI_AUTO).setRecoil(0.4f).magazine(20, 100).build());
+                .addComponents(gun(850, 0.7, 22f, 15, CALIBER_7_5x55).aimTime(11)
+                        .modes(SEMI_AUTO).setRecoil(0.4f).magazine(10, 20, 100).build());
         AUTO_SHOTGUN = metaItem.addItem(120, "auto_shotgun").setMaxStackSize(1)
                 .addComponents(gun(370, 25, 24f, 5, CALIBER_18_SHOTGUN)
-                        .modes(FULL_AUTO).setRecoil(0.3f).magazine(30, 100).build());
+                        .modes(FULL_AUTO).setRecoil(0.3f).magazine(10, 20, 100).aimTime(7).build());
         IMPROVED_ASSAULT_RIFLE = metaItem.addItem(121, "improved_assault_rifle").setMaxStackSize(1)
-                .addComponents(gun(900, 2, 10f, 2, CALIBER_5_5x45)
-                        .modes(FULL_AUTO, SEMI_AUTO, BURST).magazine(50, 60).burst(3, 3).setRecoil(0.12f).build());
+                .addComponents(gun(900, 2, 10f, 2, CALIBER_5_5x45).aimTime(6)
+                        .modes(FULL_AUTO, SEMI_AUTO, BURST).magazine(20, 50, 60).burst(3, 3).setRecoil(0.12f).build());
         IMPROVED_SNIPER_RIFLE = metaItem.addItem(122, "improved_sniper_rifle").setMaxStackSize(1)
-                .addComponents(gun(900, 0.2, 35f, 40, CALIBER_8_6x70)
-                        .setRecoil(0.45f).magazine(10, 100).modes(BOLT_ACTION).build());
+                .addComponents(gun(900, 0.2, 35f, 40, CALIBER_8_6x70).aimTime(13)
+                        .setRecoil(0.45f).magazine(5, 10, 100).modes(BOLT_ACTION).build());
         BASIC_ANTI_MATERIEL_RIFLE = metaItem.addItem(123, "basic_anti_materiel_rifle").setMaxStackSize(1)
-                .addComponents(gun(850, 1, 50f, 20, CALIBER_13x100)
-                        .setRecoil(0.65f).magazine(5, 100).modes(SEMI_AUTO).build());
+                .addComponents(gun(850, 1, 50f, 20, CALIBER_13x100).aimTime(20)
+                        .setRecoil(0.65f).magazine(5, 5, 100).modes(SEMI_AUTO).build());
         BASIC_LMG = metaItem.addItem(124, "basic_lmg").setMaxStackSize(1)
-                .addComponents(gun(900, 2, 9f, 1, CALIBER_5_5x45)
-                        .magazine(200, 100).setRecoil(0.12f).setReloadMode(GunReloadMode.BELT).modes(FULL_AUTO)
+                .addComponents(gun(900, 2, 9f, 1, CALIBER_5_5x45).aimTime(13)
+                        .magazine(200, 200, 100).setRecoil(0.12f).setReloadMode(GunReloadMode.BELT).modes(FULL_AUTO)
                         .build());
         IMPROVED_DMR = metaItem.addItem(125, "improved_dmr").setMaxStackSize(1)
-                .addComponents(gun(850, 0.5, 25f, 12, CALIBER_7_5x55)
-                        .magazine(30, 100).modes(SEMI_AUTO, BURST).burst(2, 12).setRecoil(0.32f).build());
+                .addComponents(gun(850, 0.5, 25f, 12, CALIBER_7_5x55).aimTime(12)
+                        .magazine(10, 30, 100).modes(SEMI_AUTO, BURST).burst(2, 12).setRecoil(0.32f).build());
         PDW = metaItem.addItem(126, "pdw").setMaxStackSize(1)
-                .addComponents(gun(750, 1.5, 8f, 1, CALIBER_5_7x30)
-                        .magazine(50, 50).modes(FULL_AUTO, SEMI_AUTO, BURST).burst(3, 2).setRecoil(0.05f).build());
+                .addComponents(gun(750, 1.5, 8f, 1, CALIBER_5_7x30).aimTime(5)
+                        .magazine(30, 50, 50).modes(FULL_AUTO, SEMI_AUTO, BURST).burst(3, 2).setRecoil(0.05f).build());
         ADVANCED_ASSAULT_RIFLE = metaItem.addItem(127, "advanced_assault_rifle").setMaxStackSize(1)
-                .addComponents(gun(950, 0.9, 13f, 2, CALIBER_6_8x50)
-                        .magazine(50, 50).modes(FULL_AUTO, SEMI_AUTO, BURST).burst(3, 2).setRecoil(0.13f).build());
+                .addComponents(gun(950, 0.9, 13f, 2, CALIBER_6_8x50).aimTime(6)
+                        .magazine(20, 50, 50).modes(FULL_AUTO, SEMI_AUTO, BURST).burst(3, 2).setRecoil(0.13f).build());
         ADVANCED_SNIPER_RIFLE = metaItem.addItem(128, "advanced_sniper_rifle").setMaxStackSize(1)
-                .addComponents(gun(850, 0.05, 40f, 35, CALIBER_8_6x70)
-                        .setRecoil(0.4f).magazine(20, 100).modes(BOLT_ACTION).build());
+                .addComponents(gun(850, 0.05, 40f, 35, CALIBER_8_6x70).aimTime(12)
+                        .setRecoil(0.4f).magazine(5, 20, 100).modes(BOLT_ACTION).build());
         IMPROVED_ANTI_MATERIEL_RIFLE = metaItem.addItem(129, "improved_anti_materiel_rifle").setMaxStackSize(1)
-                .addComponents(gun(900, 0.35, 60f, 15, CALIBER_13x100)
-                        .setRecoil(0.6f).magazine(10, 100).modes(SEMI_AUTO).build());
+                .addComponents(gun(900, 0.35, 60f, 15, CALIBER_13x100).aimTime(18)
+                        .setRecoil(0.6f).magazine(5, 10, 100).modes(SEMI_AUTO).build());
         IMPROVED_LMG = metaItem.addItem(130, "improved_lmg").setMaxStackSize(1)
-                .addComponents(gun(900, 1.5, 11f, 1, CALIBER_6_8x50)
-                        .setRecoil(0.1f).magazine(200, 100).setReloadMode(GunReloadMode.BELT).modes(FULL_AUTO).build());
+                .addComponents(gun(900, 1.5, 11f, 1, CALIBER_6_8x50).aimTime(13)
+                        .setRecoil(0.1f).magazine(200, 200, 100).setReloadMode(GunReloadMode.BELT).modes(FULL_AUTO).build());
         BASIC_GPMG = metaItem.addItem(131, "basic_gpmg").setMaxStackSize(1)
-                .addComponents(gun(850, 1.5, 15f, 1, CALIBER_7_5x55)
-                        .setRecoil(0.25f).magazine(200, 100).setReloadMode(GunReloadMode.BELT).modes(FULL_AUTO)
+                .addComponents(gun(850, 1.5, 15f, 1, CALIBER_7_5x55).aimTime(20)
+                        .setRecoil(0.25f).magazine(200, 200, 100).setReloadMode(GunReloadMode.BELT).modes(FULL_AUTO)
                         .build());
 
         // 200-300: ammo

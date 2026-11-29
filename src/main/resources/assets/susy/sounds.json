@@ -219,5 +219,77 @@
         "stream": false
       }
     ]
+  },
+  "pump_shotgun.fire": {
+    "category": "player",
+    "sounds": [
+      {
+        "name": "susy:guns/pump_shotgun.fire",
+        "stream": false
+      }
+    ]
+  },
+  "pump_shotgun.reload": {
+    "category": "player",
+    "sounds": [
+      {
+        "name": "susy:guns/pump_shotgun.reload",
+        "stream": false
+      }
+    ]
+  },
+  "pump_shotgun.equip": {
+    "category": "player",
+    "sounds": [
+      {
+        "name": "susy:guns/pump_shotgun.equip",
+        "stream": false
+      }
+    ]
+  },
+  "pump_shotgun.pump_start": {
+    "category": "player",
+    "sounds": [
+      {
+        "name": "susy:guns/pump_shotgun.pump_start",
+        "stream": false
+      }
+    ]
+  },
+  "pump_shotgun.pump_end": {
+    "category": "player",
+    "sounds": [
+      {
+        "name": "susy:guns/pump_shotgun.pump_end",
+        "stream": false
+      }
+    ]
+  },
+  "pump_shotgun.shell_insert": {
+    "category": "player",
+    "sounds": [
+      {
+        "name": "susy:guns/pump_shotgun.shell_insert",
+        "stream": false
+      }
+    ]
+  },
+  "basic_smg.fire": {
+    "category": "player",
+    "sounds": [
+      {
+        "name": "susy:guns/basic_smg.fire",
+        "stream": false
+      }
+    ]
+  },
+  "basic_smg.equip": {
+    "category": "player",
+    "sounds": [
+      {
+        "name": "susy:guns/basic_smg.equip",
+        "stream": false
+      }
+    ]
   }
 }
