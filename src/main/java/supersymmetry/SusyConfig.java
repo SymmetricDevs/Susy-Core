@@ -35,6 +35,9 @@ public class SusyConfig {
     @Config.RequiresMcRestart
     public static boolean enableMissingModelGen = false;
 
+    @Config.Comment({ "Hide the row of toolbelt slots above the hotbar.",
+            "Default: false" })
+    public static boolean hideToolbeltHud = false;
     // Remove this with Techguns. Techguns particle culling distance. This is a client-side only config, but it is
     // stored in the server config file.
     @Config.Comment({
