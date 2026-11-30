@@ -38,4 +38,14 @@ public class SusyConfig {
     @Config.Comment({ "Hide the row of toolbelt slots above the hotbar.",
             "Default: false" })
     public static boolean hideToolbeltHud = false;
+    // Remove this with Techguns. Techguns particle culling distance. This is a client-side only config, but it is
+    // stored in the server config file.
+    @Config.Comment({
+            "Distance in blocks beyond which Techguns' client-side particles are not drawn.",
+            "Techguns draws its whole particle list every frame without distance culling, and its trail effects keep",
+            "running after their parent entity leaves the client world, so invisible particles accumulate. This is suboptimal.",
+            "0 disables the cull.",
+            "Default: 128" })
+    @Config.RangeDouble(min = 0.0)
+    public static double techgunsParticleCullDistance = 128.0;
 }
