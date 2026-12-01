@@ -1905,6 +1905,9 @@ susy.tooltip.power_consumption_space=Power consumption: %s W
 susy.tooltip.power_generation_space=Power generation: %s W
 susy.tooltip.allowed_on_hull=Must be placed on the spacecraft's exterior
 susy.tooltip.guidance_multiplier=Base Success Chance: %sx
+susy.tooltip.turbopump_throughput=Throughput: %s kg/s
+susy.tooltip.min_nozzle_length=Minimum nozzle length: %s blocks
+susy.tooltip.gas_generator_efficiency=Gas usage efficiency: %s%%
 rocket_fuel.name=Rocket Fuel
 
 # Titles
