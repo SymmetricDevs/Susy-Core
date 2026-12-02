@@ -8,11 +8,11 @@ import gregtech.api.pattern.BlockPattern;
 import gregtech.api.pattern.FactoryBlockPattern;
 import gregtech.client.renderer.ICubeRenderer;
 import gregtech.client.renderer.texture.Textures;
-import gregtech.common.blocks.BlockMetalCasing;
-import gregtech.common.blocks.MetaBlocks;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.util.ResourceLocation;
 import org.jetbrains.annotations.NotNull;
+import supersymmetry.common.blocks.SuSyBlocks;
+import supersymmetry.common.blocks.warfare.BlockIronCurtainCasing;
 
 import static gregtech.api.util.RelativeDirection.*;
 
@@ -53,24 +53,29 @@ public class MetaTileEntityIronCurtain extends MultiblockWithDisplayBase {
     }
 
     private static IBlockState getCasingState() {
-        return MetaBlocks.METAL_CASING.getState(BlockMetalCasing.MetalCasingType.STEEL_SOLID);
+        return SuSyBlocks.IRON_CURTAIN_CASING.getState(BlockIronCurtainCasing.IronCurtainCasingType.CASING);
     }
 
     private static IBlockState getCoilsState() {
-        return MetaBlocks.METAL_CASING.getState(BlockMetalCasing.MetalCasingType.STEEL_SOLID);
+        return SuSyBlocks.IRON_CURTAIN_CASING.getState(BlockIronCurtainCasing.IronCurtainCasingType.COIL);
     }
 
     private static IBlockState getTopState() {
-        return MetaBlocks.METAL_CASING.getState(BlockMetalCasing.MetalCasingType.STEEL_SOLID);
+        return SuSyBlocks.IRON_CURTAIN_CASING.getState(BlockIronCurtainCasing.IronCurtainCasingType.TOP);
     }
 
     private static IBlockState getInteriorState() {
-        return MetaBlocks.METAL_CASING.getState(BlockMetalCasing.MetalCasingType.STEEL_SOLID);
+        return SuSyBlocks.IRON_CURTAIN_CASING.getState(BlockIronCurtainCasing.IronCurtainCasingType.COMPONENTS);
     }
 
     @Override
     public ICubeRenderer getBaseTexture(IMultiblockPart iMultiblockPart) {
         return Textures.SOLID_STEEL_CASING;
+    }
+
+    @Override
+    protected @NotNull ICubeRenderer getFrontOverlay() {
+        return Textures.ASSEMBLER_OVERLAY;
     }
 
     @Override
