@@ -59,6 +59,7 @@ import supersymmetry.common.metatileentities.multi.steam.SuSyBoilerType;
 import supersymmetry.common.metatileentities.multi.tank.MetaTileEntitySuSyMultiblockTank;
 import supersymmetry.common.metatileentities.multi.tank.MetaTileEntitySuSyTankValve;
 import supersymmetry.common.metatileentities.multi.tank.SuSyTankType;
+import supersymmetry.common.metatileentities.multi.warfare.MetaTileEntityIronCurtain;
 import supersymmetry.common.metatileentities.multiblockpart.*;
 import supersymmetry.common.metatileentities.multiblockpart.active.MetaTileEntityActiveMuffler;
 import supersymmetry.common.metatileentities.single.active.MetaTileEntityFluidActiveCasing;
@@ -372,6 +373,9 @@ public class SuSyMetaTileEntities {
 
     // CREATIVE STUFF
     public static MetaTileEntityCreativeParticleSource CREATIVE_PARTICLE_SOURCE;
+
+    // WARFARE STUFF
+    public static MetaTileEntityIronCurtain IRON_CURTAIN;
 
     public static void init() {
         MAGNETIC_REFRIGERATOR = registerMetaTileEntity(14500,
@@ -953,6 +957,8 @@ public class SuSyMetaTileEntities {
         FED_REINFORCER[0] = registerMetaTileEntity(18660,
                 new MetaTileEntityFederationReinforcementBeacon(susyId("fed_reinforcer.lv"),
                         SusyTextures.FEDERATION_DROP_OVERLAY, 1));
+
+        IRON_CURTAIN = registerMetaTileEntity(18700, new MetaTileEntityIronCurtain(susyId("iron_curtain")));
 
         // Leave a small gap for creative sources of stuff please, I suggest 18900 - 18950
         CREATIVE_PARTICLE_SOURCE = registerMetaTileEntity(18900, new MetaTileEntityCreativeParticleSource());
