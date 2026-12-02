@@ -1,5 +1,6 @@
 package supersymmetry.common.metatileentities.multi.warfare;
 
+import codechicken.lib.vec.Vector3;
 import gregtech.api.metatileentity.IFastRenderMetaTileEntity;
 import gregtech.api.metatileentity.MetaTileEntity;
 import gregtech.api.metatileentity.interfaces.IGregTechTileEntity;
@@ -7,8 +8,10 @@ import gregtech.api.metatileentity.multiblock.IMultiblockPart;
 import gregtech.api.metatileentity.multiblock.MultiblockWithDisplayBase;
 import gregtech.api.pattern.BlockPattern;
 import gregtech.api.pattern.FactoryBlockPattern;
+import gregtech.api.util.GTUtility;
 import gregtech.api.util.RelativeDirection;
 import gregtech.api.util.interpolate.Eases;
+import gregtech.client.particle.GTLaserBeamParticle;
 import gregtech.client.renderer.ICubeRenderer;
 import gregtech.client.renderer.IRenderSetup;
 import gregtech.client.renderer.texture.Textures;
@@ -38,6 +41,9 @@ import supersymmetry.common.blocks.warfare.BlockIronCurtainCasing;
 import static gregtech.api.util.RelativeDirection.*;
 
 public class MetaTileEntityIronCurtain extends MultiblockWithDisplayBase implements IFastRenderMetaTileEntity, IBloomEffect {
+
+    private static final ResourceLocation LASER_LOCATION = GTUtility.gregtechId("textures/fx/laser/laser.png");
+    private static final ResourceLocation LASER_HEAD_LOCATION = GTUtility.gregtechId("textures/fx/laser/laser_start.png");
 
     private int ringColor = 0xFFFF0000;
     private int height = 0;
@@ -153,6 +159,9 @@ public class MetaTileEntityIronCurtain extends MultiblockWithDisplayBase impleme
     }
 
     // Rendering code begins here, lasciate ogne speranza, voi ch’intrate
+    public int getRenderHeight() {
+        return 10 * this.getHeight();
+    }
 
     public void setRingColor(int color) {
         this.ringColor = color;
@@ -169,6 +178,18 @@ public class MetaTileEntityIronCurtain extends MultiblockWithDisplayBase impleme
             this.registeredBloomRenderTicket = true;
             BloomEffectUtil.registerBloomRender(MetaTileEntityIronCurtain.IronCurtainBloomSetup.INSTANCE, getBloomType(), this, this);
         }
+    }
+
+    @NotNull
+    @SideOnly(Side.CLIENT)
+    private GTLaserBeamParticle createALParticles(Vector3 startPos, Vector3 endPos) {
+        return new GTLaserBeamParticle(this, startPos, endPos, 20)
+                .setBody(LASER_LOCATION)
+                .setBeamHeight(1.f)
+                .setDoubleVertical(true)
+                .setHead(LASER_HEAD_LOCATION)
+                .setHeadWidth(1.f)
+                .setEmit(0.2f);
     }
 
     @Override
@@ -188,7 +209,7 @@ public class MetaTileEntityIronCurtain extends MultiblockWithDisplayBase impleme
         buffer.begin(GL11.GL_QUAD_STRIP, DefaultVertexFormats.POSITION_COLOR);
         RenderBufferHelper.renderRing(buffer,
                 getPos().getX() - context.cameraX() + relativeBack.getXOffset() * 4 + 0.5,
-                getPos().getY() - context.cameraY() + relativeBack.getYOffset() * 4 + 2.5 + this.getHeight() * Eases.LINEAR.getInterpolation(Math.abs((Math.abs(getOffsetTimer() % 50) + context.partialTicks()))/50),
+                getPos().getY() - context.cameraY() + relativeBack.getYOffset() * 4 + 2.5 + this.getHeight() * Eases.LINEAR.getInterpolation(Math.abs((Math.abs(getOffsetTimer() % this.getRenderHeight()) + context.partialTicks()))/this.getRenderHeight()),
                 getPos().getZ() - context.cameraZ() + relativeBack.getZOffset() * 4 + 0.5,
                 3.5, 0.2, 10, 20,
                 r, g, b, a, axis);
