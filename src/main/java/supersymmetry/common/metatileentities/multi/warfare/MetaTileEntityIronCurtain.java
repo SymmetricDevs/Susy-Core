@@ -230,7 +230,7 @@ public class MetaTileEntityIronCurtain extends MultiblockWithDisplayBase impleme
                 isFlipped());
 
         return new AxisAlignedBB(
-                this.getPos().offset(relativeBack).offset(relativeRight, 6),
+                this.getPos().offset(relativeBack).offset(relativeRight, 6).offset(EnumFacing.UP, this.getHeight()),
                 this.getPos().offset(relativeBack, 13).offset(relativeRight.getOpposite(), 6));
     }
 
