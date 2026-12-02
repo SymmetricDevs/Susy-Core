@@ -249,7 +249,8 @@ public class SimpleStagedRocketBlueprint extends AbstractRocketBlueprint impleme
                 activeStages.put(entry.getKey(), entry.getValue());
             }
             // I'm assuming all parallel-burning stages are going to be called "boosters" in the future
-            if (activeStages.size() == 1 && activeStages.firstEntry().getKey().name.equals("boosters")) {
+            if (activeStages.size() == 1 && activeStages.firstEntry().getKey().name.equals("boosters") &&
+                    !remainingStages.isEmpty()) {
                 Map.Entry<RocketStage, Double> entry = remainingStages.pollFirstEntry();
                 activeStages.put(entry.getKey(), entry.getValue());
             }
