@@ -1,5 +1,7 @@
 package supersymmetry.common.metatileentities.multi.warfare;
 
+import gregtech.api.capability.impl.FluidTankList;
+import gregtech.api.items.itemhandlers.GTItemStackHandler;
 import gregtech.api.metatileentity.MetaTileEntity;
 import gregtech.api.metatileentity.interfaces.IGregTechTileEntity;
 import gregtech.api.metatileentity.multiblock.IMultiblockPart;
@@ -13,10 +15,12 @@ import gregtech.client.renderer.texture.Textures;
 import gregtech.common.blocks.BlockMetalCasing;
 import gregtech.common.blocks.MetaBlocks;
 import net.minecraft.block.state.IBlockState;
+import net.minecraft.network.PacketBuffer;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Vec3i;
 import net.minecraft.world.World;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
@@ -27,6 +31,7 @@ import software.bernie.geckolib3.core.controller.AnimationController;
 import software.bernie.geckolib3.core.event.predicate.AnimationEvent;
 import software.bernie.geckolib3.core.manager.AnimationData;
 import software.bernie.geckolib3.core.manager.AnimationFactory;
+import supersymmetry.api.capability.SuSyDataCodes;
 import supersymmetry.api.metatileentity.IAnimatableMTE;
 import supersymmetry.api.metatileentity.multiblock.SuSyPredicates;
 import supersymmetry.api.warfare.machines.ArtilleryState;
@@ -58,6 +63,11 @@ public class MetaTileEntityArtillery extends MultiblockWithDisplayBase implement
     private ArtilleryState state = ArtilleryState.IDLE;
 
     @SideOnly(Side.CLIENT)
+    private BlockPos lightPos;
+    @SideOnly(Side.CLIENT)
+    private Vec3i transformation;
+
+    @SideOnly(Side.CLIENT)
     private AnimationFactory factory;
     @Nullable private Collection<BlockPos> hiddenBlocks;
     private AxisAlignedBB renderBounding;
@@ -68,16 +78,19 @@ public class MetaTileEntityArtillery extends MultiblockWithDisplayBase implement
 
     @Override
     protected void updateFormedValid() {
-
+        if (this.isFirstTick()) {
+            this.setArtilleryState(ArtilleryState.IDLE);
+        }
     }
 
     @Override
     protected @NotNull BlockPattern createStructurePattern() {
         return FactoryBlockPattern.start()
-                .aisle("CCC", "CCC", "CCC", "CCC", "CCC", "CCC", "CCC")
-                .aisle("CCC", "CCC", "CCC", "CCC", "CCC", "CCC", "CCC")
-                .aisle("CSC", "CCC", "CCC", "CCC", "CCC", "CCC", "CCC")
+                .aisle("VVV", "CCC", "CCC", "CCC", "CCC", "CCC", "CCC")
+                .aisle("VVV", "CCC", "CCC", "CCC", "CCC", "CCC", "CCC")
+                .aisle("VSV", "CCC", "CCC", "CCC", "CCC", "CCC", "CCC")
                 .where('C', SuSyPredicates.hiddenStates(getCasingState()))
+                .where('V', states(getCasingState()))
                 .where('S', selfPredicate())
                 .build();
     }
@@ -128,9 +141,79 @@ public class MetaTileEntityArtillery extends MultiblockWithDisplayBase implement
     }
 
     @Override
+    public void invalidateStructure() {
+        super.invalidateStructure();
+        disableBlockRendering(false);
+        this.state = ArtilleryState.IDLE;
+    }
+
+    @Override
     @Nullable
     public Collection<BlockPos> getHiddenBlocks() {
         return hiddenBlocks;
+    }
+
+    @Override
+    public void writeInitialSyncData(PacketBuffer buf) {
+        super.writeInitialSyncData(buf);
+        buf.writeEnumValue(this.state);
+        World world = getWorld();
+        if (world != null && !world.isRemote) {
+            disableBlockRendering(isStructureFormed());
+        }
+    }
+
+    @Override
+    public void receiveInitialSyncData(PacketBuffer buf) {
+        super.receiveInitialSyncData(buf);
+        this.state = buf.readEnumValue(ArtilleryState.class);
+    }
+
+    @Override
+    public void receiveCustomData(int dataId, PacketBuffer buf) {
+        if (dataId == SuSyDataCodes.RESET_RENDER_FIELDS) {
+            this.lightPos = null;
+            this.renderBounding = null;
+        } else if (dataId == SuSyDataCodes.UPDATE_RENDER_STATE) {
+            this.state = buf.readEnumValue(ArtilleryState.class);
+        } else {
+            super.receiveCustomData(dataId, buf);
+        }
+    }
+
+    @Override
+    @SideOnly(Side.CLIENT)
+    public BlockPos getLightPos() {
+        if (this.lightPos == null) {
+            this.lightPos = getPos().offset(EnumFacing.UP, 1).offset(getFrontFacing(), 1);
+        }
+        return lightPos;
+    }
+
+    @SideOnly(Side.CLIENT)
+    @Override
+    public Vec3i getTransformation() {
+        if (this.transformation == null) {
+            EnumFacing front = getFrontFacing();
+            EnumFacing upwards = getUpwardsFacing();
+            boolean flipped = isFlipped();
+            EnumFacing back = front.getOpposite();
+            EnumFacing up = RelativeDirection.UP.getRelativeFacing(front, upwards, flipped);
+
+            int xOff = back.getXOffset() * 1 + up.getXOffset() * 0;
+            int yOff = back.getYOffset() * 1 + up.getYOffset() * 1;
+            int zOff = back.getZOffset() * 1 + up.getZOffset() * 0;
+
+            this.transformation = new Vec3i(xOff, yOff, zOff);
+        }
+        return transformation;
+    }
+
+    public void setArtilleryState(ArtilleryState state) {
+        if (this.state != state) {
+            this.state = state;
+            this.writeCustomData(SuSyDataCodes.UPDATE_RENDER_STATE, buf -> buf.writeEnumValue(state));
+        }
     }
 
     @Override
