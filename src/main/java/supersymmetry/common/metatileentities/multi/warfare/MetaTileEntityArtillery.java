@@ -86,12 +86,13 @@ public class MetaTileEntityArtillery extends MultiblockWithDisplayBase implement
     @Override
     protected @NotNull BlockPattern createStructurePattern() {
         return FactoryBlockPattern.start()
-                .aisle("VVV", "CCC", "CCC", "CCC", "CCC", "CCC", "CCC")
-                .aisle("VVV", "CCC", "CCC", "CCC", "CCC", "CCC", "CCC")
-                .aisle("VSV", "CCC", "CCC", "CCC", "CCC", "CCC", "CCC")
+                .aisle("VVV", "CCC", "CCC", "CCC", "   ")
+                .aisle("VVV", "CCC", "CCC", "CCC", "   ")
+                .aisle("VSV", "CCC", "CCC", "CCC", "   ")
                 .where('C', SuSyPredicates.hiddenStates(getCasingState()))
                 .where('V', states(getCasingState()))
                 .where('S', selfPredicate())
+                .where(' ', air())
                 .build();
     }
 
@@ -200,9 +201,9 @@ public class MetaTileEntityArtillery extends MultiblockWithDisplayBase implement
             EnumFacing back = front.getOpposite();
             EnumFacing up = RelativeDirection.UP.getRelativeFacing(front, upwards, flipped);
 
-            int xOff = back.getXOffset() * 1 + up.getXOffset() * 0;
-            int yOff = back.getYOffset() * 1 + up.getYOffset() * 1;
-            int zOff = back.getZOffset() * 1 + up.getZOffset() * 0;
+            int xOff = back.getXOffset();
+            int yOff = back.getYOffset() + up.getYOffset();
+            int zOff = back.getZOffset();
 
             this.transformation = new Vec3i(xOff, yOff, zOff);
         }
