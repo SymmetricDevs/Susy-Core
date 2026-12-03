@@ -26,7 +26,9 @@ import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
+import software.bernie.geckolib3.core.AnimationState;
 import software.bernie.geckolib3.core.PlayState;
+import software.bernie.geckolib3.core.builder.AnimationBuilder;
 import software.bernie.geckolib3.core.controller.AnimationController;
 import software.bernie.geckolib3.core.event.predicate.AnimationEvent;
 import software.bernie.geckolib3.core.manager.AnimationData;
@@ -57,8 +59,12 @@ public class MetaTileEntityArtillery extends MultiblockWithDisplayBase implement
     private int fireId = 0;
     private int fireTicks = 0;
 
-    // Duration of the firing animation, in ticks.
+    private boolean isDeployed = false;
+
+    // Duration of the firing animation, in ticks
     private static final int fireDuration = 10;
+    // Duration of the deployment animation, in ticks
+    private static final int deployDuration = 100;
 
     private ArtilleryState state = ArtilleryState.IDLE;
 
@@ -79,8 +85,9 @@ public class MetaTileEntityArtillery extends MultiblockWithDisplayBase implement
     @Override
     protected void updateFormedValid() {
         if (this.isFirstTick()) {
-            this.setArtilleryState(ArtilleryState.IDLE);
+            this.setArtilleryState(isDeployed ? ArtilleryState.IDLE : ArtilleryState.DEPLOYING);
         }
+        isDeployed = isDeployed || getOffsetTimer() >= deployDuration;
     }
 
     @Override
@@ -157,6 +164,7 @@ public class MetaTileEntityArtillery extends MultiblockWithDisplayBase implement
     @Override
     public void writeInitialSyncData(PacketBuffer buf) {
         super.writeInitialSyncData(buf);
+        buf.writeBoolean(this.isDeployed);
         buf.writeEnumValue(this.state);
         World world = getWorld();
         if (world != null && !world.isRemote) {
@@ -167,6 +175,7 @@ public class MetaTileEntityArtillery extends MultiblockWithDisplayBase implement
     @Override
     public void receiveInitialSyncData(PacketBuffer buf) {
         super.receiveInitialSyncData(buf);
+        this.isDeployed = buf.readBoolean();
         this.state = buf.readEnumValue(ArtilleryState.class);
     }
 
@@ -224,6 +233,10 @@ public class MetaTileEntityArtillery extends MultiblockWithDisplayBase implement
 
     @SideOnly(Side.CLIENT)
     private <T extends MetaTileEntity & IAnimatableMTE> PlayState predicate(AnimationEvent<T> event) {
+        if (this.state == ArtilleryState.DEPLOYING && event.getController().getAnimationState().equals(AnimationState.Stopped) && !isDeployed) {
+            event.getController().setAnimation(new AnimationBuilder().playOnce("deploy"));
+            return PlayState.CONTINUE;
+        }
         return isStructureFormed() ? PlayState.CONTINUE : PlayState.STOP;
     }
 
