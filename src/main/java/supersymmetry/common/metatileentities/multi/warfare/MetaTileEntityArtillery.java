@@ -1,7 +1,5 @@
 package supersymmetry.common.metatileentities.multi.warfare;
 
-import gregtech.api.capability.impl.FluidTankList;
-import gregtech.api.items.itemhandlers.GTItemStackHandler;
 import gregtech.api.metatileentity.MetaTileEntity;
 import gregtech.api.metatileentity.interfaces.IGregTechTileEntity;
 import gregtech.api.metatileentity.multiblock.IMultiblockPart;
@@ -15,6 +13,7 @@ import gregtech.client.renderer.texture.Textures;
 import gregtech.common.blocks.BlockMetalCasing;
 import gregtech.common.blocks.MetaBlocks;
 import net.minecraft.block.state.IBlockState;
+import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.network.PacketBuffer;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.ResourceLocation;
@@ -26,7 +25,6 @@ import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-import software.bernie.geckolib3.core.AnimationState;
 import software.bernie.geckolib3.core.PlayState;
 import software.bernie.geckolib3.core.builder.AnimationBuilder;
 import software.bernie.geckolib3.core.controller.AnimationController;
@@ -66,6 +64,8 @@ public class MetaTileEntityArtillery extends MultiblockWithDisplayBase implement
     // Duration of the deployment animation, in ticks
     private static final int deployDuration = 100;
 
+    private int deployTicks = 0;
+
     private ArtilleryState state = ArtilleryState.IDLE;
 
     @SideOnly(Side.CLIENT)
@@ -84,10 +84,13 @@ public class MetaTileEntityArtillery extends MultiblockWithDisplayBase implement
 
     @Override
     protected void updateFormedValid() {
-        if (this.isFirstTick()) {
-            this.setArtilleryState(isDeployed ? ArtilleryState.IDLE : ArtilleryState.DEPLOYING);
+        if (state == ArtilleryState.DEPLOYING) {
+            deployTicks++;
+            if (deployTicks >= deployDuration) {
+                isDeployed = true;
+                setArtilleryState(ArtilleryState.IDLE);
+            }
         }
-        isDeployed = isDeployed || getOffsetTimer() >= deployDuration;
     }
 
     @Override
@@ -144,6 +147,12 @@ public class MetaTileEntityArtillery extends MultiblockWithDisplayBase implement
         // so actually no need to check !world.isRemote
         if (world != null) {
             disableBlockRendering(true);
+            if (!isDeployed) {
+                deployTicks = 0;
+                setArtilleryState(ArtilleryState.DEPLOYING);
+            } else {
+                setArtilleryState(ArtilleryState.IDLE);
+            }
         }
 
     }
@@ -159,6 +168,34 @@ public class MetaTileEntityArtillery extends MultiblockWithDisplayBase implement
     @Nullable
     public Collection<BlockPos> getHiddenBlocks() {
         return hiddenBlocks;
+    }
+
+    @Override
+    public NBTTagCompound writeToNBT(NBTTagCompound compound) {
+        super.writeToNBT(compound);
+        compound.setBoolean("IsDeployed", isDeployed);
+        compound.setFloat("TurretYaw", turretYaw);
+        compound.setFloat("TurretPitch", turretPitch);
+        compound.setFloat("TargetYaw", targetYaw);
+        compound.setFloat("TargetPitch", targetPitch);
+        compound.setInteger("ArtilleryState", state.ordinal());
+        return compound;
+    }
+
+    @Override
+    public void readFromNBT(NBTTagCompound compound) {
+        super.readFromNBT(compound);
+        isDeployed = compound.getBoolean("IsDeployed");
+        turretYaw = compound.getFloat("TurretYaw");
+        turretPitch = compound.getFloat("TurretPitch");
+        targetYaw = compound.getFloat("TargetYaw");
+        targetPitch = compound.getFloat("TargetPitch");
+        int stateId = compound.getInteger("ArtilleryState");
+        if (stateId >= 0 && stateId < ArtilleryState.values().length) {
+            state = ArtilleryState.values()[stateId];
+        } else {
+            state = ArtilleryState.IDLE;
+        }
     }
 
     @Override
@@ -232,12 +269,22 @@ public class MetaTileEntityArtillery extends MultiblockWithDisplayBase implement
     }
 
     @SideOnly(Side.CLIENT)
-    private <T extends MetaTileEntity & IAnimatableMTE> PlayState predicate(AnimationEvent<T> event) {
-        if (this.state == ArtilleryState.DEPLOYING && event.getController().getAnimationState().equals(AnimationState.Stopped) && !isDeployed) {
-            event.getController().setAnimation(new AnimationBuilder().playOnce("deploy"));
+    private <T extends MetaTileEntity & IAnimatableMTE>
+    PlayState predicate(AnimationEvent<T> event) {
+
+        if (!isStructureFormed()) {
+            return PlayState.STOP;
+        }
+
+        if (state == ArtilleryState.DEPLOYING) {
+            event.getController().setAnimation(
+                    new AnimationBuilder().playOnce("deployment")
+            );
+
             return PlayState.CONTINUE;
         }
-        return isStructureFormed() ? PlayState.CONTINUE : PlayState.STOP;
+
+        return PlayState.STOP;
     }
 
     @Override
