@@ -93,7 +93,7 @@ public class MetaTileEntityArtillery extends MultiblockWithDisplayBase implement
 
     @Override
     public MetaTileEntity createMetaTileEntity(IGregTechTileEntity tileEntity) {
-        return new MetaTileEntityIronCurtain(metaTileEntityId);
+        return new MetaTileEntityArtillery(metaTileEntityId);
     }
 
     @Override
