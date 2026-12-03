@@ -32,6 +32,7 @@ import software.bernie.geckolib3.core.event.predicate.AnimationEvent;
 import software.bernie.geckolib3.core.manager.AnimationData;
 import software.bernie.geckolib3.core.manager.AnimationFactory;
 import supersymmetry.api.capability.SuSyDataCodes;
+import supersymmetry.api.metatileentity.IAimable;
 import supersymmetry.api.metatileentity.IAnimatableMTE;
 import supersymmetry.api.metatileentity.multiblock.SuSyPredicates;
 import supersymmetry.api.warfare.machines.ArtilleryState;
@@ -39,7 +40,7 @@ import supersymmetry.api.warfare.machines.ArtilleryState;
 import java.util.ArrayList;
 import java.util.Collection;
 
-public class MetaTileEntityArtillery extends MultiblockWithDisplayBase implements IAnimatableMTE {
+public class MetaTileEntityArtillery extends MultiblockWithDisplayBase implements IAnimatableMTE, IAimable {
 
     // Current angles
     private float turretYaw = 0.0F;
@@ -301,5 +302,15 @@ public class MetaTileEntityArtillery extends MultiblockWithDisplayBase implement
         if (isStructureFormed()) {
             IAnimatableMTE.super.renderMetaTileEntity(x, y, z, partialTicks);
         }
+    }
+
+    @Override
+    public float getAimYaw() {
+        return turretYaw;
+    }
+
+    @Override
+    public float getAimPitch() {
+        return turretPitch;
     }
 }
