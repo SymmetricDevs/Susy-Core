@@ -1,6 +1,7 @@
 package supersymmetry.common.metatileentities.multi.warfare;
 
 import codechicken.lib.vec.Vector3;
+import gregtech.api.capability.GregtechDataCodes;
 import gregtech.api.metatileentity.IFastRenderMetaTileEntity;
 import gregtech.api.metatileentity.MetaTileEntity;
 import gregtech.api.metatileentity.interfaces.IGregTechTileEntity;
@@ -12,6 +13,7 @@ import gregtech.api.util.GTUtility;
 import gregtech.api.util.RelativeDirection;
 import gregtech.api.util.interpolate.Eases;
 import gregtech.client.particle.GTLaserBeamParticle;
+import gregtech.client.particle.GTParticleManager;
 import gregtech.client.renderer.ICubeRenderer;
 import gregtech.client.renderer.IRenderSetup;
 import gregtech.client.renderer.texture.Textures;
@@ -45,8 +47,12 @@ public class MetaTileEntityIronCurtain extends MultiblockWithDisplayBase impleme
     private static final ResourceLocation LASER_LOCATION = GTUtility.gregtechId("textures/fx/laser/laser.png");
     private static final ResourceLocation LASER_HEAD_LOCATION = GTUtility.gregtechId("textures/fx/laser/laser_start.png");
 
+    @SideOnly(Side.CLIENT)
+    private GTLaserBeamParticle[] beamParticles;
+    private int beamCount = 0;
+
     private int ringColor = 0xFFFF0000;
-    private int height = 0;
+    private int height = 5;
 
     @SideOnly(Side.CLIENT)
     private boolean registeredBloomRenderTicket;
@@ -61,6 +67,28 @@ public class MetaTileEntityIronCurtain extends MultiblockWithDisplayBase impleme
             if (this.isFirstTick()) {
                 this.calculateHeight();
             }
+        }
+    }
+
+    @Override
+    public void update() {
+        super.update();
+        if (beamCount == 0) {
+            this.beamCount = 1; // Just force spawning it like this for now
+            writeCustomData(GregtechDataCodes.UPDATE_PARTICLE, this::writeParticles);
+        }
+    }
+
+    @Override
+    public void onRemoval() {
+        super.onRemoval();
+        if (getWorld().isRemote && beamParticles != null) {
+            for (GTLaserBeamParticle particle : beamParticles) {
+                if (particle != null) {
+                    particle.setExpired();
+                }
+            }
+            beamParticles = null;
         }
     }
 
@@ -122,21 +150,71 @@ public class MetaTileEntityIronCurtain extends MultiblockWithDisplayBase impleme
     public void writeInitialSyncData(PacketBuffer buf) {
         super.writeInitialSyncData(buf);
         buf.writeInt(this.height);
+        writeParticles(buf);
     }
 
     public void receiveInitialSyncData(PacketBuffer buf) {
         super.receiveInitialSyncData(buf);
         this.height = buf.readInt();
+        readParticles(buf);
+    }
+
+    @Override
+    public void receiveCustomData(int dataId, PacketBuffer buf) {
+        if (dataId == GregtechDataCodes.UPDATE_PARTICLE) {
+            readParticles(buf);
+        } else {
+            super.receiveCustomData(dataId, buf);
+        }
     }
 
     public NBTTagCompound writeToNBT(NBTTagCompound data) {
         data.setInteger("height", this.height);
+        data.setInteger("beamCount", this.beamCount);
         return super.writeToNBT(data);
     }
 
     public void readFromNBT(NBTTagCompound data) {
         super.readFromNBT(data);
         this.height = data.getInteger("height");
+        this.beamCount = data.getInteger("beamCount");
+    }
+
+    private void writeParticles(@NotNull PacketBuffer buf) {
+        buf.writeVarInt(beamCount);
+    }
+
+    @SideOnly(Side.CLIENT)
+    private void readParticles(@NotNull PacketBuffer buf) {
+        if (beamParticles == null) {
+            beamParticles = new GTLaserBeamParticle[1];
+        }
+
+        for (int i = 0; i < beamParticles.length; i++) {
+            GTLaserBeamParticle particle = beamParticles[i];
+            if (i < beamCount && particle == null) {
+
+                Vector3 startPos = Vector3.fromBlockPos(this.getTopPos());
+                Vector3 endPos = Vector3.fromBlockPos(this.getTargetPos());
+
+                beamParticles[i] = createFiringParticles(startPos, endPos);
+
+                // Don't forget to add particles
+                GTParticleManager.INSTANCE.addEffect(beamParticles[i]);
+
+            } else if (i >= beamCount && particle != null) {
+                particle.setExpired();
+                beamParticles[i] = null;
+            }
+        }
+    }
+
+    private BlockPos getTopPos() {
+        return this.getPos().offset(this.upwardsFacing.getOpposite(), 4).offset(EnumFacing.UP, this.getHeight() + 6);
+    }
+
+    private BlockPos getTargetPos() {
+        return BlockPos.ORIGIN; // For now targets the origin, to be changed with position of target
     }
 
     private int getHeight() {
@@ -182,7 +260,7 @@ public class MetaTileEntityIronCurtain extends MultiblockWithDisplayBase impleme
 
     @NotNull
     @SideOnly(Side.CLIENT)
-    private GTLaserBeamParticle createALParticles(Vector3 startPos, Vector3 endPos) {
+    private GTLaserBeamParticle createFiringParticles(Vector3 startPos, Vector3 endPos) {
         return new GTLaserBeamParticle(this, startPos, endPos, 20)
                 .setBody(LASER_LOCATION)
                 .setBeamHeight(1.f)
