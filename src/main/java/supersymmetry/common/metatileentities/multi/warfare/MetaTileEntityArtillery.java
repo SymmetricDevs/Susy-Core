@@ -1,5 +1,7 @@
 package supersymmetry.common.metatileentities.multi.warfare;
 
+import gregtech.api.gui.ModularUI;
+import gregtech.api.gui.widgets.TextFieldWidget2;
 import gregtech.api.metatileentity.MetaTileEntity;
 import gregtech.api.metatileentity.interfaces.IGregTechTileEntity;
 import gregtech.api.metatileentity.multiblock.IMultiblockPart;
@@ -13,6 +15,7 @@ import gregtech.client.renderer.texture.Textures;
 import gregtech.common.blocks.BlockMetalCasing;
 import gregtech.common.blocks.MetaBlocks;
 import net.minecraft.block.state.IBlockState;
+import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.network.PacketBuffer;
 import net.minecraft.util.EnumFacing;
@@ -39,6 +42,7 @@ import supersymmetry.api.warfare.machines.ArtilleryState;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.function.Function;
 
 public class MetaTileEntityArtillery extends MultiblockWithDisplayBase implements IAnimatableMTE, IAimable {
 
@@ -171,6 +175,53 @@ public class MetaTileEntityArtillery extends MultiblockWithDisplayBase implement
         return hiddenBlocks;
     }
 
+    public static Function<String, String> getYawFieldValidator() {
+        return val -> {
+            if (val.isEmpty()) {
+                return "0";
+            }
+            float angle;
+            try {
+                angle = Float.parseFloat(val);
+            } catch (NumberFormatException ignored) {
+                return "0";
+            }
+            return String.valueOf(((angle % 360) + 360) % 360);
+        };
+    }
+
+    public static Function<String, String> getPitchFieldValidator() {
+        return val -> {
+            if (val.isEmpty()) {
+                return "0";
+            }
+            float angle;
+            try {
+                angle = Float.parseFloat(val);
+            } catch (NumberFormatException ignored) {
+                return "0";
+            }
+            return String.valueOf(Math.clamp(((angle % 360) + 360) % 360, 0., 85.));
+        };
+    }
+
+    @Override
+    protected ModularUI.Builder createUITemplate(EntityPlayer entityPlayer) {
+        return super.createUITemplate(entityPlayer)
+                .label(7, 20, "susy.warfare.artillery.yaw")
+                .widget(new TextFieldWidget2(9, 30, 152, 8, () -> String.valueOf(targetYaw), value -> {
+                    if (!value.isEmpty()) {
+                        this.targetYaw = Float.parseFloat(value);
+                    }
+                }).setAllowedChars(TextFieldWidget2.DECIMALS).setMaxLength(8).setValidator(getYawFieldValidator()))
+                .label(7, 40, "susy.warfare.artillery.pitch")
+                .widget(new TextFieldWidget2(9, 50, 152, 8, () -> String.valueOf(targetPitch), value -> {
+                    if (!value.isEmpty()) {
+                        this.targetPitch = Float.parseFloat(value);
+                    }
+                }).setAllowedChars(TextFieldWidget2.DECIMALS).setMaxLength(8).setValidator(getPitchFieldValidator()));
+    }
+
     @Override
     public NBTTagCompound writeToNBT(NBTTagCompound compound) {
         super.writeToNBT(compound);
@@ -203,6 +254,8 @@ public class MetaTileEntityArtillery extends MultiblockWithDisplayBase implement
     public void writeInitialSyncData(PacketBuffer buf) {
         super.writeInitialSyncData(buf);
         buf.writeBoolean(this.isDeployed);
+        buf.writeFloat(this.targetYaw);
+        buf.writeFloat(this.targetPitch);
         buf.writeEnumValue(this.state);
         World world = getWorld();
         if (world != null && !world.isRemote) {
@@ -214,6 +267,8 @@ public class MetaTileEntityArtillery extends MultiblockWithDisplayBase implement
     public void receiveInitialSyncData(PacketBuffer buf) {
         super.receiveInitialSyncData(buf);
         this.isDeployed = buf.readBoolean();
+        this.targetYaw = buf.readFloat();
+        this.targetPitch = buf.readFloat();
         this.state = buf.readEnumValue(ArtilleryState.class);
     }
 
