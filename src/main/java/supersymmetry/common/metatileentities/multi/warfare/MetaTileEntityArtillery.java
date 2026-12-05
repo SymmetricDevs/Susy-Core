@@ -122,7 +122,7 @@ public class MetaTileEntityArtillery extends MultiblockWithDisplayBase implement
                 });
             }
 
-            if (!needsToAim()) {
+            if (state == ArtilleryState.AIMING && !needsToAim()) {
                 setArtilleryState(ArtilleryState.IDLE);
             }
 
