@@ -261,42 +261,42 @@ public class MetaTileEntityArtillery extends MultiblockWithDisplayBase implement
     }
 
     public Vec3d getMuzzleDirection() {
-        double yaw = Math.toRadians(turretYaw);
+        double yaw = Math.toRadians(
+                getFrontFacing().getHorizontalAngle() + 180.0 - turretYaw
+        );
         double pitch = Math.toRadians(turretPitch);
 
-        // Direction in the artillery's local coordinate system.
-        double localX = -Math.sin(yaw) * Math.cos(pitch);
-        double localY = Math.sin(pitch);
-        double localZ = -Math.cos(yaw) * Math.cos(pitch);
+        double x = Math.sin(yaw) * Math.cos(pitch);
+        double y = Math.sin(pitch);
+        double z = -Math.cos(yaw) * Math.cos(pitch);
 
-        EnumFacing front = getFrontFacing();
-        EnumFacing right = front.rotateY();
-        EnumFacing up = getUpwardsFacing();
-        EnumFacing forward = front.getOpposite();
-
-        return new Vec3d(
-                right.getXOffset() * localX + up.getXOffset() * localY + forward.getXOffset() * localZ,
-                right.getYOffset() * localX + up.getYOffset() * localY + forward.getYOffset() * localZ,
-                right.getZOffset() * localX + up.getZOffset() * localY + forward.getZOffset() * localZ
-        ).normalize();
+        return new Vec3d(x, y, z).normalize();
     }
 
     public Vec3d getMuzzlePos() {
         EnumFacing front = getFrontFacing();
         EnumFacing up = getUpwardsFacing();
 
-        // Center of the pivot block.
+        BlockPos pos = getPos().offset(getFrontFacing().getOpposite(), 1).offset(EnumFacing.UP, 2);
+
         Vec3d pivot = new Vec3d(
-                getPos().getX() + 0.5,
-                getPos().getY() + 0.5,
-                getPos().getZ() + 0.5
-        ).add(
-                new Vec3d(
-                        -front.getXOffset() + 2 * up.getXOffset(),
-                        -front.getYOffset() + 2 * up.getYOffset(),
-                        -front.getZOffset() + 2 * up.getZOffset()
-                )
+                pos.getX() + 0.5,
+                pos.getY() + 0.8,
+                pos.getZ() + 0.5
         );
+
+        // Center of the pivot block.
+//        Vec3d pivot = new Vec3d(
+//                getPos().getX() + 0.5,
+//                getPos().getY() + 1.0,
+//                getPos().getZ() + 0.5
+//        ).add(
+//                new Vec3d(
+//                        -front.getXOffset() + 2 * up.getXOffset(),
+//                        -front.getYOffset() + 2 * up.getYOffset(),
+//                        -front.getZOffset() + 2 * up.getZOffset()
+//                )
+//        );
 
         return pivot.add(getMuzzleDirection().scale(8.0));
     }
@@ -465,16 +465,13 @@ public class MetaTileEntityArtillery extends MultiblockWithDisplayBase implement
             if (state == ArtilleryState.FIRING) {
                 Vec3d muzzlePos = getMuzzlePos();
                 Vec3d muzzleDirection = getMuzzleDirection();
-                if (!getWorld().isRemote) {
-                    getWorld().playSound(
-                            null,
-                            muzzlePos.x, muzzlePos.y, muzzlePos.z,
-                            SusySounds.ARTILLERY_SHOT,
-                            SoundCategory.BLOCKS,
-                            1.0F, 1.0F);
-                } else {
-                    spawnFiringParticles(muzzlePos, muzzleDirection);
-                }
+                getWorld().playSound(
+                        null,
+                        muzzlePos.x, muzzlePos.y, muzzlePos.z,
+                        SusySounds.ARTILLERY_SHOT,
+                        SoundCategory.BLOCKS,
+                        1.0F, 1.0F
+                );
             }
         }
     }
@@ -496,7 +493,7 @@ public class MetaTileEntityArtillery extends MultiblockWithDisplayBase implement
                     randomDir.x * speed,
                     randomDir.y * speed,
                     randomDir.z * speed,
-                    5.0F
+                    15.0F
             );
             Minecraft.getMinecraft().effectRenderer.addEffect(smoke);
         }
