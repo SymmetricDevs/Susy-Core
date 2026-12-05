@@ -434,6 +434,7 @@ public class MetaTileEntityArtillery extends MultiblockWithDisplayBase implement
             return PlayState.CONTINUE;
 
         } else if (state == ArtilleryState.FIRING) {
+            if (fireTicks >= 10) return PlayState.STOP;
             event.getController().setAnimation(
                     new AnimationBuilder().playOnce("fire")
             );
@@ -441,6 +442,7 @@ public class MetaTileEntityArtillery extends MultiblockWithDisplayBase implement
             return PlayState.CONTINUE;
         }
 
+        event.getController().clearAnimationCache();
         return PlayState.STOP;
     }
 
