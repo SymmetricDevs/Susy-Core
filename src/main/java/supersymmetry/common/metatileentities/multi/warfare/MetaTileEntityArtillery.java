@@ -15,13 +15,16 @@ import gregtech.client.renderer.texture.Textures;
 import gregtech.common.blocks.BlockMetalCasing;
 import gregtech.common.blocks.MetaBlocks;
 import net.minecraft.block.state.IBlockState;
+import net.minecraft.client.Minecraft;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.network.PacketBuffer;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.ResourceLocation;
+import net.minecraft.util.SoundCategory;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Vec3d;
 import net.minecraft.util.math.Vec3i;
 import net.minecraft.world.World;
 import net.minecraftforge.fml.relauncher.Side;
@@ -38,10 +41,13 @@ import supersymmetry.api.capability.SuSyDataCodes;
 import supersymmetry.api.metatileentity.IAimable;
 import supersymmetry.api.metatileentity.IAnimatableMTE;
 import supersymmetry.api.metatileentity.multiblock.SuSyPredicates;
+import supersymmetry.api.sound.SusySounds;
 import supersymmetry.api.warfare.machines.ArtilleryState;
+import supersymmetry.client.renderer.particles.SusyParticleSmokeLarge;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Random;
 import java.util.function.Function;
 
 public class MetaTileEntityArtillery extends MultiblockWithDisplayBase implements IAnimatableMTE, IAimable {
@@ -254,6 +260,47 @@ public class MetaTileEntityArtillery extends MultiblockWithDisplayBase implement
         return side == this.getFrontFacing();
     }
 
+    public Vec3d getMuzzleDirection() {
+        double yaw = Math.toRadians(turretYaw);
+        double pitch = Math.toRadians(turretPitch);
+
+        // Direction in the artillery's local coordinate system.
+        double localX = -Math.sin(yaw) * Math.cos(pitch);
+        double localY = Math.sin(pitch);
+        double localZ = -Math.cos(yaw) * Math.cos(pitch);
+
+        EnumFacing front = getFrontFacing();
+        EnumFacing right = front.rotateY();
+        EnumFacing up = getUpwardsFacing();
+        EnumFacing forward = front.getOpposite();
+
+        return new Vec3d(
+                right.getXOffset() * localX + up.getXOffset() * localY + forward.getXOffset() * localZ,
+                right.getYOffset() * localX + up.getYOffset() * localY + forward.getYOffset() * localZ,
+                right.getZOffset() * localX + up.getZOffset() * localY + forward.getZOffset() * localZ
+        ).normalize();
+    }
+
+    public Vec3d getMuzzlePos() {
+        EnumFacing front = getFrontFacing();
+        EnumFacing up = getUpwardsFacing();
+
+        // Center of the pivot block.
+        Vec3d pivot = new Vec3d(
+                getPos().getX() + 0.5,
+                getPos().getY() + 0.5,
+                getPos().getZ() + 0.5
+        ).add(
+                new Vec3d(
+                        -front.getXOffset() + 2 * up.getXOffset(),
+                        -front.getYOffset() + 2 * up.getYOffset(),
+                        -front.getZOffset() + 2 * up.getZOffset()
+                )
+        );
+
+        return pivot.add(getMuzzleDirection().scale(8.0));
+    }
+
     public static Function<String, String> getYawFieldValidator() {
         return val -> {
             if (val.isEmpty()) {
@@ -407,9 +454,51 @@ public class MetaTileEntityArtillery extends MultiblockWithDisplayBase implement
     }
 
     public void setArtilleryState(ArtilleryState state) {
-        if (this.state != state) {
+        if (this.state == state){
+            return;
+        }
+        else {
             this.state = state;
             this.writeCustomData(SuSyDataCodes.UPDATE_RENDER_STATE, buf -> buf.writeEnumValue(state));
+
+            //Handling firing here because it seems the easiest
+            if (state == ArtilleryState.FIRING) {
+                Vec3d muzzlePos = getMuzzlePos();
+                Vec3d muzzleDirection = getMuzzleDirection();
+                if (!getWorld().isRemote) {
+                    getWorld().playSound(
+                            null,
+                            muzzlePos.x, muzzlePos.y, muzzlePos.z,
+                            SusySounds.ARTILLERY_SHOT,
+                            SoundCategory.BLOCKS,
+                            1.0F, 1.0F);
+                } else {
+                    spawnFiringParticles(muzzlePos, muzzleDirection);
+                }
+            }
+        }
+    }
+
+    @SideOnly(Side.CLIENT)
+    protected void spawnFiringParticles(Vec3d pos, Vec3d dir) {
+        Random random = this.getWorld().rand;
+        for (int i = 0; i < 4; i++) {
+            double spread = 0.08;
+            Vec3d randomDir = dir.add(
+                    (random.nextDouble() - 0.5) * spread,
+                    (random.nextDouble() - 0.5) * spread,
+                    (random.nextDouble() - 0.5) * spread
+            ).normalize();
+            double speed = 0.85 + random.nextDouble() * 0.3;
+            SusyParticleSmokeLarge smoke = new SusyParticleSmokeLarge(
+                    this.getWorld(),
+                    pos.x, pos.y, pos.z,
+                    randomDir.x * speed,
+                    randomDir.y * speed,
+                    randomDir.z * speed,
+                    5.0F
+            );
+            Minecraft.getMinecraft().effectRenderer.addEffect(smoke);
         }
     }
 

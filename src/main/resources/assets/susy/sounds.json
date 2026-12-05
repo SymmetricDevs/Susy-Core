@@ -79,5 +79,14 @@
         "stream" : false
       }
     ]
+  },
+  "block.artillery.shot" : {
+    "category" : "block",
+    "sounds" : [
+      {
+        "name" : "susy:artillery_shot",
+        "stream" : false
+      }
+    ]
   }
 }
