@@ -6,6 +6,14 @@ public interface IAimable {
 
     float getAimPitch();
 
+    default float getPreviousAimYaw() {
+        return getAimYaw();
+    }
+
+    default float getPreviousAimPitch() {
+        return getAimPitch();
+    }
+
     default boolean isAimingEnabled() {
         return true;
     }
