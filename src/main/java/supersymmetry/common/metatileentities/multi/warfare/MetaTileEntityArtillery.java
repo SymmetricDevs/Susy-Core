@@ -74,7 +74,6 @@ public class MetaTileEntityArtillery extends MultiblockWithDisplayBase implement
     private static final int deployDuration = 100;
 
     private int deployTicks = 0;
-    private int aimSyncTicks = 0;
 
     private ArtilleryState state = ArtilleryState.IDLE;
 
@@ -105,18 +104,30 @@ public class MetaTileEntityArtillery extends MultiblockWithDisplayBase implement
                 setArtilleryState(ArtilleryState.IDLE);
             }
         }
-        if (isDeployed && state == ArtilleryState.IDLE) {
-            turretYaw = approachAngle(turretYaw, targetYaw, yawSpeed);
-            turretPitch = approach(turretPitch, targetPitch, pitchSpeed);
-            turretPitch = Math.clamp(turretPitch, 0.0F, 85.0F);
+
+        if (isDeployed) {
+            if (state == ArtilleryState.IDLE && this.needsToAim()) {
+                setArtilleryState(ArtilleryState.AIMING);
+            }
+
+            if (state == ArtilleryState.AIMING) {
+                turretYaw = approachAngle(turretYaw, targetYaw, yawSpeed);
+                turretPitch = approach(turretPitch, targetPitch, pitchSpeed);
+                turretPitch = Math.clamp(turretPitch, 0.0F, 85.0F);
+                writeCustomData(SuSyDataCodes.UPDATE_AIM, buf -> {
+                    buf.writeFloat(turretYaw);
+                    buf.writeFloat(turretPitch);
+                });
+            }
+
+            if (!needsToAim()) {
+                setArtilleryState(ArtilleryState.IDLE);
+            }
         }
-        if (++aimSyncTicks >= 2) {
-            aimSyncTicks = 0;
-            writeCustomData(SuSyDataCodes.UPDATE_AIM, buf -> {
-                buf.writeFloat(turretYaw);
-                buf.writeFloat(turretPitch);
-            });
-        }
+    }
+
+    public boolean needsToAim() {
+        return Math.abs(wrapAngle(targetYaw - turretYaw)) >= 0.1F || Math.abs(targetPitch - turretPitch) >= 0.1F;
     }
 
     @Override
