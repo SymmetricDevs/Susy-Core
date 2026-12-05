@@ -299,19 +299,6 @@ public class MetaTileEntityArtillery extends MultiblockWithDisplayBase implement
                 pos.getZ() + 0.5
         );
 
-        // Center of the pivot block.
-//        Vec3d pivot = new Vec3d(
-//                getPos().getX() + 0.5,
-//                getPos().getY() + 1.0,
-//                getPos().getZ() + 0.5
-//        ).add(
-//                new Vec3d(
-//                        -front.getXOffset() + 2 * up.getXOffset(),
-//                        -front.getYOffset() + 2 * up.getYOffset(),
-//                        -front.getZOffset() + 2 * up.getZOffset()
-//                )
-//        );
-
         return pivot.add(getMuzzleDirection().scale(8.0));
     }
 
