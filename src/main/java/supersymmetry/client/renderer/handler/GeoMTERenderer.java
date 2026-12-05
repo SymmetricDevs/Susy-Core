@@ -103,7 +103,9 @@ public enum GeoMTERenderer implements IGeoRenderer<IAnimatableMTE> {
                 rotateToFace(front, upwards);
 
                 if (mte instanceof IAimable aimable) {
-                    applyAim(model, aimable, partialTicks);
+                    if (aimable.isAimingEnabled()) {
+                        applyAim(model, aimable, partialTicks);
+                    }
                 }
             }
 
@@ -132,11 +134,6 @@ public enum GeoMTERenderer implements IGeoRenderer<IAnimatableMTE> {
 
         float pitch = aimable.getPreviousAimPitch()
                 + (aimable.getAimPitch() - aimable.getPreviousAimPitch()) * partialTicks;
-
-        if (!aimable.isAimingEnabled()) {
-            yaw = 0.0F;
-            pitch = 0.0F;
-        }
 
         final float finalYaw = yaw;
         final float finalPitch = pitch;
