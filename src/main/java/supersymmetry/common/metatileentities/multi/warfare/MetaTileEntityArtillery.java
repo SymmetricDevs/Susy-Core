@@ -17,6 +17,7 @@ import gregtech.common.blocks.BlockMetalCasing;
 import gregtech.common.blocks.MetaBlocks;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.Minecraft;
+import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.network.PacketBuffer;
@@ -101,11 +102,23 @@ public class MetaTileEntityArtillery extends MultiblockWithDisplayBase implement
     public void update() {
         super.update();
         if (getWorld().isRemote && isStructureFormed() && !(getWorld() instanceof DummyWorld)) {
-            if (state == ArtilleryState.FIRING && fireTicks == 0) {
+            if (state == ArtilleryState.FIRING) {
+                if (fireTicks == 0) {
+                    Vec3d muzzlePos = getMuzzlePos();
+                    Vec3d muzzleDir = getMuzzleDirection();
+                    spawnFiringParticles(muzzlePos, muzzleDir);
+                }
+                for (EntityPlayer player : getWorld().playerEntities) {
+                    if (player != null) {
+                        double distSq = getDistanceSq(player);
+                        if (distSq < 1024) {
+                            double distFalloff = 1 - (distSq / 1024);
+                            player.rotationPitch = (float) (player.rotationPitch + 1.5f * (player.getRNG().nextFloat() - 0.5f) * Math.max(0.f, (float) (fireDuration - fireTicks) / fireDuration) * distFalloff);
+                            player.rotationYaw = (float) (player.rotationYaw + 1.5f * (player.getRNG().nextFloat() - 0.5f) * Math.max(0.f, (float) (fireDuration - fireTicks) / fireDuration) * distFalloff);
+                        }
+                    }
+                }
                 fireTicks++;
-                Vec3d muzzlePos = getMuzzlePos();
-                Vec3d muzzleDir = getMuzzleDirection();
-                spawnFiringParticles(muzzlePos, muzzleDir);
             }
         }
     }
@@ -154,6 +167,12 @@ public class MetaTileEntityArtillery extends MultiblockWithDisplayBase implement
                 }
             }
         }
+    }
+
+    public double getDistanceSq(Entity entity) {
+        return (this.getPos().getX() - entity.posX) * (this.getPos().getX() - entity.posX) +
+                (this.getPos().getY() - entity.posY) * (this.getPos().getY() - entity.posY) +
+                (this.getPos().getZ() - entity.posZ) * (this.getPos().getZ() - entity.posZ);
     }
 
     public boolean needsToAim() {
