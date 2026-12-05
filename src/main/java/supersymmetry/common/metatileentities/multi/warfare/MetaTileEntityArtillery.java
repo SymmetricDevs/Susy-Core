@@ -50,6 +50,10 @@ public class MetaTileEntityArtillery extends MultiblockWithDisplayBase implement
     private float turretYaw = 0.0F;
     private float turretPitch = 0.0F;
 
+    // Previous angles
+    private float previousTurretYaw = 0.0F;
+    private float previousTurretPitch = 0.0F;
+
     // Target angles
     private float targetYaw = 0.0F;
     private float targetPitch = 0.0F;
@@ -70,6 +74,7 @@ public class MetaTileEntityArtillery extends MultiblockWithDisplayBase implement
     private static final int deployDuration = 100;
 
     private int deployTicks = 0;
+    private int aimSyncTicks = 0;
 
     private ArtilleryState state = ArtilleryState.IDLE;
 
@@ -89,12 +94,28 @@ public class MetaTileEntityArtillery extends MultiblockWithDisplayBase implement
 
     @Override
     protected void updateFormedValid() {
+
+        previousTurretYaw = turretYaw;
+        previousTurretPitch = turretPitch;
+
         if (state == ArtilleryState.DEPLOYING) {
             deployTicks++;
             if (deployTicks >= deployDuration) {
                 isDeployed = true;
                 setArtilleryState(ArtilleryState.IDLE);
             }
+        }
+        if (isDeployed && state == ArtilleryState.IDLE) {
+            turretYaw = approachAngle(turretYaw, targetYaw, yawSpeed);
+            turretPitch = approach(turretPitch, targetPitch, pitchSpeed);
+            turretPitch = Math.clamp(turretPitch, 0.0F, 85.0F);
+        }
+        if (++aimSyncTicks >= 2) {
+            aimSyncTicks = 0;
+            writeCustomData(SuSyDataCodes.UPDATE_AIM, buf -> {
+                buf.writeFloat(turretYaw);
+                buf.writeFloat(turretPitch);
+            });
         }
     }
 
@@ -173,6 +194,30 @@ public class MetaTileEntityArtillery extends MultiblockWithDisplayBase implement
     @Nullable
     public Collection<BlockPos> getHiddenBlocks() {
         return hiddenBlocks;
+    }
+
+
+    private static float wrapAngle(float angle) {
+        angle %= 360.0F;
+        if (angle >= 180.0F) angle -= 360.0F;
+        if (angle < -180.0F) angle += 360.0F;
+        return angle;
+    }
+
+    private static float approachAngle(float current, float target, float speed) {
+        float difference = wrapAngle(target - current);
+        if (Math.abs(difference) <= speed) {
+            return target;
+        }
+        return current + Math.signum(difference) * speed;
+    }
+
+    private static float approach(float current, float target, float speed) {
+        float difference = target - current;
+        if (Math.abs(difference) <= speed) {
+            return target;
+        }
+        return current + Math.signum(difference) * speed;
     }
 
     public static Function<String, String> getYawFieldValidator() {
@@ -256,6 +301,8 @@ public class MetaTileEntityArtillery extends MultiblockWithDisplayBase implement
         buf.writeBoolean(this.isDeployed);
         buf.writeFloat(this.targetYaw);
         buf.writeFloat(this.targetPitch);
+        buf.writeFloat(this.turretYaw);
+        buf.writeFloat(this.turretPitch);
         buf.writeEnumValue(this.state);
         World world = getWorld();
         if (world != null && !world.isRemote) {
@@ -269,6 +316,10 @@ public class MetaTileEntityArtillery extends MultiblockWithDisplayBase implement
         this.isDeployed = buf.readBoolean();
         this.targetYaw = buf.readFloat();
         this.targetPitch = buf.readFloat();
+        this.turretYaw = buf.readFloat();
+        this.turretPitch = buf.readFloat();
+        this.previousTurretYaw = this.turretYaw;
+        this.previousTurretPitch = this.turretPitch;
         this.state = buf.readEnumValue(ArtilleryState.class);
     }
 
@@ -279,6 +330,11 @@ public class MetaTileEntityArtillery extends MultiblockWithDisplayBase implement
             this.renderBounding = null;
         } else if (dataId == SuSyDataCodes.UPDATE_RENDER_STATE) {
             this.state = buf.readEnumValue(ArtilleryState.class);
+        } else if (dataId == SuSyDataCodes.UPDATE_AIM) {
+            this.turretYaw = buf.readFloat();
+            this.turretPitch = buf.readFloat();
+            this.previousTurretYaw = this.turretYaw;
+            this.previousTurretPitch = this.turretPitch;
         } else {
             super.receiveCustomData(dataId, buf);
         }
@@ -367,5 +423,15 @@ public class MetaTileEntityArtillery extends MultiblockWithDisplayBase implement
     @Override
     public float getAimPitch() {
         return turretPitch;
+    }
+
+    @Override
+    public float getPreviousAimYaw() {
+        return previousTurretYaw;
+    }
+
+    @Override
+    public float getPreviousAimPitch() {
+        return previousTurretPitch;
     }
 }

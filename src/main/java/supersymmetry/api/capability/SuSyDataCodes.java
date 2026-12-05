@@ -23,4 +23,5 @@ public class SuSyDataCodes {
     public static final int UPDATE_FLANGE_VISIBILITY = assignId();
     public static final int UPDATE_FURNACE_DELIVERY = assignId();
     public static final int UPDATE_FURNACE_COOLING = assignId();
+    public static final int UPDATE_AIM = assignId();
 }

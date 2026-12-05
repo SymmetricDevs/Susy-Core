@@ -15,6 +15,7 @@ import software.bernie.geckolib3.geo.render.built.GeoModel;
 import software.bernie.geckolib3.model.AnimatedGeoModel;
 import software.bernie.geckolib3.model.provider.GeoModelProvider;
 import software.bernie.geckolib3.renderers.geo.IGeoRenderer;
+import supersymmetry.api.metatileentity.IAimable;
 import supersymmetry.api.metatileentity.IAnimatableMTE;
 
 public enum GeoMTERenderer implements IGeoRenderer<IAnimatableMTE> {
@@ -100,6 +101,10 @@ public enum GeoMTERenderer implements IGeoRenderer<IAnimatableMTE> {
                 if (/* controller.allowsFlip() && */ controller.isFlipped())
                     flip(left);
                 rotateToFace(front, upwards);
+
+                if (mte instanceof IAimable aimable) {
+                    applyAim(model, aimable, partialTicks);
+                }
             }
 
             Minecraft.getMinecraft().getTextureManager().bindTexture(getTextureLocation(mte));
@@ -107,6 +112,44 @@ public enum GeoMTERenderer implements IGeoRenderer<IAnimatableMTE> {
         }
         GlStateManager.popMatrix();
     }
+
+
+    private static float interpolateAngle(float previous, float current, float partialTicks) {
+        float difference = current - previous;
+
+        while (difference >= 180.0F) difference -= 360.0F;
+        while (difference < -180.0F) difference += 360.0F;
+
+        return previous + difference * partialTicks;
+    }
+
+    private static void applyAim(GeoModel model, IAimable aimable, float partialTicks) {
+        float yaw = interpolateAngle(
+                aimable.getPreviousAimYaw(),
+                aimable.getAimYaw(),
+                partialTicks
+        );
+
+        float pitch = aimable.getPreviousAimPitch()
+                + (aimable.getAimPitch() - aimable.getPreviousAimPitch()) * partialTicks;
+
+        if (!aimable.isAimingEnabled()) {
+            yaw = 0.0F;
+            pitch = 0.0F;
+        }
+
+        final float finalYaw = yaw;
+        final float finalPitch = pitch;
+
+        model.getBone(aimable.getYawBoneName()).ifPresent(bone ->
+                bone.setRotationY((float) Math.toRadians(finalYaw))
+        );
+
+        model.getBone(aimable.getPitchBoneName()).ifPresent(bone ->
+                bone.setRotationX((float) Math.toRadians(finalPitch))
+        );
+    }
+
 
     private static class ModelDispatcher extends AnimatedGeoModel<IAnimatableMTE> {
 
