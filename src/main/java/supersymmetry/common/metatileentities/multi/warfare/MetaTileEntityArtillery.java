@@ -10,6 +10,7 @@ import gregtech.api.pattern.BlockPattern;
 import gregtech.api.pattern.FactoryBlockPattern;
 import gregtech.api.pattern.PatternMatchContext;
 import gregtech.api.util.RelativeDirection;
+import gregtech.api.util.world.DummyWorld;
 import gregtech.client.renderer.ICubeRenderer;
 import gregtech.client.renderer.texture.Textures;
 import gregtech.common.blocks.BlockMetalCasing;
@@ -94,6 +95,19 @@ public class MetaTileEntityArtillery extends MultiblockWithDisplayBase implement
 
     public MetaTileEntityArtillery(ResourceLocation metaTileEntityId) {
         super(metaTileEntityId);
+    }
+
+    @Override
+    public void update() {
+        super.update();
+        if (getWorld().isRemote && isStructureFormed() && !(getWorld() instanceof DummyWorld)) {
+            if (state == ArtilleryState.FIRING && fireTicks == 0) {
+                fireTicks++;
+                Vec3d muzzlePos = getMuzzlePos();
+                Vec3d muzzleDir = getMuzzleDirection();
+                spawnFiringParticles(muzzlePos, muzzleDir);
+            }
+        }
     }
 
     @Override
