@@ -63,13 +63,12 @@ public class MetaTileEntityArtillery extends MultiblockWithDisplayBase implement
     private float pitchSpeed = 1.0F;
 
     // Firing animation synchronization
-    private int fireId = 0;
     private int fireTicks = 0;
 
     private boolean isDeployed = false;
 
     // Duration of the firing animation, in ticks
-    private static final int fireDuration = 10;
+    private static final int fireDuration = 40;
     // Duration of the deployment animation, in ticks
     private static final int deployDuration = 100;
 
@@ -94,9 +93,6 @@ public class MetaTileEntityArtillery extends MultiblockWithDisplayBase implement
     @Override
     protected void updateFormedValid() {
 
-        previousTurretYaw = turretYaw;
-        previousTurretPitch = turretPitch;
-
         if (state == ArtilleryState.DEPLOYING) {
             deployTicks++;
             if (deployTicks >= deployDuration) {
@@ -106,11 +102,17 @@ public class MetaTileEntityArtillery extends MultiblockWithDisplayBase implement
         }
 
         if (isDeployed) {
-            if (state == ArtilleryState.IDLE && this.needsToAim()) {
-                setArtilleryState(ArtilleryState.AIMING);
+            if (state == ArtilleryState.IDLE) {
+                if (needsToAim()) {
+                    setArtilleryState(ArtilleryState.AIMING);
+                } else if (shouldFire()) {
+                    setArtilleryState(ArtilleryState.FIRING);
+                }
             }
 
             if (state == ArtilleryState.AIMING) {
+                previousTurretYaw = turretYaw;
+                previousTurretPitch = turretPitch;
                 turretYaw = approachAngle(turretYaw, targetYaw, yawSpeed);
                 turretPitch = approach(turretPitch, targetPitch, pitchSpeed);
                 turretPitch = Math.clamp(turretPitch, 0.0F, 85.0F);
@@ -123,11 +125,28 @@ public class MetaTileEntityArtillery extends MultiblockWithDisplayBase implement
             if (!needsToAim()) {
                 setArtilleryState(ArtilleryState.IDLE);
             }
+
+            if (state == ArtilleryState.FIRING) {
+                fireTicks++;
+                if (fireTicks >= fireDuration) {
+                    setArtilleryState(ArtilleryState.IDLE);
+                    fireTicks = 0;
+                }
+            }
         }
     }
 
     public boolean needsToAim() {
         return Math.abs(wrapAngle(targetYaw - turretYaw)) >= 0.1F || Math.abs(targetPitch - turretPitch) >= 0.1F;
+    }
+
+    public boolean shouldFire() {
+        return !this.needsToAim() && this.getInputRedstoneSignal(this.getFrontFacing(), false) > 0;
+    }
+
+    @Override
+    public boolean isAimingEnabled() {
+        return isDeployed;
     }
 
     @Override
@@ -207,7 +226,6 @@ public class MetaTileEntityArtillery extends MultiblockWithDisplayBase implement
         return hiddenBlocks;
     }
 
-
     private static float wrapAngle(float angle) {
         angle %= 360.0F;
         if (angle >= 180.0F) angle -= 360.0F;
@@ -229,6 +247,11 @@ public class MetaTileEntityArtillery extends MultiblockWithDisplayBase implement
             return target;
         }
         return current + Math.signum(difference) * speed;
+    }
+
+    @Override
+    protected boolean canMachineConnectRedstone(EnumFacing side) {
+        return side == this.getFrontFacing();
     }
 
     public static Function<String, String> getYawFieldValidator() {
@@ -339,13 +362,17 @@ public class MetaTileEntityArtillery extends MultiblockWithDisplayBase implement
         if (dataId == SuSyDataCodes.RESET_RENDER_FIELDS) {
             this.lightPos = null;
             this.renderBounding = null;
+            this.isDeployed = false;
+            this.fireTicks = 0;
         } else if (dataId == SuSyDataCodes.UPDATE_RENDER_STATE) {
             this.state = buf.readEnumValue(ArtilleryState.class);
+            this.isDeployed = this.state != ArtilleryState.DEPLOYING;
+            this.fireTicks = this.state == ArtilleryState.FIRING ? this.fireTicks : 0;
         } else if (dataId == SuSyDataCodes.UPDATE_AIM) {
             this.turretYaw = buf.readFloat();
             this.turretPitch = buf.readFloat();
-            this.previousTurretYaw = this.turretYaw;
-            this.previousTurretPitch = this.turretPitch;
+            this.previousTurretYaw = turretYaw;
+            this.previousTurretPitch = turretPitch;
         } else {
             super.receiveCustomData(dataId, buf);
         }
@@ -402,6 +429,13 @@ public class MetaTileEntityArtillery extends MultiblockWithDisplayBase implement
         if (state == ArtilleryState.DEPLOYING) {
             event.getController().setAnimation(
                     new AnimationBuilder().playOnce("deployment")
+            );
+
+            return PlayState.CONTINUE;
+
+        } else if (state == ArtilleryState.FIRING) {
+            event.getController().setAnimation(
+                    new AnimationBuilder().playOnce("fire")
             );
 
             return PlayState.CONTINUE;
