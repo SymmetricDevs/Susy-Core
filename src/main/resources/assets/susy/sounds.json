@@ -309,5 +309,23 @@
         "stream": false
       }
     ]
+  },
+  "basic_anti_materiel_rifle.fire": {
+    "category": "player",
+    "sounds": [
+      {
+        "name": "susy:guns/basic_anti_materiel_rifle.fire",
+        "stream": false
+      }
+    ]
+  },
+  "basic_anti_materiel_rifle.equip": {
+    "category": "player",
+    "sounds": [
+      {
+        "name": "susy:guns/basic_anti_materiel_rifle.equip",
+        "stream": false
+      }
+    ]
   }
 }
