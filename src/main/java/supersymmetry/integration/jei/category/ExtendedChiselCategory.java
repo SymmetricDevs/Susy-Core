@@ -85,8 +85,8 @@ public class ExtendedChiselCategory
         }
 
         IGuiItemStackGroup itemStacks = recipeLayout.getItemStacks();
-        itemStacks.init(0, true, 24, 22);
-        itemStacks.init(1, false, 122, 22);
+        itemStacks.init(0, true, 23, 21);
+        itemStacks.init(1, false, 121, 21);
         itemStacks.set(0, inputs);
         itemStacks.set(1, outputs);
     }
