@@ -4,6 +4,7 @@ import static gregtech.api.capability.GregtechDataCodes.assignId;
 
 import java.util.List;
 
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.entity.player.EntityPlayer;
@@ -317,7 +318,16 @@ public class MetaTileEntityExtendedChiselMaker extends MetaTileEntity
 
     @Override
     protected ModularUI createUI(EntityPlayer entityPlayer) {
-        ModularUI.Builder builder = ModularUI.builder(GuiTextures.BACKGROUND, 352, 304)
+        // Minecraft's "Auto" GUI scale targets a scaled height of ~240-270 px, so the full-height
+        // browser would extend past the screen. Keep the original layout for fixed scales and only
+        // compact this GUI when the player uses Auto. Widget order is unchanged so container slot
+        // ids stay identical between the server and the client.
+        boolean autoScale = entityPlayer.world.isRemote && Minecraft.getMinecraft().gameSettings.guiScale == 0;
+        int uiHeight = autoScale ? 240 : 304;
+        int browserHeight = autoScale ? 120 : 178;
+        int inventoryY = autoScale ? 162 : 222;
+
+        ModularUI.Builder builder = ModularUI.builder(GuiTextures.BACKGROUND, 352, uiHeight)
                 .label(7, 5, getMetaFullName());
 
         // Top-left sidebar: input slot, result slot, and a power toggle for enabling/disabling
@@ -337,7 +347,7 @@ public class MetaTileEntityExtendedChiselMaker extends MetaTileEntity
 
         // Search bar above the folder browser + grid, then the browser itself filling the full width
         // above the player inventory.
-        ExtendedChiselTableWidget chiselWidget = new ExtendedChiselTableWidget(50, 38, 296, 178);
+        ExtendedChiselTableWidget chiselWidget = new ExtendedChiselTableWidget(50, 38, 296, browserHeight);
         SearchTextField searchBar = new SearchTextField(50, 16, 296, 18,
                 chiselWidget::getSearchQuery, chiselWidget::setSearchQuery);
         chiselWidget.setClearSearchCallback(() -> {
@@ -348,7 +358,7 @@ public class MetaTileEntityExtendedChiselMaker extends MetaTileEntity
         builder.widget(chiselWidget);
 
         // Player inventory stacked at the bottom, clear of the middle grid and folder tree.
-        return builder.bindPlayerInventory(entityPlayer.inventory, GuiTextures.SLOT, 7, 222)
+        return builder.bindPlayerInventory(entityPlayer.inventory, GuiTextures.SLOT, 7, inventoryY)
                 .build(getHolder(), entityPlayer);
     }
 
