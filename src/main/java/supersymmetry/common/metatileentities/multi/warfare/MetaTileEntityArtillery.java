@@ -191,12 +191,13 @@ public class MetaTileEntityArtillery extends MultiblockWithDisplayBase implement
     @Override
     protected @NotNull BlockPattern createStructurePattern() {
         return FactoryBlockPattern.start()
-                .aisle("VVV", "CCC", "CCC", "CCC", "   ")
-                .aisle("VVV", "CCC", "CCC", "CCC", "   ")
-                .aisle("VSV", "CCC", "CCC", "CCC", "   ")
+                .aisle("VVV", "FFF", "CCC", "CCC", "   ")
+                .aisle("VVV", "FVF", "CCC", "CCC", "   ")
+                .aisle("VSV", "FFF", "CCC", "CCC", "   ")
                 .where('C', SuSyPredicates.hiddenStates(getCasingState()))
                 .where('V', states(getCasingState()))
                 .where('S', selfPredicate())
+                .where('F', any())
                 .where(' ', air())
                 .build();
     }
