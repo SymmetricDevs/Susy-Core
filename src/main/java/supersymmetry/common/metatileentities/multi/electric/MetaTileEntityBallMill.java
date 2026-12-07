@@ -64,7 +64,7 @@ import supersymmetry.common.item.behavior.MillBallDurabilityManager;
 
 public class MetaTileEntityBallMill extends RecipeMapMultiblockController implements IAnimatableMTE {
 
-    private static final int PARALLEL_LIMIT = 32;
+    private static final int PARALLEL_LIMIT = 64;
     public static final int MILL_BALL_REQUIREMENT = 8;
 
     @SideOnly(Side.CLIENT)
