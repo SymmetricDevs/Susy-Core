@@ -1,0 +1,591 @@
+package supersymmetry.common.metatileentities.multi.warfare;
+
+import gregtech.api.gui.ModularUI;
+import gregtech.api.gui.widgets.TextFieldWidget2;
+import gregtech.api.metatileentity.MetaTileEntity;
+import gregtech.api.metatileentity.interfaces.IGregTechTileEntity;
+import gregtech.api.metatileentity.multiblock.IMultiblockPart;
+import gregtech.api.metatileentity.multiblock.MultiblockWithDisplayBase;
+import gregtech.api.pattern.BlockPattern;
+import gregtech.api.pattern.FactoryBlockPattern;
+import gregtech.api.pattern.PatternMatchContext;
+import gregtech.api.util.RelativeDirection;
+import gregtech.api.util.world.DummyWorld;
+import gregtech.client.renderer.ICubeRenderer;
+import gregtech.client.renderer.texture.Textures;
+import gregtech.common.blocks.BlockMetalCasing;
+import gregtech.common.blocks.MetaBlocks;
+import net.minecraft.block.state.IBlockState;
+import net.minecraft.client.Minecraft;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.network.PacketBuffer;
+import net.minecraft.util.EnumFacing;
+import net.minecraft.util.ResourceLocation;
+import net.minecraft.util.SoundCategory;
+import net.minecraft.util.math.AxisAlignedBB;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Vec3d;
+import net.minecraft.util.math.Vec3i;
+import net.minecraft.world.World;
+import net.minecraftforge.fml.relauncher.Side;
+import net.minecraftforge.fml.relauncher.SideOnly;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+import software.bernie.geckolib3.core.PlayState;
+import software.bernie.geckolib3.core.builder.AnimationBuilder;
+import software.bernie.geckolib3.core.controller.AnimationController;
+import software.bernie.geckolib3.core.event.predicate.AnimationEvent;
+import software.bernie.geckolib3.core.manager.AnimationData;
+import software.bernie.geckolib3.core.manager.AnimationFactory;
+import supersymmetry.api.capability.SuSyDataCodes;
+import supersymmetry.api.metatileentity.IAimable;
+import supersymmetry.api.metatileentity.IAnimatableMTE;
+import supersymmetry.api.metatileentity.multiblock.SuSyPredicates;
+import supersymmetry.api.sound.SusySounds;
+import supersymmetry.api.warfare.machines.ArtilleryState;
+import supersymmetry.client.renderer.particles.SusyParticleSmokeLarge;
+
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Random;
+import java.util.function.Function;
+
+public class MetaTileEntityArtillery extends MultiblockWithDisplayBase implements IAnimatableMTE, IAimable {
+
+    // Current angles
+    private float turretYaw = 0.0F;
+    private float turretPitch = 0.0F;
+
+    // Previous angles
+    private float previousTurretYaw = 0.0F;
+    private float previousTurretPitch = 0.0F;
+
+    // Target angles
+    private float targetYaw = 0.0F;
+    private float targetPitch = 0.0F;
+
+    // Movement speed, degrees per tick
+    private float yawSpeed = 2.0F;
+    private float pitchSpeed = 1.0F;
+
+    // Firing animation synchronization
+    private int fireTicks = 0;
+
+    private boolean isDeployed = false;
+
+    // Duration of the firing animation, in ticks
+    private static final int fireDuration = 40;
+    // Duration of the deployment animation, in ticks
+    private static final int deployDuration = 100;
+
+    private int deployTicks = 0;
+
+    private ArtilleryState state = ArtilleryState.IDLE;
+
+    @SideOnly(Side.CLIENT)
+    private BlockPos lightPos;
+    @SideOnly(Side.CLIENT)
+    private Vec3i transformation;
+
+    @SideOnly(Side.CLIENT)
+    private AnimationFactory factory;
+    @Nullable private Collection<BlockPos> hiddenBlocks;
+    private AxisAlignedBB renderBounding;
+
+    public MetaTileEntityArtillery(ResourceLocation metaTileEntityId) {
+        super(metaTileEntityId);
+    }
+
+    @Override
+    public void update() {
+        super.update();
+        if (getWorld().isRemote && isStructureFormed() && !(getWorld() instanceof DummyWorld)) {
+            if (state == ArtilleryState.FIRING) {
+                if (fireTicks == 0) {
+                    Vec3d muzzlePos = getMuzzlePos();
+                    Vec3d muzzleDir = getMuzzleDirection();
+                    spawnFiringParticles(muzzlePos, muzzleDir);
+                }
+                for (EntityPlayer player : getWorld().playerEntities) {
+                    if (player != null) {
+                        double distSq = getDistanceSq(player);
+                        if (distSq < 1024) {
+                            double distFalloff = 1 - (distSq / 1024);
+                            player.rotationPitch = (float) (player.rotationPitch + 1.5f * (player.getRNG().nextFloat() - 0.5f) * Math.max(0.f, (float) (fireDuration - fireTicks) / fireDuration) * distFalloff);
+                            player.rotationYaw = (float) (player.rotationYaw + 1.5f * (player.getRNG().nextFloat() - 0.5f) * Math.max(0.f, (float) (fireDuration - fireTicks) / fireDuration) * distFalloff);
+                        }
+                    }
+                }
+                fireTicks++;
+            }
+        }
+    }
+
+    @Override
+    protected void updateFormedValid() {
+
+        if (state == ArtilleryState.DEPLOYING) {
+            deployTicks++;
+            if (deployTicks >= deployDuration) {
+                isDeployed = true;
+                setArtilleryState(ArtilleryState.IDLE);
+            }
+        }
+
+        if (isDeployed) {
+            if (state == ArtilleryState.IDLE) {
+                if (needsToAim()) {
+                    setArtilleryState(ArtilleryState.AIMING);
+                } else if (shouldFire()) {
+                    setArtilleryState(ArtilleryState.FIRING);
+                }
+            }
+
+            if (state == ArtilleryState.AIMING) {
+                previousTurretYaw = turretYaw;
+                previousTurretPitch = turretPitch;
+                turretYaw = approachAngle(turretYaw, targetYaw, yawSpeed);
+                turretPitch = approach(turretPitch, targetPitch, pitchSpeed);
+                turretPitch = Math.clamp(turretPitch, 0.0F, 85.0F);
+                writeCustomData(SuSyDataCodes.UPDATE_AIM, buf -> {
+                    buf.writeFloat(turretYaw);
+                    buf.writeFloat(turretPitch);
+                });
+            }
+
+            if (state == ArtilleryState.AIMING && !needsToAim()) {
+                setArtilleryState(ArtilleryState.IDLE);
+            }
+
+            if (state == ArtilleryState.FIRING) {
+                fireTicks++;
+                if (fireTicks >= fireDuration) {
+                    setArtilleryState(ArtilleryState.IDLE);
+                    fireTicks = 0;
+                }
+            }
+        }
+    }
+
+    public double getDistanceSq(Entity entity) {
+        return (this.getPos().getX() - entity.posX) * (this.getPos().getX() - entity.posX) +
+                (this.getPos().getY() - entity.posY) * (this.getPos().getY() - entity.posY) +
+                (this.getPos().getZ() - entity.posZ) * (this.getPos().getZ() - entity.posZ);
+    }
+
+    public boolean needsToAim() {
+        return Math.abs(wrapAngle(targetYaw - turretYaw)) >= 0.1F || Math.abs(targetPitch - turretPitch) >= 0.1F;
+    }
+
+    public boolean shouldFire() {
+        return !this.needsToAim() && this.getInputRedstoneSignal(this.getFrontFacing(), false) > 0;
+    }
+
+    @Override
+    public boolean isAimingEnabled() {
+        return isDeployed;
+    }
+
+    @Override
+    protected @NotNull BlockPattern createStructurePattern() {
+        return FactoryBlockPattern.start()
+                .aisle("VVV", "FFF", "CCC", "CCC", "   ")
+                .aisle("VVV", "FVF", "CCC", "CCC", "   ")
+                .aisle("VSV", "FFF", "CCC", "CCC", "   ")
+                .where('C', SuSyPredicates.hiddenStates(getCasingState()))
+                .where('V', states(getCasingState()))
+                .where('S', selfPredicate())
+                .where('F', any())
+                .where(' ', air())
+                .build();
+    }
+
+    private static IBlockState getCasingState() {
+        return MetaBlocks.METAL_CASING.getState(BlockMetalCasing.MetalCasingType.STEEL_SOLID);
+    }
+
+    @Override
+    public ICubeRenderer getBaseTexture(IMultiblockPart iMultiblockPart) {
+        return Textures.SOLID_STEEL_CASING;
+    }
+
+    @Override
+    public MetaTileEntity createMetaTileEntity(IGregTechTileEntity tileEntity) {
+        return new MetaTileEntityArtillery(metaTileEntityId);
+    }
+
+    @Override
+    public AxisAlignedBB getRenderBoundingBox() {
+        if (this.renderBounding == null) {
+            EnumFacing front = getFrontFacing();
+            // The left side of the controller, not from the player's perspective
+            EnumFacing left = RelativeDirection.LEFT.getRelativeFacing(front, getUpwardsFacing(), isFlipped());
+            EnumFacing up = RelativeDirection.UP.getRelativeFacing(front, getUpwardsFacing(), isFlipped());
+
+            BlockPos pos = getPos();
+
+            var v1 = pos.offset(left.getOpposite(), 10).offset(up.getOpposite());
+            var v2 = pos.offset(left, 10).offset(up, 38).offset(front.getOpposite(), 17);
+            this.renderBounding = new AxisAlignedBB(v1, v2);
+        }
+        return renderBounding;
+    }
+
+    @Override
+    protected void formStructure(PatternMatchContext context) {
+        super.formStructure(context);
+        this.hiddenBlocks = context.getOrDefault("Hidden", new ArrayList<>());
+        World world = getWorld();
+
+        // This will only be called on a server side world
+        // so actually no need to check !world.isRemote
+        if (world != null) {
+            disableBlockRendering(true);
+            if (!isDeployed) {
+                deployTicks = 0;
+                setArtilleryState(ArtilleryState.DEPLOYING);
+            } else {
+                setArtilleryState(ArtilleryState.IDLE);
+            }
+        }
+
+    }
+
+    @Override
+    public void invalidateStructure() {
+        super.invalidateStructure();
+        disableBlockRendering(false);
+        this.state = ArtilleryState.IDLE;
+    }
+
+    @Override
+    @Nullable
+    public Collection<BlockPos> getHiddenBlocks() {
+        return hiddenBlocks;
+    }
+
+    private static float wrapAngle(float angle) {
+        angle %= 360.0F;
+        if (angle >= 180.0F) angle -= 360.0F;
+        if (angle < -180.0F) angle += 360.0F;
+        return angle;
+    }
+
+    private static float approachAngle(float current, float target, float speed) {
+        float difference = wrapAngle(target - current);
+        if (Math.abs(difference) <= speed) {
+            return target;
+        }
+        return current + Math.signum(difference) * speed;
+    }
+
+    private static float approach(float current, float target, float speed) {
+        float difference = target - current;
+        if (Math.abs(difference) <= speed) {
+            return target;
+        }
+        return current + Math.signum(difference) * speed;
+    }
+
+    @Override
+    protected boolean canMachineConnectRedstone(EnumFacing side) {
+        return side == this.getFrontFacing();
+    }
+
+    public Vec3d getMuzzleDirection() {
+        double yaw = Math.toRadians(
+                getFrontFacing().getHorizontalAngle() + 180.0 - turretYaw
+        );
+        double pitch = Math.toRadians(turretPitch);
+
+        double x = Math.sin(yaw) * Math.cos(pitch);
+        double y = Math.sin(pitch);
+        double z = -Math.cos(yaw) * Math.cos(pitch);
+
+        return new Vec3d(x, y, z).normalize();
+    }
+
+    public Vec3d getMuzzlePos() {
+        EnumFacing front = getFrontFacing();
+        EnumFacing up = getUpwardsFacing();
+
+        BlockPos pos = getPos().offset(getFrontFacing().getOpposite(), 1).offset(EnumFacing.UP, 2);
+
+        Vec3d pivot = new Vec3d(
+                pos.getX() + 0.5,
+                pos.getY() + 0.8,
+                pos.getZ() + 0.5
+        );
+
+        return pivot.add(getMuzzleDirection().scale(8.0));
+    }
+
+    public static Function<String, String> getYawFieldValidator() {
+        return val -> {
+            if (val.isEmpty()) {
+                return "0";
+            }
+            float angle;
+            try {
+                angle = Float.parseFloat(val);
+            } catch (NumberFormatException ignored) {
+                return "0";
+            }
+            return String.valueOf(((angle % 360) + 360) % 360);
+        };
+    }
+
+    public static Function<String, String> getPitchFieldValidator() {
+        return val -> {
+            if (val.isEmpty()) {
+                return "0";
+            }
+            float angle;
+            try {
+                angle = Float.parseFloat(val);
+            } catch (NumberFormatException ignored) {
+                return "0";
+            }
+            return String.valueOf(Math.clamp(((angle % 360) + 360) % 360, 0., 85.));
+        };
+    }
+
+    @Override
+    protected ModularUI.Builder createUITemplate(EntityPlayer entityPlayer) {
+        return super.createUITemplate(entityPlayer)
+                .label(7, 20, "susy.warfare.artillery.yaw")
+                .widget(new TextFieldWidget2(9, 30, 152, 8, () -> String.valueOf(targetYaw), value -> {
+                    if (!value.isEmpty()) {
+                        this.targetYaw = Float.parseFloat(value);
+                    }
+                }).setAllowedChars(TextFieldWidget2.DECIMALS).setMaxLength(8).setValidator(getYawFieldValidator()))
+                .label(7, 40, "susy.warfare.artillery.pitch")
+                .widget(new TextFieldWidget2(9, 50, 152, 8, () -> String.valueOf(targetPitch), value -> {
+                    if (!value.isEmpty()) {
+                        this.targetPitch = Float.parseFloat(value);
+                    }
+                }).setAllowedChars(TextFieldWidget2.DECIMALS).setMaxLength(8).setValidator(getPitchFieldValidator()));
+    }
+
+    @Override
+    public NBTTagCompound writeToNBT(NBTTagCompound compound) {
+        super.writeToNBT(compound);
+        compound.setBoolean("IsDeployed", isDeployed);
+        compound.setFloat("TurretYaw", turretYaw);
+        compound.setFloat("TurretPitch", turretPitch);
+        compound.setFloat("TargetYaw", targetYaw);
+        compound.setFloat("TargetPitch", targetPitch);
+        compound.setInteger("ArtilleryState", state.ordinal());
+        return compound;
+    }
+
+    @Override
+    public void readFromNBT(NBTTagCompound compound) {
+        super.readFromNBT(compound);
+        isDeployed = compound.getBoolean("IsDeployed");
+        turretYaw = compound.getFloat("TurretYaw");
+        turretPitch = compound.getFloat("TurretPitch");
+        targetYaw = compound.getFloat("TargetYaw");
+        targetPitch = compound.getFloat("TargetPitch");
+        int stateId = compound.getInteger("ArtilleryState");
+        if (stateId >= 0 && stateId < ArtilleryState.values().length) {
+            state = ArtilleryState.values()[stateId];
+        } else {
+            state = ArtilleryState.IDLE;
+        }
+    }
+
+    @Override
+    public void writeInitialSyncData(PacketBuffer buf) {
+        super.writeInitialSyncData(buf);
+        buf.writeBoolean(this.isDeployed);
+        buf.writeFloat(this.targetYaw);
+        buf.writeFloat(this.targetPitch);
+        buf.writeFloat(this.turretYaw);
+        buf.writeFloat(this.turretPitch);
+        buf.writeEnumValue(this.state);
+        World world = getWorld();
+        if (world != null && !world.isRemote) {
+            disableBlockRendering(isStructureFormed());
+        }
+    }
+
+    @Override
+    public void receiveInitialSyncData(PacketBuffer buf) {
+        super.receiveInitialSyncData(buf);
+        this.isDeployed = buf.readBoolean();
+        this.targetYaw = buf.readFloat();
+        this.targetPitch = buf.readFloat();
+        this.turretYaw = buf.readFloat();
+        this.turretPitch = buf.readFloat();
+        this.previousTurretYaw = this.turretYaw;
+        this.previousTurretPitch = this.turretPitch;
+        this.state = buf.readEnumValue(ArtilleryState.class);
+    }
+
+    @Override
+    public void receiveCustomData(int dataId, PacketBuffer buf) {
+        if (dataId == SuSyDataCodes.RESET_RENDER_FIELDS) {
+            this.lightPos = null;
+            this.renderBounding = null;
+            this.isDeployed = false;
+            this.fireTicks = 0;
+        } else if (dataId == SuSyDataCodes.UPDATE_RENDER_STATE) {
+            this.state = buf.readEnumValue(ArtilleryState.class);
+            this.isDeployed = this.state != ArtilleryState.DEPLOYING;
+            this.fireTicks = this.state == ArtilleryState.FIRING ? this.fireTicks : 0;
+        } else if (dataId == SuSyDataCodes.UPDATE_AIM) {
+            this.turretYaw = buf.readFloat();
+            this.turretPitch = buf.readFloat();
+            this.previousTurretYaw = turretYaw;
+            this.previousTurretPitch = turretPitch;
+        } else {
+            super.receiveCustomData(dataId, buf);
+        }
+    }
+
+    @Override
+    @SideOnly(Side.CLIENT)
+    public BlockPos getLightPos() {
+        if (this.lightPos == null) {
+            this.lightPos = getPos().offset(EnumFacing.UP, 1).offset(getFrontFacing(), 1);
+        }
+        return lightPos;
+    }
+
+    @SideOnly(Side.CLIENT)
+    @Override
+    public Vec3i getTransformation() {
+        if (this.transformation == null) {
+            EnumFacing front = getFrontFacing();
+            EnumFacing upwards = getUpwardsFacing();
+            boolean flipped = isFlipped();
+            EnumFacing back = front.getOpposite();
+            EnumFacing up = RelativeDirection.UP.getRelativeFacing(front, upwards, flipped);
+
+            int xOff = back.getXOffset();
+            int yOff = back.getYOffset() + up.getYOffset();
+            int zOff = back.getZOffset();
+
+            this.transformation = new Vec3i(xOff, yOff, zOff);
+        }
+        return transformation;
+    }
+
+    public void setArtilleryState(ArtilleryState state) {
+        if (this.state == state){
+            return;
+        }
+        else {
+            this.state = state;
+            this.writeCustomData(SuSyDataCodes.UPDATE_RENDER_STATE, buf -> buf.writeEnumValue(state));
+
+            //Handling firing here because it seems the easiest
+            if (state == ArtilleryState.FIRING) {
+                Vec3d muzzlePos = getMuzzlePos();
+                Vec3d muzzleDirection = getMuzzleDirection();
+                getWorld().playSound(
+                        null,
+                        muzzlePos.x, muzzlePos.y, muzzlePos.z,
+                        SusySounds.ARTILLERY_SHOT,
+                        SoundCategory.BLOCKS,
+                        1.0F, 1.0F
+                );
+            }
+        }
+    }
+
+    @SideOnly(Side.CLIENT)
+    protected void spawnFiringParticles(Vec3d pos, Vec3d dir) {
+        Random random = this.getWorld().rand;
+        for (int i = 0; i < 4; i++) {
+            double spread = 0.08;
+            Vec3d randomDir = dir.add(
+                    (random.nextDouble() - 0.5) * spread,
+                    (random.nextDouble() - 0.5) * spread,
+                    (random.nextDouble() - 0.5) * spread
+            ).normalize();
+            double speed = 0.85 + random.nextDouble() * 0.3;
+            SusyParticleSmokeLarge smoke = new SusyParticleSmokeLarge(
+                    this.getWorld(),
+                    pos.x, pos.y, pos.z,
+                    randomDir.x * speed,
+                    randomDir.y * speed,
+                    randomDir.z * speed,
+                    15.0F
+            );
+            Minecraft.getMinecraft().effectRenderer.addEffect(smoke);
+        }
+    }
+
+    @Override
+    public void registerControllers(AnimationData animationData) {
+        animationData.addAnimationController(new AnimationController<>(this, "controller", 0.0F, this::predicate));
+    }
+
+    @SideOnly(Side.CLIENT)
+    private <T extends MetaTileEntity & IAnimatableMTE>
+    PlayState predicate(AnimationEvent<T> event) {
+
+        if (!isStructureFormed()) {
+            return PlayState.STOP;
+        }
+
+        if (state == ArtilleryState.DEPLOYING) {
+            event.getController().setAnimation(
+                    new AnimationBuilder().playOnce("deployment")
+            );
+
+            return PlayState.CONTINUE;
+
+        } else if (state == ArtilleryState.FIRING) {
+            if (fireTicks >= 10) return PlayState.STOP;
+            event.getController().setAnimation(
+                    new AnimationBuilder().playOnce("fire")
+            );
+
+            return PlayState.CONTINUE;
+        }
+
+        event.getController().clearAnimationCache();
+        return PlayState.STOP;
+    }
+
+    @Override
+    public AnimationFactory getFactory() {
+        if (this.factory == null) {
+            this.factory = new AnimationFactory(this);
+        }
+        return this.factory;
+    }
+
+    @SideOnly(Side.CLIENT)
+    @Override
+    public void renderMetaTileEntity(double x, double y, double z, float partialTicks) {
+        if (isStructureFormed()) {
+            IAnimatableMTE.super.renderMetaTileEntity(x, y, z, partialTicks);
+        }
+    }
+
+    @Override
+    public float getAimYaw() {
+        return turretYaw;
+    }
+
+    @Override
+    public float getAimPitch() {
+        return turretPitch;
+    }
+
+    @Override
+    public float getPreviousAimYaw() {
+        return previousTurretYaw;
+    }
+
+    @Override
+    public float getPreviousAimPitch() {
+        return previousTurretPitch;
+    }
+}

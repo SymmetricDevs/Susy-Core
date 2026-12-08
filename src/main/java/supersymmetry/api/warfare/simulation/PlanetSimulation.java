@@ -1,0 +1,55 @@
+package supersymmetry.api.warfare.simulation;
+
+import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.objects.ObjectHeapPriorityQueue;
+import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.world.storage.WorldSavedData;
+import supersymmetry.api.warfare.machines.ISensor;
+
+/**
+ *  Abstract base for all planet simulations
+ */
+public abstract class PlanetSimulation extends WorldSavedData {
+
+    /**
+     * Used to have a quick and easy way to determine the next event to trigger.
+     * Inserting elements and removing the highest priority elements are O(log N)
+     */
+    private ObjectHeapPriorityQueue<SimulationEvent> eventQueue = new ObjectHeapPriorityQueue<>();
+    /**
+     * Used for fast lookup by ID. Lookup by ID is O(1)
+     */
+    private Long2ObjectOpenHashMap<SimulatedObject> objects = new Long2ObjectOpenHashMap<>();
+    private ObjectOpenHashSet<ISensor> sensors = new ObjectOpenHashSet<>();
+
+    public PlanetSimulation(String name) {
+        super(name);
+    }
+
+    public void addObject(SimulatedObject object) {
+        objects.put(object.getID(), object);
+    }
+
+    public void addEvent(SimulationEvent event) {
+        eventQueue.enqueue(event);
+    }
+
+    public void addSensor(ISensor sensor) {
+        sensors.add(sensor);
+    }
+
+    public void tick() {
+        //TODO: Tick logic
+    }
+
+    @Override
+    public void readFromNBT(NBTTagCompound nbt) {
+
+    }
+
+    @Override
+    public NBTTagCompound writeToNBT(NBTTagCompound compound) {
+        return compound;
+    }
+}

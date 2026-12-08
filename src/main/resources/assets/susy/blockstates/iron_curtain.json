@@ -1,0 +1,29 @@
+{
+  "forge_marker": 1,
+  "variants": {
+    "variant=casing": {
+      "model": "minecraft:cube_all",
+      "textures": {
+        "all": "gregtech:blocks/warfare/iron_curtain_casing"
+      }
+    },
+    "variant=coil": {
+      "model": "minecraft:cube_all",
+      "textures": {
+        "all": "gregtech:blocks/warfare/iron_curtain_coil"
+      }
+    },
+    "variant=top": {
+      "model": "minecraft:cube_all",
+      "textures": {
+        "all": "gregtech:blocks/warfare/iron_curtain_top"
+      }
+    },
+    "variant=components": {
+      "model": "minecraft:cube_all",
+      "textures": {
+        "all": "gregtech:blocks/warfare/iron_curtain_components"
+      }
+    }
+  }
+}
