@@ -2,7 +2,7 @@ package supersymmetry.common.metatileentities.multi.tank;
 
 import static gregtech.api.capability.GregtechDataCodes.UPDATE_STRUCTURE_SIZE;
 
-import java.util.Collections;
+import java.util.Arrays;
 import java.util.List;
 
 import net.minecraft.client.resources.I18n;
@@ -43,6 +43,7 @@ import gregtech.api.pattern.PatternMatchContext;
 import gregtech.api.util.GTUtility;
 import gregtech.client.renderer.ICubeRenderer;
 import supersymmetry.api.fluids.LargeCapacityTankWidget;
+import supersymmetry.api.metatileentity.multiblock.PatternAxes;
 import supersymmetry.client.renderer.textures.SusyTextures;
 import supersymmetry.common.metatileentities.SuSyMetaTileEntities;
 
@@ -187,6 +188,12 @@ public class MetaTileEntitySuSyMultiblockTank extends MultiblockWithDisplayBase 
     @Override
     protected void updateFormedValid() {}
 
+    // Both sides are scanned, so a flipped pattern would misplace the controller
+    @Override
+    public boolean allowsFlip() {
+        return false;
+    }
+
     private boolean isWall(World world, BlockPos pos) {
         return world.getBlockState(pos) == type.casingState ||
                 GTUtility.getMetaTileEntity(world, pos) instanceof IMultiblockPart;
@@ -196,69 +203,57 @@ public class MetaTileEntitySuSyMultiblockTank extends MultiblockWithDisplayBase 
         return world.isAirBlock(pos);
     }
 
+    // Steps through air to the first wall; -1 if blocked or too far
+    private int distanceToWall(World world, BlockPos start, EnumFacing direction) {
+        for (int i = 1; i <= MAX_SIZE - 2; i++) {
+            BlockPos pos = start.offset(direction, i);
+            if (isWall(world, pos)) return i;
+            if (!isAir(world, pos)) return -1;
+        }
+        return -1;
+    }
+
+    // Measures the tank along the pattern axes; the controller can be on any face, off the border
     protected boolean updateStructureDimensions() {
         World world = getWorld();
         if (world == null || world.isRemote) return false;
 
-        EnumFacing front = getFrontFacing();
+        EnumFacing inward = getFrontFacing().getOpposite();
+        EnumFacing column = PatternAxes.column(getFrontFacing(), getUpwardsFacing());
+        EnumFacing row = PatternAxes.row(getFrontFacing(), getUpwardsFacing());
 
-        if (front.getAxis().isVertical()) {
+        // Air behind the controller means it faces outward and is not on an edge
+        BlockPos firstAir = getPos().offset(inward);
+        if (!isAir(world, firstAir)) {
             return false;
         }
 
-        EnumFacing back = front.getOpposite();
-        EnumFacing right = front.rotateYCCW();
-        EnumFacing left = right.getOpposite();
+        int l = distanceToWall(world, firstAir, column.getOpposite());
+        int r = distanceToWall(world, firstAir, column);
+        int d = distanceToWall(world, firstAir, row.getOpposite());
+        int u = distanceToWall(world, firstAir, row);
+        int air = distanceToWall(world, firstAir, inward);
 
-        BlockPos start = getPos();
-        BlockPos centerAir = start.offset(back, 1);
-
-        if (!isAir(world, centerAir)) {
+        if (l < 1 || r < 1 || d < 1 || u < 1 || air < 1) {
             return false;
         }
 
-        final int fixedDDist = 1;
-
-        int l = 0, u = 0, air = 0;
-
-        for (int i = 1; i < MAX_SIZE; i++) {
-            if (isWall(world, centerAir.offset(left, i))) {
-                l = i;
-                break;
-            }
-        }
-
-        for (int i = 1; i < MAX_SIZE; i++) {
-            if (isWall(world, centerAir.offset(EnumFacing.UP, i))) {
-                u = i;
-                break;
-            }
-        }
-
-        for (int i = 1; i <= MAX_SIZE - 2; i++) {
-            if (isAir(world, start.offset(back, i))) {
-                air = i;
-            } else {
-                break;
-            }
-        }
-
-        int w = 1 + l + l;
-        int h = 1 + u + fixedDDist;
+        int w = l + r + 1;
+        int h = u + d + 1;
         int depth = air + 2;
 
-        this.lDist = l;
-        this.rDist = l;
-        this.uDist = u;
-        this.dDist = fixedDDist;
-        this.airDepth = air;
-
         boolean valid = w >= MIN_SIZE && w <= MAX_SIZE && h >= MIN_SIZE && h <= MAX_SIZE && depth >= MIN_SIZE &&
-                depth <= MAX_SIZE;
+                depth <= MAX_SIZE && (w - 2) * (h - 2) * (depth - 2) <= type.maxAirBlocks;
 
         if (!valid) {
             return false;
         }
+
+        this.lDist = l;
+        this.rDist = r;
+        this.uDist = u;
+        this.dDist = d;
+        this.airDepth = air;
 
         writeCustomData(UPDATE_STRUCTURE_SIZE, buf -> {
             buf.writeInt(lDist);
@@ -306,6 +301,7 @@ public class MetaTileEntitySuSyMultiblockTank extends MultiblockWithDisplayBase 
             boolean floorOrRoof = (r == 0 || r == h - 1);
             backWall[r] = full;
             slice[r] = floorOrRoof ? full : side;
+            // Controller is lDist columns and dDist rows from the pattern origin
             if (r == dDist) {
                 StringBuilder sb = new StringBuilder(full);
                 sb.setCharAt(lDist, 'S');
@@ -511,6 +507,15 @@ public class MetaTileEntitySuSyMultiblockTank extends MultiblockWithDisplayBase 
                 .where('v', getValveForType(), EnumFacing.NORTH)
                 .where('X', type.casingState)
                 .where(' ', Blocks.AIR.getDefaultState());
-        return Collections.singletonList(size3.build());
+        // Off-centre controller
+        MultiblockShapeInfo.Builder offCentre = MultiblockShapeInfo.builder()
+                .aisle("XXXX", "XXXX", "XXXX", "XXXX")
+                .aisle("XXXX", "X  X", "X  X", "XXXX")
+                .aisle("XXXX", "XvXX", "XXSX", "XXXX")
+                .where('S', this, EnumFacing.SOUTH)
+                .where('v', getValveForType(), EnumFacing.NORTH)
+                .where('X', type.casingState)
+                .where(' ', Blocks.AIR.getDefaultState());
+        return Arrays.asList(size3.build(), offCentre.build());
     }
 }
