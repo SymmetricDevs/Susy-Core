@@ -158,6 +158,7 @@ dependencies {
 
     // FTB Library Legacy
     implementation(deps.ftblib.deobf())
+    implementation(deps.ftbutils.deobf())
 
     // # Optional dependencies. Uncomment the ones you need
     implementation(deps.cd4017beLib.deobf())
