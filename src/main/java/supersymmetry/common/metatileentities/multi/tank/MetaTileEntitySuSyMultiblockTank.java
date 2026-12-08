@@ -504,7 +504,7 @@ public class MetaTileEntitySuSyMultiblockTank extends MultiblockWithDisplayBase 
                 .aisle("XXX", "X X", "XXX")
                 .aisle("XvX", "XSX", "XXX")
                 .where('S', this, EnumFacing.SOUTH)
-                .where('v', getValveForType(), EnumFacing.NORTH)
+                .where('v', getValveForType(), EnumFacing.SOUTH)
                 .where('X', type.casingState)
                 .where(' ', Blocks.AIR.getDefaultState());
         // Off-centre controller
@@ -513,7 +513,7 @@ public class MetaTileEntitySuSyMultiblockTank extends MultiblockWithDisplayBase 
                 .aisle("XXXX", "X  X", "X  X", "XXXX")
                 .aisle("XXXX", "XvXX", "XXSX", "XXXX")
                 .where('S', this, EnumFacing.SOUTH)
-                .where('v', getValveForType(), EnumFacing.NORTH)
+                .where('v', getValveForType(), EnumFacing.SOUTH)
                 .where('X', type.casingState)
                 .where(' ', Blocks.AIR.getDefaultState());
         return Arrays.asList(size3.build(), offCentre.build());
