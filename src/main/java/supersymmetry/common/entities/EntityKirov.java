@@ -2,7 +2,6 @@ package supersymmetry.common.entities;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.entity.*;
-import net.minecraft.entity.boss.dragon.phase.PhaseList;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.util.DamageSource;
 import net.minecraft.util.EnumHand;
@@ -12,10 +11,12 @@ import net.minecraft.util.math.MathHelper;
 import net.minecraft.world.World;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
+
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.jspecify.annotations.NonNull;
 import org.lwjgl.input.Keyboard;
+
 import software.bernie.geckolib3.core.IAnimatable;
 import software.bernie.geckolib3.core.PlayState;
 import software.bernie.geckolib3.core.builder.AnimationBuilder;
@@ -60,8 +61,7 @@ public class EntityKirov extends EntityFlying implements IAnimatable, IAlwaysRen
                     this,
                     "part" + i,
                     12.0F,
-                    12.0F
-            );
+                    12.0F);
         }
     }
 
@@ -120,8 +120,7 @@ public class EntityKirov extends EntityFlying implements IAnimatable, IAlwaysRen
     }
 
     @Override
-    @NonNull
-    public World getWorld() {
+    @NonNull public World getWorld() {
         return this.world;
     }
 
@@ -162,7 +161,7 @@ public class EntityKirov extends EntityFlying implements IAnimatable, IAlwaysRen
                 this.motionY -= this.verticalAcceleration;
             }
 
-            this.rotationYaw += (float)this.deltaRotation;
+            this.rotationYaw += (float) this.deltaRotation;
 
             if (this.forwardInputDown) {
                 acceleration += 0.04F;
@@ -180,14 +179,12 @@ public class EntityKirov extends EntityFlying implements IAnimatable, IAlwaysRen
 
     @SideOnly(Side.CLIENT)
     public void updateInputs(
-            boolean left,
-            boolean right,
-            boolean forward,
-            boolean back,
-            boolean ascend,
-            boolean descend
-    )
-    {
+                             boolean left,
+                             boolean right,
+                             boolean forward,
+                             boolean back,
+                             boolean ascend,
+                             boolean descend) {
         this.leftInputDown = left;
         this.rightInputDown = right;
         this.forwardInputDown = forward;
@@ -271,9 +268,8 @@ public class EntityKirov extends EntityFlying implements IAnimatable, IAlwaysRen
         super.setAir(300);
     }
 
-    @Nullable
-    public Entity getControllingPassenger() {
-        return this.getPassengers().isEmpty() ? null : (Entity)this.getPassengers().getFirst();
+    @Nullable public Entity getControllingPassenger() {
+        return this.getPassengers().isEmpty() ? null : (Entity) this.getPassengers().getFirst();
     }
 
     @Override
@@ -299,11 +295,9 @@ public class EntityKirov extends EntityFlying implements IAnimatable, IAlwaysRen
             float f = MathHelper.cos(this.renderYawOffset * 0.017453292F);
             float f1 = MathHelper.sin(this.renderYawOffset * 0.017453292F);
             passenger.setPosition(
-                    this.posX - (double)(27.0F * f1),
+                    this.posX - (double) (27.0F * f1),
                     this.posY - 12.0D,
-                    this.posZ + (double)(27.0F * f)
-            );
+                    this.posZ + (double) (27.0F * f));
         }
     }
-
 }

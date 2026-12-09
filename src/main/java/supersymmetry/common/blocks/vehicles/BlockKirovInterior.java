@@ -1,6 +1,5 @@
 package supersymmetry.common.blocks.vehicles;
 
-import gregtech.api.block.VariantBlock;
 import net.minecraft.block.SoundType;
 import net.minecraft.block.material.EnumPushReaction;
 import net.minecraft.block.material.Material;
@@ -11,8 +10,11 @@ import net.minecraft.util.IStringSerializable;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
+
 import org.jetbrains.annotations.NotNull;
 import org.jspecify.annotations.NonNull;
+
+import gregtech.api.block.VariantBlock;
 
 public class BlockKirovInterior extends VariantBlock<BlockKirovInterior.KirovInteriorType> {
 
@@ -29,24 +31,23 @@ public class BlockKirovInterior extends VariantBlock<BlockKirovInterior.KirovInt
         this.setDefaultState(getState(KirovInteriorType.HULL));
     }
 
-    @NotNull
-    @Override
+    @NotNull @Override
     @SuppressWarnings("deprecation")
     public EnumPushReaction getPushReaction(@NotNull IBlockState state) {
         return EnumPushReaction.IGNORE;
     }
 
     @Override
-    public boolean canCreatureSpawn(IBlockState state, IBlockAccess world, BlockPos pos, EntityLiving.SpawnPlacementType type) {
+    public boolean canCreatureSpawn(IBlockState state, IBlockAccess world, BlockPos pos,
+                                    EntityLiving.SpawnPlacementType type) {
         return false;
     }
 
     @Override
     public boolean canSilkHarvest(@NotNull World world, @NotNull BlockPos pos, @NotNull IBlockState state,
-                                        @NotNull EntityPlayer player) {
+                                  @NotNull EntityPlayer player) {
         return false;
     }
-
 
     public enum KirovInteriorType implements IStringSerializable {
 
@@ -59,8 +60,7 @@ public class BlockKirovInterior extends VariantBlock<BlockKirovInterior.KirovInt
             this.name = name;
         }
 
-        @NonNull
-        public String getName() {
+        @NonNull public String getName() {
             return this.name;
         }
     }
