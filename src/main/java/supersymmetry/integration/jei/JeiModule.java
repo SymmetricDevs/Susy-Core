@@ -28,10 +28,13 @@ import mezz.jei.api.*;
 import mezz.jei.api.ingredients.IModIngredientRegistration;
 import mezz.jei.api.recipe.IRecipeCategoryRegistration;
 import supersymmetry.Supersymmetry;
+import supersymmetry.api.chisel.ExtendedChiselRegistry;
 import supersymmetry.api.particle.ParticleBeam;
 import supersymmetry.api.recipes.SuSyRecipeMaps;
 import supersymmetry.api.rocketry.fuels.LiquidRocketFuelEntry;
 import supersymmetry.common.metatileentities.SuSyMetaTileEntities;
+import supersymmetry.integration.jei.category.ExtendedChiselCategory;
+import supersymmetry.integration.jei.category.ExtendedChiselRecipeWrapper;
 import supersymmetry.integration.jei.category.StrandCategory;
 import supersymmetry.integration.jei.category.StrandInfo;
 import supersymmetry.integration.jei.ingredient.ParticleBeamHelper;
@@ -93,12 +96,21 @@ public class JeiModule extends IntegrationSubmodule implements IModPlugin {
         registry.addRecipeCatalyst(SuSyMetaTileEntities.SLAB_MOLD.getStackForm(), strandCastingId);
         registry.addRecipeCatalyst(SuSyMetaTileEntities.BILLET_MOLD.getStackForm(), strandCastingId);
         registry.addRecipeCatalyst(SuSyMetaTileEntities.STRAND_COOLER.getStackForm(), strandCastingId);
+
+        List<ExtendedChiselRecipeWrapper> chiselRecipes = ExtendedChiselRegistry.getAllGroups().stream()
+                .map(ExtendedChiselRecipeWrapper::new)
+                .filter(wrapper -> wrapper.getVariantCount() > 1)
+                .collect(Collectors.toList());
+        registry.addRecipes(chiselRecipes, ExtendedChiselCategory.UID);
+        registry.addRecipeCatalyst(SuSyMetaTileEntities.EXTENDED_CHISEL_MAKER.getStackForm(),
+                ExtendedChiselCategory.UID);
     }
 
     @Override
     public void registerCategories(IRecipeCategoryRegistration registry) {
         registry.addRecipeCategories(new RocketFuelCategory(registry.getJeiHelpers().getGuiHelper()));
         registry.addRecipeCategories(new StrandCategory(registry.getJeiHelpers().getGuiHelper()));
+        registry.addRecipeCategories(new ExtendedChiselCategory(registry.getJeiHelpers().getGuiHelper()));
     }
 
     @Override

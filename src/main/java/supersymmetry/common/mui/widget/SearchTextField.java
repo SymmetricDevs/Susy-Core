@@ -26,9 +26,24 @@ public class SearchTextField extends TextFieldWidget2 {
     /** Extra space between the bar's left border and the text. */
     private static final int TEXT_PADDING = 3;
 
+    /** The GT text field only notifies its setter when it loses focus; live search needs every edit. */
+    private final Consumer<String> liveSetter;
+
     public SearchTextField(int x, int y, int width, int height, Supplier<String> supplier, Consumer<String> setter) {
         super(x, y, width, height, supplier, setter);
+        this.liveSetter = setter;
         setTextColor(TEXT_COLOR);
+    }
+
+    @Override
+    public boolean keyTyped(char typedChar, int keyCode) {
+        String before = getText();
+        boolean handled = super.keyTyped(typedChar, keyCode);
+        String after = getText();
+        if (!before.equals(after)) {
+            liveSetter.accept(after);
+        }
+        return handled;
     }
 
     @Override
