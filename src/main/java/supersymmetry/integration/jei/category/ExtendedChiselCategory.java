@@ -28,7 +28,8 @@ import supersymmetry.common.metatileentities.SuSyMetaTileEntities;
  * shows the possible inputs and "Uses" shows the possible outputs of that item's group.
  */
 public class ExtendedChiselCategory
-                                  extends BasicRecipeCategory<ExtendedChiselRecipeWrapper, ExtendedChiselRecipeWrapper> {
+                                    extends
+                                    BasicRecipeCategory<ExtendedChiselRecipeWrapper, ExtendedChiselRecipeWrapper> {
 
     public static final String UID = Supersymmetry.MODID + ":extended_chisel_maker";
 
