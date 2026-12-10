@@ -13,13 +13,17 @@ import org.jspecify.annotations.NonNull;
  */
 public class GlobalClock extends WorldSavedData {
 
-    private static final GlobalClock INSTANCE = new GlobalClock("globalClock");
+    public static final GlobalClock INSTANCE = new GlobalClock("globalClock");
 
     @Getter
     private static long time = 0;
 
     private GlobalClock(String name) {
         super(name);
+    }
+
+    public void tick() {
+        time++;
     }
 
     @Override
