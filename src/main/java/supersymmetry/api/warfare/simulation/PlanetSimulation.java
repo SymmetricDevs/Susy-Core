@@ -5,6 +5,7 @@ import it.unimi.dsi.fastutil.objects.ObjectHeapPriorityQueue;
 import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.world.storage.WorldSavedData;
+import supersymmetry.Supersymmetry;
 import supersymmetry.api.warfare.machines.ISensor;
 
 /**
@@ -12,6 +13,7 @@ import supersymmetry.api.warfare.machines.ISensor;
  */
 public abstract class PlanetSimulation extends WorldSavedData {
 
+    private static final String DATA_NAME = Supersymmetry.MODID + "_SimulationData";
     /**
      * Used to have a quick and easy way to determine the next event to trigger.
      * Inserting elements and removing the highest priority elements are O(log N)
@@ -24,6 +26,10 @@ public abstract class PlanetSimulation extends WorldSavedData {
     private final ObjectOpenHashSet<ISensor> sensors = new ObjectOpenHashSet<>();
 
     private SimulatedObject currentObject;
+
+    public PlanetSimulation(int dimension) {
+        this(DATA_NAME + dimension);
+    }
 
     public PlanetSimulation(String name) {
         super(name);
@@ -41,7 +47,7 @@ public abstract class PlanetSimulation extends WorldSavedData {
         sensors.add(sensor);
     }
 
-    public void tick() {
+    public boolean tick() {
         if (!eventQueue.isEmpty()) {
             if (eventQueue.first().getTimestamp() >= GlobalClock.getTime()) {
                 currentObject = objects.get(eventQueue.dequeue().getObjectID());
@@ -53,8 +59,10 @@ public abstract class PlanetSimulation extends WorldSavedData {
                 } else {
                     objects.remove(currentObject.getID());
                 }
+                return true;
             }
         }
+        return false;
     }
 
     @Override
