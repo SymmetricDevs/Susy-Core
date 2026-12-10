@@ -16,12 +16,14 @@ public abstract class PlanetSimulation extends WorldSavedData {
      * Used to have a quick and easy way to determine the next event to trigger.
      * Inserting elements and removing the highest priority elements are O(log N)
      */
-    private ObjectHeapPriorityQueue<SimulationEvent> eventQueue = new ObjectHeapPriorityQueue<>();
+    private final ObjectHeapPriorityQueue<SimulationEvent> eventQueue = new ObjectHeapPriorityQueue<>();
     /**
      * Used for fast lookup by ID. Lookup by ID is O(1)
      */
-    private Long2ObjectOpenHashMap<SimulatedObject> objects = new Long2ObjectOpenHashMap<>();
-    private ObjectOpenHashSet<ISensor> sensors = new ObjectOpenHashSet<>();
+    private final Long2ObjectOpenHashMap<SimulatedObject> objects = new Long2ObjectOpenHashMap<>();
+    private final ObjectOpenHashSet<ISensor> sensors = new ObjectOpenHashSet<>();
+
+    private SimulatedObject currentObject;
 
     public PlanetSimulation(String name) {
         super(name);
@@ -40,7 +42,19 @@ public abstract class PlanetSimulation extends WorldSavedData {
     }
 
     public void tick() {
-        //TODO: Tick logic
+        if (!eventQueue.isEmpty()) {
+            if (eventQueue.first().getTimestamp() >= GlobalClock.getTime()) {
+                currentObject = objects.get(eventQueue.dequeue().getObjectID());
+                if (currentObject.isActive()) {
+                    currentObject.runLogic();
+                    if (!currentObject.shouldStayActive()) {
+                        objects.remove(currentObject.getID());
+                    }
+                } else {
+                    objects.remove(currentObject.getID());
+                }
+            }
+        }
     }
 
     @Override
