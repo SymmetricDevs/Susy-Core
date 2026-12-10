@@ -8,6 +8,7 @@ import net.minecraft.world.storage.WorldSavedData;
 
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
+import supersymmetry.Supersymmetry;
 
 /**
  * Global clock to be used as a reference by all simulations, increases by 1 per server tick.
@@ -21,7 +22,7 @@ import org.jspecify.annotations.Nullable;
  */
 public class GlobalClock extends WorldSavedData {
 
-    private static final String DATA_NAME = "globalClock";
+    private static final String DATA_NAME = Supersymmetry.MODID + "_globalClock";
     private static final int SAVE_INTERVAL_TICKS = 200;
 
     @Getter
