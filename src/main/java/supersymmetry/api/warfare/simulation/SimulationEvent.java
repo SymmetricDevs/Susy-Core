@@ -1,6 +1,8 @@
 package supersymmetry.api.warfare.simulation;
 
 import lombok.Getter;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraftforge.common.util.INBTSerializable;
 import org.jspecify.annotations.NonNull;
 
 /**
@@ -9,12 +11,12 @@ import org.jspecify.annotations.NonNull;
  * Each event must have a timestamp, which represents at what time it must be triggered and is used to sort events in a
  * PriorityQueue
  */
-public class SimulationEvent implements Comparable<SimulationEvent> {
+public class SimulationEvent implements Comparable<SimulationEvent>, INBTSerializable<NBTTagCompound> {
 
     @Getter
-    private final long timestamp;
+    private long timestamp;
     @Getter
-    private final long objectID;
+    private long objectID;
 
     public SimulationEvent(long timestamp, long objectID) {
         this.timestamp = timestamp;
@@ -26,4 +28,26 @@ public class SimulationEvent implements Comparable<SimulationEvent> {
         return Long.compare(this.timestamp, o.timestamp);
     }
 
+    public void readFromNBT(NBTTagCompound nbt) {
+        this.timestamp = nbt.getLong("timestamp");
+        this.objectID = nbt.getLong("objectID");
+    }
+
+    public NBTTagCompound writeToNBT(NBTTagCompound nbt) {
+        nbt.setLong("timestamp", timestamp);
+        nbt.setLong("objectID", objectID);
+        return nbt;
+    }
+
+    @Override
+    public void deserializeNBT(NBTTagCompound nbt)
+    {
+        this.readFromNBT(nbt);
+    }
+
+    @Override
+    public NBTTagCompound serializeNBT()
+    {
+        return this.writeToNBT(new NBTTagCompound());
+    }
 }

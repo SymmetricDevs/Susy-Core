@@ -68,10 +68,10 @@ public abstract class PlanetSimulation extends WorldSavedData {
     @Override
     public void readFromNBT(NBTTagCompound nbt) {
 
-    }
+    };
 
     @Override
-    public NBTTagCompound writeToNBT(NBTTagCompound compound) {
-        return compound;
-    }
+    public NBTTagCompound writeToNBT(NBTTagCompound nbt) {
+        return nbt;
+    };
 }
