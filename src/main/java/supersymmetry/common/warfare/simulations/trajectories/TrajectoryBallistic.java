@@ -38,34 +38,19 @@ public class TrajectoryBallistic implements ITrajectory {
     protected Vec3d initialPos;
     /** Velocity of the projectile, in metres per second, at {@link #startTime}. */
     protected Vec3d initialVel;
+    /** Position of the projectile, in metres, at {@link #endTime}. */
+    protected Vec3d finalPos;
+    /** Velocity of the projectile, in metres per second, at {@link #endTime}. */
+    protected Vec3d finalVel;
     /** Magnitude of the gravitational acceleration, in metres per second squared. */
     protected double g;
     /** Global simulation time, in ticks, at which {@link #initialPos} and {@link #initialVel} hold. */
     protected long startTime;
+    /** Global simulation time, in ticks, at which {@link #finalPos} and {@link #finalVel} hold. */
+    protected long endTime;
 
     /** Cached gravitational acceleration vector {@code (0, -g, 0)}, in metres per second squared. */
     private Vec3d gravity;
-    /** Cached half of {@link #gravity}, used for the quadratic term of the position. */
-    private Vec3d halfGravity;
-
-    /**
-     * Creates a trajectory whose initial state is assumed to hold at global simulation time zero.
-     * <p>
-     * This is a convenience overload of
-     * {@link #TrajectoryBallistic(Vec3d, Vec3d, double, long)} for trajectories that are queried
-     * with a time relative to their launch instead of an absolute global time.
-     *
-     * @param initialPos
-     *            the launch position, in metres
-     * @param initialVel
-     *            the launch velocity, in metres per second
-     * @param g
-     *            the magnitude of the gravitational acceleration, in metres per second squared;
-     *            only its absolute value is used
-     */
-    public TrajectoryBallistic(Vec3d initialPos, Vec3d initialVel, double g) {
-        this(initialPos, initialVel, g, 0L);
-    }
 
     /**
      * Creates a trajectory from the projectile state at a given global simulation time.
@@ -78,16 +63,25 @@ public class TrajectoryBallistic implements ITrajectory {
      *            the position of the projectile at {@code startTime}, in metres
      * @param initialVel
      *            the velocity of the projectile at {@code startTime}, in metres per second
+     * @param finalPos
+     *            the position of the projectile at {@code startTime}, in metres
+     * @param finalVel
+     *            the velocity of the projectile at {@code startTime}, in metres per second
      * @param g
      *            the magnitude of the gravitational acceleration, in metres per second squared;
      *            only its absolute value is used
      * @param startTime
      *            the global simulation time at which {@code initialPos} and {@code initialVel}
      *            hold, in ticks (twentieths of a second)
+     * @param endTime
+     *            the global simulation time at which {@code finalPos} and {@code finalVel}
+     *            hold, in ticks (twentieths of a second)
      */
-    public TrajectoryBallistic(Vec3d initialPos, Vec3d initialVel, double g, long startTime) {
+    public TrajectoryBallistic(Vec3d initialPos, Vec3d initialVel, Vec3d finalPos, Vec3d finalVel, double g, long startTime, long endTime) {
         this.initialPos = initialPos;
         this.initialVel = initialVel;
+        this.finalPos = finalPos;
+        this.finalVel = finalVel;
         this.g = Math.abs(g);
         this.startTime = startTime;
         cacheParameters();
@@ -99,7 +93,6 @@ public class TrajectoryBallistic implements ITrajectory {
      */
     private void cacheParameters() {
         this.gravity = new Vec3d(0.0, -g, 0.0);
-        this.halfGravity = gravity.scale(0.5);
     }
 
     /**
@@ -126,7 +119,7 @@ public class TrajectoryBallistic implements ITrajectory {
     public Vec3d getPosAtTime(long time) {
         double t = elapsedSeconds(time);
         // p(t) = p0 + v0 * t + 0.5 * a * t^2
-        return initialPos.add(initialVel.scale(t)).add(halfGravity.scale(t * t));
+        return initialPos.add(initialVel.scale(t)).add(gravity.scale(0.5 * t * t));
     }
 
     /**
@@ -143,6 +136,36 @@ public class TrajectoryBallistic implements ITrajectory {
         double t = elapsedSeconds(time);
         // v(t) = v0 + a * t
         return initialVel.add(gravity.scale(t));
+    }
+
+    @Override
+    public Vec3d getInitialPosition() {
+        return this.initialPos;
+    }
+
+    @Override
+    public Vec3d getInitialVelocity() {
+        return this.initialVel;
+    }
+
+    @Override
+    public Vec3d getFinalPosition() {
+        return this.finalPos;
+    }
+
+    @Override
+    public Vec3d getFinalVelocity() {
+        return this.finalVel;
+    }
+
+    @Override
+    public long getInitialTime() {
+        return this.startTime;
+    }
+
+    @Override
+    public long getFinalTime() {
+        return this.endTime;
     }
 
     /**
@@ -162,16 +185,22 @@ public class TrajectoryBallistic implements ITrajectory {
      * @return a tag containing the initial position, initial velocity, gravity and start time
      */
     @Override
-    public NBTTagCompound serializeNBT() {
-        NBTTagCompound nbt = new NBTTagCompound();
+    public NBTTagCompound writeToNBT(NBTTagCompound nbt) {
         nbt.setDouble("initialPosX", initialPos.x);
         nbt.setDouble("initialPosY", initialPos.y);
         nbt.setDouble("initialPosZ", initialPos.z);
         nbt.setDouble("initialVelX", initialVel.x);
         nbt.setDouble("initialVelY", initialVel.y);
         nbt.setDouble("initialVelZ", initialVel.z);
+        nbt.setDouble("finalPosX", finalPos.x);
+        nbt.setDouble("finalPosY", finalPos.y);
+        nbt.setDouble("finalPosZ", finalPos.z);
+        nbt.setDouble("finalVelX", finalVel.x);
+        nbt.setDouble("finalVelY", finalVel.y);
+        nbt.setDouble("finalVelZ", finalVel.z);
         nbt.setDouble("gravity", g);
         nbt.setLong("startTime", startTime);
+        nbt.setLong("endTime", endTime);
         return nbt;
     }
 
@@ -183,7 +212,7 @@ public class TrajectoryBallistic implements ITrajectory {
      *            the tag containing the initial state of the trajectory
      */
     @Override
-    public void deserializeNBT(NBTTagCompound nbt) {
+    public void readFromNBT(NBTTagCompound nbt) {
         this.initialPos = new Vec3d(
                 nbt.getDouble("initialPosX"),
                 nbt.getDouble("initialPosY"),
@@ -192,8 +221,17 @@ public class TrajectoryBallistic implements ITrajectory {
                 nbt.getDouble("initialVelX"),
                 nbt.getDouble("initialVelY"),
                 nbt.getDouble("initialVelZ"));
+        this.finalPos = new Vec3d(
+                nbt.getDouble("finalPosX"),
+                nbt.getDouble("finalPosY"),
+                nbt.getDouble("finalPosZ"));
+        this.finalVel = new Vec3d(
+                nbt.getDouble("finalVelX"),
+                nbt.getDouble("finalVelY"),
+                nbt.getDouble("finalVelZ"));
         this.g = Math.abs(nbt.getDouble("gravity"));
         this.startTime = nbt.getLong("startTime");
+        this.endTime = nbt.getLong("endTime");
         cacheParameters();
     }
 }
