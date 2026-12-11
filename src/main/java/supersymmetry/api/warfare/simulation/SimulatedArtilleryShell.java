@@ -3,13 +3,23 @@ package supersymmetry.api.warfare.simulation;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
+
+import supersymmetry.Supersymmetry;
 import supersymmetry.common.warfare.simulations.trajectories.TrajectoryBallistic;
 
+/**
+ * An artillery shell following an ideal ballistic trajectory. The shell is registered with the
+ * simulation at launch and an event is scheduled for the impact time. When that event is processed
+ * the shell explodes at its target and is removed from the simulation
+ */
 public class SimulatedArtilleryShell extends SimulatedObject {
+
+    public static final String TYPE = Supersymmetry.MODID + ":artillery_shell";
 
     private TrajectoryBallistic trajectory;
 
-    public SimulatedArtilleryShell(Vec3d initialPos, Vec3d initialVel, Vec3d finalPos, double g, long startTime, long endTime) {
+    public SimulatedArtilleryShell(Vec3d initialPos, Vec3d initialVel, Vec3d finalPos, double g, long startTime,
+                                   long endTime) {
         super(initialPos);
         this.trajectory = new TrajectoryBallistic(initialPos, initialVel, finalPos, g, startTime, endTime);
     }
@@ -20,16 +30,18 @@ public class SimulatedArtilleryShell extends SimulatedObject {
 
     @Override
     public String getType() {
-        return "artilleryShell";
+        return TYPE;
     }
 
     @Override
     public NBTTagCompound writeToNBT(NBTTagCompound nbt) {
+        super.writeToNBT(nbt);
         return trajectory.writeToNBT(nbt);
     }
 
     @Override
     public void readFromNBT(NBTTagCompound nbt) {
+        super.readFromNBT(nbt);
         this.trajectory = new TrajectoryBallistic();
         this.trajectory.readFromNBT(nbt);
     }

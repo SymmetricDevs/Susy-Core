@@ -44,6 +44,18 @@ public abstract class PlanetSimulation extends WorldSavedData {
     private World world;
 
     /**
+     * Attaches the world this simulation belongs to. Called by the simulation manager right after
+     * the simulation is loaded, so simulated objects can interact with the server world.
+     */
+    public void setWorld(World world) {
+        this.world = world;
+    }
+
+    public World getWorld() {
+        return world;
+    }
+
+    /**
      * Safety cap for catch-up ticks. Normally only a handful of events are due per tick; the cap
      * prevents a malformed event from locking up the server while still allowing long overdue
      * queues to drain quickly after a load.

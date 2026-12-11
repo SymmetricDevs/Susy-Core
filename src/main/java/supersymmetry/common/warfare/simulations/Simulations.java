@@ -13,6 +13,8 @@ import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import supersymmetry.api.SusyLog;
 import supersymmetry.api.warfare.simulation.GlobalClock;
 import supersymmetry.api.warfare.simulation.PlanetSimulation;
+import supersymmetry.api.warfare.simulation.SimulatedArtilleryShell;
+import supersymmetry.api.warfare.simulation.SimulatedObjectFactory;
 
 /**
  * Server-side owner of the loaded {@link PlanetSimulation} instances.
@@ -26,6 +28,10 @@ public final class Simulations {
 
     private static final Long2ObjectOpenHashMap<PlanetSimulation> loadedSimulations = new Long2ObjectOpenHashMap<>();
     private static final Map<Integer, Class<? extends PlanetSimulation>> simulationTypes = new HashMap<>();
+
+    static {
+        SimulatedObjectFactory.register(SimulatedArtilleryShell.TYPE, SimulatedArtilleryShell::new);
+    }
 
     private Simulations() {}
 
@@ -55,6 +61,9 @@ public final class Simulations {
         int dimension = world.provider.getDimension();
         PlanetSimulation simulation = loadedSimulations.get(dimension);
         if (simulation != null) {
+            // Re-attach defensively: the map storage may hand back a cached instance across a
+            // world reload while the manager still holds it.
+            simulation.setWorld(world);
             return simulation;
         }
 
@@ -74,6 +83,9 @@ public final class Simulations {
             storage.setData(dataName, loaded);
         }
 
+        // The world is not serialised with the data, so it must be re-attached every time the
+        // simulation is (re)loaded from map storage.
+        loaded.setWorld(world);
         loadedSimulations.put(dimension, loaded);
         return loaded;
     }
