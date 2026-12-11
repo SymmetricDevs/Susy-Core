@@ -4,9 +4,7 @@ import java.lang.reflect.InvocationTargetException;
 import java.util.HashMap;
 import java.util.Map;
 
-import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.World;
-import net.minecraft.world.WorldServer;
 import net.minecraft.world.storage.MapStorage;
 
 import org.jspecify.annotations.Nullable;
@@ -78,18 +76,6 @@ public final class Simulations {
 
         loadedSimulations.put(dimension, loaded);
         return loaded;
-    }
-
-    /**
-     * Loads the simulation for every world that is currently loaded by the server. Called once at
-     * server start so pending events resume without waiting for a dimension to be accessed.
-     */
-    public static void loadAll(MinecraftServer server) {
-        for (WorldServer world : server.worlds) {
-            if (world != null) {
-                get(world);
-            }
-        }
     }
 
     /**

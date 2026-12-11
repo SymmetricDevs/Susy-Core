@@ -29,12 +29,11 @@ public class SimulationEvent implements Comparable<SimulationEvent>, INBTSeriali
         this.timestamp = timestamp;
         this.objectID = objectID;
     }
-    
+
     public SimulationEvent(NBTTagCompound nbt) {
         this(
                 nbt.getLong("timestamp"),
-                nbt.getLong("objectID")
-        );
+                nbt.getLong("objectID"));
     }
 
     /**
