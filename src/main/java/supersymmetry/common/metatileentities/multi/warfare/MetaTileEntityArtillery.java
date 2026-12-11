@@ -61,7 +61,6 @@ import supersymmetry.api.warfare.simulation.PlanetSimulation;
 import supersymmetry.api.warfare.simulation.SimulatedArtilleryShell;
 import supersymmetry.api.warfare.simulation.SimulationEvent;
 import supersymmetry.client.renderer.particles.SusyParticleSmokeLarge;
-import supersymmetry.common.warfare.simulations.DefaultPlanetSimulation;
 import supersymmetry.common.warfare.simulations.Simulations;
 import supersymmetry.common.world.PlanetoidHandler;
 
@@ -127,24 +126,40 @@ public class MetaTileEntityArtillery extends MultiblockWithDisplayBase implement
 
     private void addShellToSimulation() {
         PlanetSimulation sim = Simulations.get(getWorld());
-        long hitTime = Math.round(BallisticsMathHelper.flightTime(
-                getMuzzlePos(),
-                getTargetPos(),
+        if (sim == null) {
+            return;
+        }
+
+        Vec3d launchPos = getMuzzlePos();
+        Vec3d targetPos = getTargetPos();
+        double gravity = getGravity();
+
+        double flightSeconds = BallisticsMathHelper.flightTime(
+                launchPos,
+                targetPos,
                 muzzleVelocity,
-                9.81,
-                !highAngle
-        ));
+                gravity,
+                !highAngle);
+        if (flightSeconds <= 0) {
+            // No ballistic solution for this target, so do not register a shell that can never land.
+            return;
+        }
+
+        long startTime = GlobalClock.getTime();
+        long hitTime = startTime + Math.max(1L, Math.round(flightSeconds * 20.0));
+
         SimulatedArtilleryShell shell = new SimulatedArtilleryShell(
-                getMuzzlePivot(),
+                launchPos,
                 getMuzzleDirection().scale(muzzleVelocity),
-                getTargetPos(),
-                9.81d,
-                GlobalClock.getTime(),
-                hitTime
-        );
-        SimulationEvent hitEvent = new SimulationEvent(hitTime, shell.getID());
-        sim.addEvent(hitEvent);
+                targetPos,
+                gravity,
+                startTime,
+                hitTime);
+
+        // Register the object before creating its event so the event stores the assigned ID rather
+        // than UNASSIGNED_ID.
         sim.addObject(shell);
+        sim.addEvent(new SimulationEvent(hitTime, shell.getID()));
     }
 
     @Override
@@ -377,8 +392,7 @@ public class MetaTileEntityArtillery extends MultiblockWithDisplayBase implement
         return new Vec3d(
                 targetX,
                 targetY,
-                targetZ
-        );
+                targetZ);
     }
 
     /**
@@ -589,8 +603,7 @@ public class MetaTileEntityArtillery extends MultiblockWithDisplayBase implement
                         muzzlePos.x, muzzlePos.y, muzzlePos.z,
                         SusySounds.ARTILLERY_SHOT,
                         SoundCategory.BLOCKS,
-                        1.0F, 1.0F
-                );
+                        1.0F, 1.0F);
                 if (!getWorld().isRemote) {
                     addShellToSimulation();
                 }
