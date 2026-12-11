@@ -1,20 +1,11 @@
 package supersymmetry.common.metatileentities.multi.warfare;
 
-import gregtech.api.gui.ModularUI;
-import gregtech.api.gui.widgets.TextFieldWidget2;
-import gregtech.api.metatileentity.MetaTileEntity;
-import gregtech.api.metatileentity.interfaces.IGregTechTileEntity;
-import gregtech.api.metatileentity.multiblock.IMultiblockPart;
-import gregtech.api.metatileentity.multiblock.MultiblockWithDisplayBase;
-import gregtech.api.pattern.BlockPattern;
-import gregtech.api.pattern.FactoryBlockPattern;
-import gregtech.api.pattern.PatternMatchContext;
-import gregtech.api.util.RelativeDirection;
-import gregtech.api.util.world.DummyWorld;
-import gregtech.client.renderer.ICubeRenderer;
-import gregtech.client.renderer.texture.Textures;
-import gregtech.common.blocks.BlockMetalCasing;
-import gregtech.common.blocks.MetaBlocks;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Random;
+import java.util.function.DoubleConsumer;
+import java.util.regex.Pattern;
+
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.Minecraft;
 import net.minecraft.entity.Entity;
@@ -31,28 +22,50 @@ import net.minecraft.util.math.Vec3i;
 import net.minecraft.world.World;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
+
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
+
+import gregtech.api.gui.ModularUI;
+import gregtech.api.gui.widgets.TextFieldWidget2;
+import gregtech.api.gui.widgets.ToggleButtonWidget;
+import gregtech.api.metatileentity.MetaTileEntity;
+import gregtech.api.metatileentity.interfaces.IGregTechTileEntity;
+import gregtech.api.metatileentity.multiblock.IMultiblockPart;
+import gregtech.api.metatileentity.multiblock.MultiblockWithDisplayBase;
+import gregtech.api.pattern.BlockPattern;
+import gregtech.api.pattern.FactoryBlockPattern;
+import gregtech.api.pattern.PatternMatchContext;
+import gregtech.api.util.RelativeDirection;
+import gregtech.api.util.world.DummyWorld;
+import gregtech.client.renderer.ICubeRenderer;
+import gregtech.client.renderer.texture.Textures;
+import gregtech.common.blocks.BlockMetalCasing;
+import gregtech.common.blocks.MetaBlocks;
 import software.bernie.geckolib3.core.PlayState;
 import software.bernie.geckolib3.core.builder.AnimationBuilder;
 import software.bernie.geckolib3.core.controller.AnimationController;
 import software.bernie.geckolib3.core.event.predicate.AnimationEvent;
 import software.bernie.geckolib3.core.manager.AnimationData;
 import software.bernie.geckolib3.core.manager.AnimationFactory;
+import supersymmetry.SuSyValues;
 import supersymmetry.api.capability.SuSyDataCodes;
 import supersymmetry.api.metatileentity.IAimable;
 import supersymmetry.api.metatileentity.IAnimatableMTE;
 import supersymmetry.api.metatileentity.multiblock.SuSyPredicates;
 import supersymmetry.api.sound.SusySounds;
+import supersymmetry.api.util.BallisticsMathHelper;
 import supersymmetry.api.warfare.machines.ArtilleryState;
 import supersymmetry.client.renderer.particles.SusyParticleSmokeLarge;
-
-import java.util.ArrayList;
-import java.util.Collection;
-import java.util.Random;
-import java.util.function.Function;
+import supersymmetry.common.world.PlanetoidHandler;
 
 public class MetaTileEntityArtillery extends MultiblockWithDisplayBase implements IAnimatableMTE, IAimable {
+
+    // Muzzle velocity in m/s
+    private static final int muzzleVelocity = 1000;
+
+    // Allowed characters for the target coordinate text fields. Negative and decimal coordinates are valid
+    private static final Pattern COORDINATE_PATTERN = Pattern.compile("-?[0-9]*(\\.[0-9]*)?");
 
     // Current angles
     private float turretYaw = 0.0F;
@@ -62,9 +75,17 @@ public class MetaTileEntityArtillery extends MultiblockWithDisplayBase implement
     private float previousTurretYaw = 0.0F;
     private float previousTurretPitch = 0.0F;
 
-    // Target angles
+    // Target angles, derived from the target coordinates
     private float targetYaw = 0.0F;
     private float targetPitch = 0.0F;
+
+    // Target coordinates in world space
+    private double targetX = 0.0D;
+    private double targetY = 0.0D;
+    private double targetZ = 0.0D;
+
+    // Whether the high (above 45°) or low (below 45°) ballistic solution is used
+    private boolean highAngle = false;
 
     // Movement speed, degrees per tick
     private float yawSpeed = 2.0F;
@@ -113,8 +134,12 @@ public class MetaTileEntityArtillery extends MultiblockWithDisplayBase implement
                         double distSq = getDistanceSq(player);
                         if (distSq < 1024) {
                             double distFalloff = 1 - (distSq / 1024);
-                            player.rotationPitch = (float) (player.rotationPitch + 1.5f * (player.getRNG().nextFloat() - 0.5f) * Math.max(0.f, (float) (fireDuration - fireTicks) / fireDuration) * distFalloff);
-                            player.rotationYaw = (float) (player.rotationYaw + 1.5f * (player.getRNG().nextFloat() - 0.5f) * Math.max(0.f, (float) (fireDuration - fireTicks) / fireDuration) * distFalloff);
+                            player.rotationPitch = (float) (player.rotationPitch + 1.5f *
+                                    (player.getRNG().nextFloat() - 0.5f) *
+                                    Math.max(0.f, (float) (fireDuration - fireTicks) / fireDuration) * distFalloff);
+                            player.rotationYaw = (float) (player.rotationYaw + 1.5f *
+                                    (player.getRNG().nextFloat() - 0.5f) *
+                                    Math.max(0.f, (float) (fireDuration - fireTicks) / fireDuration) * distFalloff);
                         }
                     }
                 }
@@ -125,7 +150,6 @@ public class MetaTileEntityArtillery extends MultiblockWithDisplayBase implement
 
     @Override
     protected void updateFormedValid() {
-
         if (state == ArtilleryState.DEPLOYING) {
             deployTicks++;
             if (deployTicks >= deployDuration) {
@@ -250,7 +274,6 @@ public class MetaTileEntityArtillery extends MultiblockWithDisplayBase implement
                 setArtilleryState(ArtilleryState.IDLE);
             }
         }
-
     }
 
     @Override
@@ -261,8 +284,7 @@ public class MetaTileEntityArtillery extends MultiblockWithDisplayBase implement
     }
 
     @Override
-    @Nullable
-    public Collection<BlockPos> getHiddenBlocks() {
+    @Nullable public Collection<BlockPos> getHiddenBlocks() {
         return hiddenBlocks;
     }
 
@@ -296,8 +318,7 @@ public class MetaTileEntityArtillery extends MultiblockWithDisplayBase implement
 
     public Vec3d getMuzzleDirection() {
         double yaw = Math.toRadians(
-                getFrontFacing().getHorizontalAngle() + 180.0 - turretYaw
-        );
+                getFrontFacing().getHorizontalAngle() + 180.0 - turretYaw);
         double pitch = Math.toRadians(turretPitch);
 
         double x = Math.sin(yaw) * Math.cos(pitch);
@@ -308,65 +329,99 @@ public class MetaTileEntityArtillery extends MultiblockWithDisplayBase implement
     }
 
     public Vec3d getMuzzlePos() {
-        EnumFacing front = getFrontFacing();
-        EnumFacing up = getUpwardsFacing();
+        return getMuzzlePivot().add(getMuzzleDirection().scale(8.0));
+    }
 
+    /**
+     * The pivot the barrel rotates around. Aiming is solved from here instead of from the muzzle
+     * tip so that the result does not depend on the current turret angles.
+     */
+    private Vec3d getMuzzlePivot() {
         BlockPos pos = getPos().offset(getFrontFacing().getOpposite(), 1).offset(EnumFacing.UP, 2);
 
-        Vec3d pivot = new Vec3d(
+        return new Vec3d(
                 pos.getX() + 0.5,
                 pos.getY() + 0.8,
-                pos.getZ() + 0.5
-        );
-
-        return pivot.add(getMuzzleDirection().scale(8.0));
+                pos.getZ() + 0.5);
     }
 
-    public static Function<String, String> getYawFieldValidator() {
-        return val -> {
-            if (val.isEmpty()) {
-                return "0";
-            }
-            float angle;
-            try {
-                angle = Float.parseFloat(val);
-            } catch (NumberFormatException ignored) {
-                return "0";
-            }
-            return String.valueOf(((angle % 360) + 360) % 360);
-        };
+    /**
+     * Recomputes {@link #targetYaw} and {@link #targetPitch} from the target coordinates, using the
+     * same yaw/pitch convention as {@link #getMuzzleDirection()}. The high or low trajectory is
+     * selected through {@link BallisticsMathHelper#flightTime}.
+     */
+    private void updateTargetAngles() {
+        World world = getWorld();
+        if (world == null || world.isRemote) {
+            return;
+        }
+
+        Vec3d pivot = getMuzzlePivot();
+        double dx = targetX - pivot.x;
+        double dy = targetY - pivot.y;
+        double dz = targetZ - pivot.z;
+        double horizontal = Math.sqrt(dx * dx + dz * dz);
+
+        // Inverse of the conversion performed in getMuzzleDirection().
+        double worldYaw = Math.toDegrees(Math.atan2(dx, -dz));
+        targetYaw = wrapAngle((float) (getFrontFacing().getHorizontalAngle() + 180.0 - worldYaw));
+
+        double gravity = getGravity();
+        double time = BallisticsMathHelper.flightTime(pivot.x, pivot.y, pivot.z, targetX, targetY, targetZ,
+                muzzleVelocity, gravity, !highAngle);
+        if (time <= 0) {
+            // Out of range (or no gravity): at least point the barrel at the target.
+            targetPitch = (float) Math.clamp(Math.toDegrees(Math.atan2(dy, horizontal)), 0.0D, 85.0D);
+            return;
+        }
+
+        double horizontalSpeed = horizontal / time;
+        double verticalSpeed = (dy + 0.5D * gravity * time * time) / time;
+        targetPitch = (float) Math.clamp(Math.toDegrees(Math.atan2(verticalSpeed, horizontalSpeed)), 0.0D, 85.0D);
     }
 
-    public static Function<String, String> getPitchFieldValidator() {
-        return val -> {
-            if (val.isEmpty()) {
-                return "0";
-            }
-            float angle;
-            try {
-                angle = Float.parseFloat(val);
-            } catch (NumberFormatException ignored) {
-                return "0";
-            }
-            return String.valueOf(Math.clamp(((angle % 360) + 360) % 360, 0., 85.));
-        };
+    private double getGravity() {
+        World world = getWorld();
+        PlanetoidHandler planet = world == null ? null : PlanetoidHandler.get(world.provider.getDimension());
+        return (planet == null ? 1.0D : planet.gravity) * SuSyValues.G0;
+    }
+
+    private boolean isHighAngle() {
+        return highAngle;
+    }
+
+    private void setHighAngle(boolean highAngle) {
+        this.highAngle = highAngle;
+        updateTargetAngles();
     }
 
     @Override
     protected ModularUI.Builder createUITemplate(EntityPlayer entityPlayer) {
         return super.createUITemplate(entityPlayer)
-                .label(7, 20, "susy.warfare.artillery.yaw")
-                .widget(new TextFieldWidget2(9, 30, 152, 8, () -> String.valueOf(targetYaw), value -> {
-                    if (!value.isEmpty()) {
-                        this.targetYaw = Float.parseFloat(value);
-                    }
-                }).setAllowedChars(TextFieldWidget2.DECIMALS).setMaxLength(8).setValidator(getYawFieldValidator()))
-                .label(7, 40, "susy.warfare.artillery.pitch")
-                .widget(new TextFieldWidget2(9, 50, 152, 8, () -> String.valueOf(targetPitch), value -> {
-                    if (!value.isEmpty()) {
-                        this.targetPitch = Float.parseFloat(value);
-                    }
-                }).setAllowedChars(TextFieldWidget2.DECIMALS).setMaxLength(8).setValidator(getPitchFieldValidator()));
+                .label(7, 20, "susy.warfare.artillery.targetx")
+                .widget(new TextFieldWidget2(9, 30, 152, 8, () -> String.valueOf(targetX),
+                        value -> setTargetCoordinate(value, v -> targetX = v))
+                        .setAllowedChars(COORDINATE_PATTERN).setMaxLength(16))
+                .label(7, 40, "susy.warfare.artillery.targety")
+                .widget(new TextFieldWidget2(9, 50, 152, 8, () -> String.valueOf(targetY),
+                        value -> setTargetCoordinate(value, v -> targetY = v))
+                        .setAllowedChars(COORDINATE_PATTERN).setMaxLength(16))
+                .label(7, 60, "susy.warfare.artillery.targetz")
+                .widget(new TextFieldWidget2(9, 70, 152, 8, () -> String.valueOf(targetZ),
+                        value -> setTargetCoordinate(value, v -> targetZ = v))
+                        .setAllowedChars(COORDINATE_PATTERN).setMaxLength(16))
+                .label(7, 80, "susy.warfare.artillery.anglemode")
+                .widget(new ToggleButtonWidget(9, 90, 18, 18, this::isHighAngle, this::setHighAngle));
+    }
+
+    private void setTargetCoordinate(String value, DoubleConsumer setter) {
+        if (value.isEmpty()) {
+            return;
+        }
+        try {
+            setter.accept(Double.parseDouble(value));
+            updateTargetAngles();
+        } catch (NumberFormatException ignored) {}
     }
 
     @Override
@@ -377,6 +432,10 @@ public class MetaTileEntityArtillery extends MultiblockWithDisplayBase implement
         compound.setFloat("TurretPitch", turretPitch);
         compound.setFloat("TargetYaw", targetYaw);
         compound.setFloat("TargetPitch", targetPitch);
+        compound.setDouble("TargetX", targetX);
+        compound.setDouble("TargetY", targetY);
+        compound.setDouble("TargetZ", targetZ);
+        compound.setBoolean("HighAngle", highAngle);
         compound.setInteger("ArtilleryState", state.ordinal());
         return compound;
     }
@@ -389,6 +448,10 @@ public class MetaTileEntityArtillery extends MultiblockWithDisplayBase implement
         turretPitch = compound.getFloat("TurretPitch");
         targetYaw = compound.getFloat("TargetYaw");
         targetPitch = compound.getFloat("TargetPitch");
+        targetX = compound.getDouble("TargetX");
+        targetY = compound.getDouble("TargetY");
+        targetZ = compound.getDouble("TargetZ");
+        highAngle = compound.getBoolean("HighAngle");
         int stateId = compound.getInteger("ArtilleryState");
         if (stateId >= 0 && stateId < ArtilleryState.values().length) {
             state = ArtilleryState.values()[stateId];
@@ -475,14 +538,13 @@ public class MetaTileEntityArtillery extends MultiblockWithDisplayBase implement
     }
 
     public void setArtilleryState(ArtilleryState state) {
-        if (this.state == state){
+        if (this.state == state) {
             return;
-        }
-        else {
+        } else {
             this.state = state;
             this.writeCustomData(SuSyDataCodes.UPDATE_RENDER_STATE, buf -> buf.writeEnumValue(state));
 
-            //Handling firing here because it seems the easiest
+            // Handling firing here because it seems the easiest
             if (state == ArtilleryState.FIRING) {
                 Vec3d muzzlePos = getMuzzlePos();
                 Vec3d muzzleDirection = getMuzzleDirection();
@@ -491,8 +553,7 @@ public class MetaTileEntityArtillery extends MultiblockWithDisplayBase implement
                         muzzlePos.x, muzzlePos.y, muzzlePos.z,
                         SusySounds.ARTILLERY_SHOT,
                         SoundCategory.BLOCKS,
-                        1.0F, 1.0F
-                );
+                        1.0F, 1.0F);
             }
         }
     }
@@ -505,8 +566,7 @@ public class MetaTileEntityArtillery extends MultiblockWithDisplayBase implement
             Vec3d randomDir = dir.add(
                     (random.nextDouble() - 0.5) * spread,
                     (random.nextDouble() - 0.5) * spread,
-                    (random.nextDouble() - 0.5) * spread
-            ).normalize();
+                    (random.nextDouble() - 0.5) * spread).normalize();
             double speed = 0.85 + random.nextDouble() * 0.3;
             SusyParticleSmokeLarge smoke = new SusyParticleSmokeLarge(
                     this.getWorld(),
@@ -514,8 +574,7 @@ public class MetaTileEntityArtillery extends MultiblockWithDisplayBase implement
                     randomDir.x * speed,
                     randomDir.y * speed,
                     randomDir.z * speed,
-                    15.0F
-            );
+                    15.0F);
             Minecraft.getMinecraft().effectRenderer.addEffect(smoke);
         }
     }
@@ -526,25 +585,21 @@ public class MetaTileEntityArtillery extends MultiblockWithDisplayBase implement
     }
 
     @SideOnly(Side.CLIENT)
-    private <T extends MetaTileEntity & IAnimatableMTE>
-    PlayState predicate(AnimationEvent<T> event) {
-
+    private <T extends MetaTileEntity & IAnimatableMTE> PlayState predicate(AnimationEvent<T> event) {
         if (!isStructureFormed()) {
             return PlayState.STOP;
         }
 
         if (state == ArtilleryState.DEPLOYING) {
             event.getController().setAnimation(
-                    new AnimationBuilder().playOnce("deployment")
-            );
+                    new AnimationBuilder().playOnce("deployment"));
 
             return PlayState.CONTINUE;
 
         } else if (state == ArtilleryState.FIRING) {
             if (fireTicks >= 10) return PlayState.STOP;
             event.getController().setAnimation(
-                    new AnimationBuilder().playOnce("fire")
-            );
+                    new AnimationBuilder().playOnce("fire"));
 
             return PlayState.CONTINUE;
         }
