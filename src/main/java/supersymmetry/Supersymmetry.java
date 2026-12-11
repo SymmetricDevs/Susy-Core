@@ -1,7 +1,6 @@
 package supersymmetry;
 
 import net.minecraft.item.EnumDyeColor;
-import net.minecraft.server.MinecraftServer;
 import net.minecraftforge.client.model.obj.OBJLoader;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.SidedProxy;
@@ -137,10 +136,6 @@ public class Supersymmetry {
 
     @Mod.EventHandler
     public void onServerStarting(@NotNull FMLServerStartingEvent event) {
-        MinecraftServer server = event.getServer();
-        GlobalClock.load(server.getWorld(0));
-        Simulations.loadAll(server);
-
         CommandHordeBase hordeCommand = new CommandHordeBase();
         CommandRecipemapDump jeidump = new CommandRecipemapDump();
         CommandUntranslatedKeys untranslatedKeys = new CommandUntranslatedKeys();

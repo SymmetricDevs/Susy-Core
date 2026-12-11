@@ -37,14 +37,14 @@ public abstract class SimulatedObject implements INBTSerializable<NBTTagCompound
     public SimulatedObject(double x, double y, double z) {
         this(new Vec3d(x, y, z));
     }
-    
+
     public SimulatedObject(NBTTagCompound nbt) {
         this(
                 nbt.getLong("ID"),
                 new Vec3d(
-                    nbt.getDouble("posX"),
-                    nbt.getDouble("posY"),
-                    nbt.getDouble("posZ")
+                        nbt.getDouble("posX"),
+                        nbt.getDouble("posY"),
+                        nbt.getDouble("posZ")
                 ),
                 nbt.getBoolean("isActive")
         );

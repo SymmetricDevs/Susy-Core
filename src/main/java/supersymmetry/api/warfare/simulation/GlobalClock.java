@@ -1,6 +1,5 @@
 package supersymmetry.api.warfare.simulation;
 
-import lombok.Getter;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.world.World;
 import net.minecraft.world.storage.MapStorage;
@@ -8,6 +7,8 @@ import net.minecraft.world.storage.WorldSavedData;
 
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
+
+import lombok.Getter;
 import supersymmetry.Supersymmetry;
 
 /**
@@ -43,7 +44,7 @@ public class GlobalClock extends WorldSavedData {
      * starts, before any simulation ticks.
      *
      * @param world
-     *            the overworld
+     *              the overworld
      */
     public static void load(@Nullable World world) {
         if (world == null || world.isRemote || world.provider.getDimension() != 0) {
@@ -101,8 +102,7 @@ public class GlobalClock extends WorldSavedData {
         time = nbt.getLong("globalSimulationTime");
     }
 
-    @NonNull
-    @Override
+    @NonNull @Override
     public NBTTagCompound writeToNBT(@NonNull NBTTagCompound compound) {
         compound.setLong("globalSimulationTime", time);
         return compound;

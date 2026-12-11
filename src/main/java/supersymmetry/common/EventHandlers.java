@@ -23,6 +23,8 @@ import net.minecraftforge.event.entity.player.EntityItemPickupEvent;
 import net.minecraftforge.event.world.BlockEvent;
 import net.minecraftforge.event.world.WorldEvent;
 import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.common.event.FMLServerStoppedEvent;
+import net.minecraftforge.fml.common.event.FMLServerStoppingEvent;
 import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.gameevent.PlayerEvent;
@@ -99,7 +101,8 @@ public class EventHandlers {
 
     @SubscribeEvent
     public static void onWorldLoad(WorldEvent.Load event) {
-        GameRules gameRules = event.getWorld().getGameRules();
+        World world = event.getWorld();
+        GameRules gameRules = world.getGameRules();
 
         if (!gameRules.hasRule("doInvasions")) {
             gameRules.addGameRule("doInvasions", "true", GameRules.ValueType.BOOLEAN_VALUE);
@@ -111,6 +114,16 @@ public class EventHandlers {
 
         if (!gameRules.hasRule("factionTagger")) {
             gameRules.addGameRule("factionTagger", "false", GameRules.ValueType.BOOLEAN_VALUE);
+        }
+
+        if (!world.isRemote) {
+            // The clock lives in the overworld's map storage and must exist before any simulation
+            // loaded from that world is reconstructed
+            if (world.provider.getDimension() == 0) {
+                GlobalClock.load(world);
+            }
+            // Load existing simulation data, or create it the first time this world is loaded
+            Simulations.get(world);
         }
     }
 
