@@ -43,6 +43,7 @@ import supersymmetry.api.items.CargoItemStackHandler;
 import supersymmetry.api.rocketry.ICargoInventory;
 import supersymmetry.api.space.Planetoid;
 import supersymmetry.api.space.dimension.WorldProviderSpace;
+import supersymmetry.api.warfare.simulation.GlobalClock;
 import supersymmetry.common.entities.EntityAbstractRocket;
 import supersymmetry.common.entities.EntityDropPod;
 import supersymmetry.common.entities.EntityEarthLandingSystem;
@@ -54,6 +55,7 @@ import supersymmetry.common.item.SuSyArmorItem;
 import supersymmetry.common.network.SPacketFirstJoin;
 import supersymmetry.common.rocketry.LanderSpawnEntry;
 import supersymmetry.common.rocketry.LanderSpawnQueue;
+import supersymmetry.common.warfare.simulations.Simulations;
 import supersymmetry.common.world.PlanetoidHandler;
 import supersymmetry.common.world.WorldProviderPlanet;
 import supersymmetry.common.world.atmosphere.AtmosphereWorldData;
@@ -110,6 +112,24 @@ public class EventHandlers {
         if (!gameRules.hasRule("factionTagger")) {
             gameRules.addGameRule("factionTagger", "false", GameRules.ValueType.BOOLEAN_VALUE);
         }
+    }
+
+    @SubscribeEvent
+    public static void onWorldUnload(WorldEvent.Unload event) {
+        if (!event.getWorld().isRemote) {
+            Simulations.unload(event.getWorld());
+        }
+    }
+
+    @SubscribeEvent
+    public static void onServerTick(TickEvent.ServerTickEvent event) {
+        if (event.phase != TickEvent.Phase.END) {
+            return;
+        }
+
+        // One global tick for the whole server, not one per dimension.
+        GlobalClock.tick();
+        Simulations.tick();
     }
 
     @SubscribeEvent

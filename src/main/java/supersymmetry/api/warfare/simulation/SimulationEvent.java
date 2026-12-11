@@ -1,9 +1,12 @@
 package supersymmetry.api.warfare.simulation;
 
-import lombok.Getter;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraftforge.common.util.INBTSerializable;
+
 import org.jspecify.annotations.NonNull;
+
+import lombok.Getter;
+import supersymmetry.Supersymmetry;
 
 /**
  * Represents events happening in the simulation (a missile hitting a target, or being intercepted etc...)
@@ -13,6 +16,10 @@ import org.jspecify.annotations.NonNull;
  */
 public class SimulationEvent implements Comparable<SimulationEvent>, INBTSerializable<NBTTagCompound> {
 
+    public static final String DEFAULT_TYPE = Supersymmetry.MODID + ":simulation_event";
+
+    static final String NBT_TYPE = "simEvt";
+
     @Getter
     private long timestamp;
     @Getter
@@ -21,6 +28,29 @@ public class SimulationEvent implements Comparable<SimulationEvent>, INBTSeriali
     public SimulationEvent(long timestamp, long objectID) {
         this.timestamp = timestamp;
         this.objectID = objectID;
+    }
+    
+    public SimulationEvent(NBTTagCompound nbt) {
+        this(
+                nbt.getLong("timestamp"),
+                nbt.getLong("objectID")
+        );
+    }
+
+    /**
+     * Constructor used by event factories while loading.
+     */
+    protected SimulationEvent() {
+        this(0L, SimulatedObject.UNASSIGNED_ID);
+    }
+
+    /**
+     * Stable type identifier used as the NBT discriminator. Subclasses must override this and
+     * register a matching factory with
+     * {@link SimulationEventFactory#register(String, java.util.function.Function)}.
+     */
+    public String getType() {
+        return DEFAULT_TYPE;
     }
 
     @Override
@@ -34,20 +64,19 @@ public class SimulationEvent implements Comparable<SimulationEvent>, INBTSeriali
     }
 
     public NBTTagCompound writeToNBT(NBTTagCompound nbt) {
+        nbt.setString(NBT_TYPE, getType());
         nbt.setLong("timestamp", timestamp);
         nbt.setLong("objectID", objectID);
         return nbt;
     }
 
     @Override
-    public void deserializeNBT(NBTTagCompound nbt)
-    {
+    public void deserializeNBT(NBTTagCompound nbt) {
         this.readFromNBT(nbt);
     }
 
     @Override
-    public NBTTagCompound serializeNBT()
-    {
+    public NBTTagCompound serializeNBT() {
         return this.writeToNBT(new NBTTagCompound());
     }
 }

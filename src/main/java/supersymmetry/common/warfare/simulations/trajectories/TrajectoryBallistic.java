@@ -2,6 +2,7 @@ package supersymmetry.common.warfare.simulations.trajectories;
 
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.math.Vec3d;
+
 import supersymmetry.api.warfare.simulation.trajectory.ITrajectory;
 
 /**
@@ -60,30 +61,32 @@ public class TrajectoryBallistic implements ITrajectory {
      * {@link #getVelocityAtTime(long)} only need to evaluate a quadratic and a linear expression.
      *
      * @param initialPos
-     *            the position of the projectile at {@code startTime}, in metres
+     *                   the position of the projectile at {@code startTime}, in metres
      * @param initialVel
-     *            the velocity of the projectile at {@code startTime}, in metres per second
+     *                   the velocity of the projectile at {@code startTime}, in metres per second
      * @param finalPos
-     *            the position of the projectile at {@code startTime}, in metres
+     *                   the position of the projectile at {@code endTime}, in metres
      * @param finalVel
-     *            the velocity of the projectile at {@code startTime}, in metres per second
+     *                   the velocity of the projectile at {@code endTime}, in metres per second
      * @param g
-     *            the magnitude of the gravitational acceleration, in metres per second squared;
-     *            only its absolute value is used
+     *                   the magnitude of the gravitational acceleration, in metres per second squared;
+     *                   only its absolute value is used
      * @param startTime
-     *            the global simulation time at which {@code initialPos} and {@code initialVel}
-     *            hold, in ticks (twentieths of a second)
+     *                   the global simulation time at which {@code initialPos} and {@code initialVel}
+     *                   hold, in ticks (twentieths of a second)
      * @param endTime
-     *            the global simulation time at which {@code finalPos} and {@code finalVel}
-     *            hold, in ticks (twentieths of a second)
+     *                   the global simulation time at which {@code finalPos} and {@code finalVel}
+     *                   hold, in ticks (twentieths of a second)
      */
-    public TrajectoryBallistic(Vec3d initialPos, Vec3d initialVel, Vec3d finalPos, Vec3d finalVel, double g, long startTime, long endTime) {
+    public TrajectoryBallistic(Vec3d initialPos, Vec3d initialVel, Vec3d finalPos, Vec3d finalVel, double g,
+                               long startTime, long endTime) {
         this.initialPos = initialPos;
         this.initialVel = initialVel;
         this.finalPos = finalPos;
         this.finalVel = finalVel;
         this.g = Math.abs(g);
         this.startTime = startTime;
+        this.endTime = endTime;
         cacheParameters();
     }
 
@@ -99,7 +102,7 @@ public class TrajectoryBallistic implements ITrajectory {
      * Converts a global simulation time to the number of seconds elapsed since {@link #startTime}.
      *
      * @param time
-     *            the global simulation time, in ticks (twentieths of a second)
+     *             the global simulation time, in ticks (twentieths of a second)
      * @return the elapsed time in seconds, which may be negative if {@code time} precedes the
      *         start of the trajectory
      */
@@ -112,7 +115,7 @@ public class TrajectoryBallistic implements ITrajectory {
      * trajectory analytically.
      *
      * @param time
-     *            the global simulation time, in ticks (twentieths of a second)
+     *             the global simulation time, in ticks (twentieths of a second)
      * @return the position in metres, with the X and Z axes horizontal and positive Y upwards
      */
     @Override
@@ -127,7 +130,7 @@ public class TrajectoryBallistic implements ITrajectory {
      * trajectory analytically.
      *
      * @param time
-     *            the global simulation time, in ticks (twentieths of a second)
+     *             the global simulation time, in ticks (twentieths of a second)
      * @return the velocity in metres per second, with the X and Z axes horizontal and positive Y
      *         upwards
      */

@@ -1,19 +1,52 @@
 package supersymmetry.api.warfare.simulation;
 
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.nbt.NBTTagList;
+import net.minecraft.world.storage.WorldSavedData;
+import net.minecraftforge.common.util.Constants;
+
+import org.jspecify.annotations.NonNull;
+
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectHeapPriorityQueue;
 import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
-import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.world.storage.WorldSavedData;
+import lombok.Getter;
 import supersymmetry.Supersymmetry;
+import supersymmetry.api.SusyLog;
 import supersymmetry.api.warfare.machines.ISensor;
 
 /**
- *  Abstract base for all planet simulations
+ * Base implementation of a per-dimension warfare simulation.
+ * <p>
+ * A simulation owns all of its objects, events and its ID space. Objects and events are kept in
+ * memory between saves and are only serialised when vanilla saves dirty {@link WorldSavedData}
+ * instances. Loading reconstructs the exact object IDs so that every queued event keeps pointing at
+ * the same object across save/load/deload cycles.
+ * <p>
+ * Sensors are deliberately transient: they are live machine references and re-register themselves
+ * when their tile entities load.
  */
 public abstract class PlanetSimulation extends WorldSavedData {
 
     private static final String DATA_NAME = Supersymmetry.MODID + "_SimulationData";
+    private static final int DATA_VERSION = 1;
+
+    private static final String NBT_VERSION = "dataVersion";
+    private static final String NBT_NEXT_OBJECT_ID = "nextObjectID";
+    private static final String NBT_OBJECTS = "Objects";
+    private static final String NBT_EVENTS = "Events";
+
+    /**
+     * Safety cap for catch-up ticks. Normally only a handful of events are due per tick; the cap
+     * prevents a malformed event from locking up the server while still allowing long overdue
+     * queues to drain quickly after a load.
+     */
+    private static final int MAX_EVENTS_PER_TICK = 10_000;
+
     /**
      * Used to have a quick and easy way to determine the next event to trigger.
      * Inserting elements and removing the highest priority elements are O(log N)
@@ -25,6 +58,12 @@ public abstract class PlanetSimulation extends WorldSavedData {
     private final Long2ObjectOpenHashMap<SimulatedObject> objects = new Long2ObjectOpenHashMap<>();
     private final ObjectOpenHashSet<ISensor> sensors = new ObjectOpenHashSet<>();
 
+    /** Next ID handed out to a newly registered object. Never reused within this simulation. */
+    @Getter
+    private long nextObjectID = 0L;
+    @Getter
+    private int dataVersion = DATA_VERSION;
+
     private SimulatedObject currentObject;
 
     public PlanetSimulation(int dimension) {
@@ -35,43 +74,180 @@ public abstract class PlanetSimulation extends WorldSavedData {
         super(name);
     }
 
-    public void addObject(SimulatedObject object) {
+    /**
+     * Returns the per-dimension data name used by this simulation's {@link WorldSavedData}.
+     */
+    public static String getDataName(int dimension) {
+        return DATA_NAME + dimension;
+    }
+
+    /**
+     * Registers a new object with this simulation. If the object has no ID yet, the simulation
+     * allocates one. Objects loaded from NBT already have their ID and keep it unchanged.
+     *
+     * @return the ID assigned to the object
+     */
+    public long addObject(SimulatedObject object) {
+        if (object.getID() == SimulatedObject.UNASSIGNED_ID) {
+            object.assignID(nextObjectID++);
+        } else {
+            nextObjectID = Math.max(nextObjectID, object.getID() + 1);
+        }
         objects.put(object.getID(), object);
+        markDirty();
+        return object.getID();
+    }
+
+    /**
+     * Removes an object by ID. Its ID is not reused.
+     */
+    public SimulatedObject removeObject(long id) {
+        SimulatedObject removed = objects.remove(id);
+        if (removed != null) {
+            markDirty();
+        }
+        return removed;
+    }
+
+    public SimulatedObject getObject(long id) {
+        return objects.get(id);
     }
 
     public void addEvent(SimulationEvent event) {
         eventQueue.enqueue(event);
+        markDirty();
     }
 
+    /**
+     * Convenience overload for scheduling an event caused by a simulation object at an absolute
+     * global tick.
+     */
+    public void addEvent(long timestamp, SimulatedObject object) {
+        addEvent(new SimulationEvent(timestamp, object.getID()));
+    }
+
+    /**
+     * Sensors are transient listeners owned by their tile entities. They are intentionally not
+     * serialised with the simulation.
+     */
     public void addSensor(ISensor sensor) {
         sensors.add(sensor);
     }
 
+    public boolean removeSensor(ISensor sensor) {
+        return sensors.remove(sensor);
+    }
+
+    /**
+     * Processes every event that is due at the current global time.
+     *
+     * @return {@code true} if at least one event was processed or discarded
+     */
     public boolean tick() {
-        if (!eventQueue.isEmpty()) {
-            if (eventQueue.first().getTimestamp() >= GlobalClock.getTime()) {
-                currentObject = objects.get(eventQueue.dequeue().getObjectID());
-                if (currentObject.isActive()) {
-                    currentObject.runLogic();
-                    if (!currentObject.shouldStayActive()) {
-                        objects.remove(currentObject.getID());
-                    }
-                } else {
+        long now = GlobalClock.getTime();
+        boolean changed = false;
+        int processed = 0;
+
+        // The queue is a min-heap, so the earliest event is always first. Events are due when their
+        // timestamp is at or before the current time
+        while (!eventQueue.isEmpty() && eventQueue.first().getTimestamp() <= now && processed < MAX_EVENTS_PER_TICK) {
+            SimulationEvent event = eventQueue.dequeue();
+            processed++;
+            changed = true;
+            currentObject = objects.get(event.getObjectID());
+            if (currentObject == null) {
+                // Stale event, for example its object was removed by another event. This should not happen.
+                SusyLog.logger.warn("Discarding simulation event for missing object {}", event.getObjectID());
+                continue;
+            }
+            if (currentObject.isActive()) {
+                currentObject.runLogic();
+                if (!currentObject.shouldStayActive()) {
                     objects.remove(currentObject.getID());
                 }
-                return true;
+            } else {
+                objects.remove(currentObject.getID());
             }
         }
-        return false;
+        currentObject = null;
+        if (changed) {
+            markDirty();
+        }
+        return changed;
     }
 
     @Override
-    public void readFromNBT(NBTTagCompound nbt) {
+    public void readFromNBT(@NonNull NBTTagCompound nbt) {
+        objects.clear();
+        eventQueue.clear();
+        currentObject = null;
+        nextObjectID = 0L;
+        dataVersion = nbt.getInteger(NBT_VERSION);
 
-    };
+        if (dataVersion > DATA_VERSION) {
+            SusyLog.logger.warn("Simulation '{}' was saved with data version {}, loading it as version {}",
+                    mapName, dataVersion, DATA_VERSION);
+        }
 
-    @Override
-    public NBTTagCompound writeToNBT(NBTTagCompound nbt) {
+        nextObjectID = Math.max(nextObjectID, nbt.getLong(NBT_NEXT_OBJECT_ID));
+
+        // Objects must be loaded first so events can be validated against the restored ID map
+        NBTTagList objectList = nbt.getTagList(NBT_OBJECTS, Constants.NBT.TAG_COMPOUND);
+        for (int i = 0; i < objectList.tagCount(); i++) {
+            SimulatedObject object = SimulatedObjectFactory.loadFromNBT(objectList.getCompoundTagAt(i));
+            if (object == null) {
+                continue;
+            }
+            if (object.getID() < 0) {
+                SusyLog.logger.error("Simulation '{}' contains an object with invalid ID {}, skipping",
+                        mapName, object.getID());
+                continue;
+            }
+            objects.put(object.getID(), object);
+            nextObjectID = Math.max(nextObjectID, object.getID() + 1);
+        }
+
+        NBTTagList eventList = nbt.getTagList(NBT_EVENTS, Constants.NBT.TAG_COMPOUND);
+        for (int i = 0; i < eventList.tagCount(); i++) {
+            SimulationEvent event = SimulationEventFactory.loadFromNBT(eventList.getCompoundTagAt(i));
+            if (event == null) {
+                continue;
+            }
+            if (!objects.containsKey(event.getObjectID())) {
+                SusyLog.logger.warn("Simulation '{}' contains an event for missing object {}, discarding",
+                        mapName, event.getObjectID());
+                continue;
+            }
+            eventQueue.enqueue(event);
+        }
+    }
+
+    @NonNull @Override
+    public NBTTagCompound writeToNBT(@NonNull NBTTagCompound nbt) {
+        nbt.setInteger(NBT_VERSION, DATA_VERSION);
+        nbt.setLong(NBT_NEXT_OBJECT_ID, nextObjectID);
+
+        List<SimulatedObject> sortedObjects = new ArrayList<>(objects.values());
+        sortedObjects.sort(Comparator.comparingLong(SimulatedObject::getID));
+        NBTTagList objectList = new NBTTagList();
+        for (SimulatedObject object : sortedObjects) {
+            objectList.appendTag(object.writeToNBT(new NBTTagCompound()));
+        }
+        nbt.setTag(NBT_OBJECTS, objectList);
+
+        // Fastutil's priority queue is not iterable, so it's put in a list in priority order and
+        // put the events back afterwards.
+        List<SimulationEvent> sortedEvents = new ArrayList<>(eventQueue.size());
+        while (!eventQueue.isEmpty()) {
+            sortedEvents.add(eventQueue.dequeue());
+        }
+        NBTTagList eventList = new NBTTagList();
+        for (SimulationEvent event : sortedEvents) {
+            eventList.appendTag(event.writeToNBT(new NBTTagCompound()));
+            eventQueue.enqueue(event);
+        }
+        nbt.setTag(NBT_EVENTS, eventList);
+
         return nbt;
-    };
+    }
 }
