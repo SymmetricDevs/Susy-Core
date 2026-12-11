@@ -1,0 +1,27 @@
+{
+	"format_version": "1.12.0",
+	"minecraft:geometry": [
+		{
+			"description": {
+				"identifier": "geometry.vertical_grip",
+				"texture_width": 32,
+				"texture_height": 32,
+				"visible_bounds_width": 2,
+				"visible_bounds_height": 2,
+				"visible_bounds_offset": [0, 0, 0]
+			},
+			"bones": [
+				{
+					"name": "attachment",
+					"pivot": [0, 0, 0],
+					"rotation": [0, 180, 0],
+					"cubes": [
+						{"origin": [-0.55, -0.4, -0.9], "size": [1.1, 0.4, 1.8], "uv": [0, 0]},
+						{"origin": [-0.42, -3.5, -0.5], "size": [0.84, 3.1, 1.0], "uv": [0, 14]},
+						{"origin": [-0.48, -3.75, -0.55], "size": [0.96, 0.25, 1.1], "uv": [0, 0]}
+					]
+				}
+			]
+		}
+	]
+}

@@ -1,6 +1,7 @@
 package supersymmetry.common.item.behavior;
 
 import java.util.Objects;
+import java.util.function.BiPredicate;
 
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
@@ -49,7 +50,18 @@ public final class SuSyAttachmentData {
         ItemStack removed = getAttachment(gun, slot);
         if (removed == null) return null;
         NBTTagCompound attachments = getAttachments(gun, false);
-        if (attachments != null) attachments.removeTag(slot.getSerializedName());
+        if (attachments != null) {
+            attachments.removeTag(slot.getSerializedName());
+            if (attachments.isEmpty()) {
+                NBTTagCompound root = gun.getTagCompound();
+                if (root != null) {
+                    root.removeTag(NBT_ATTACHMENTS);
+                    if (root.isEmpty()) {
+                        gun.setTagCompound(null);
+                    }
+                }
+            }
+        }
         return removed;
     }
 
@@ -59,12 +71,28 @@ public final class SuSyAttachmentData {
     }
 
     public static AttachmentStats.Modifiers getModifiers(ItemStack gun, boolean crouching) {
+        return getModifiers(gun, crouching, (BiPredicate<AttachmentSlot, ItemStack>) null);
+    }
+
+    public static AttachmentStats.Modifiers getModifiers(ItemStack gun, boolean crouching,
+                                                         @Nullable SuSyGunBehavior gunBehavior) {
+        return getModifiers(gun, crouching, gunBehavior == null ? null : gunBehavior::supportsAttachment);
+    }
+
+    public static AttachmentStats.Modifiers getModifiers(ItemStack gun, boolean crouching,
+                                                         @Nullable BiPredicate<AttachmentSlot, ItemStack> supportFilter) {
+        NBTTagCompound attachments = getAttachments(gun, false);
+        if (attachments == null || attachments.isEmpty()) return AttachmentStats.Modifiers.NONE;
         AttachmentStats.Modifiers modifiers = AttachmentStats.Modifiers.NONE;
         for (AttachmentSlot slot : AttachmentSlot.values()) {
             ItemStack attachment = getAttachment(gun, slot);
             if (attachment == null) continue;
             SuSyAttachmentBehaviour behavior = SuSyAttachmentBehaviour.getAttachmentBehaviour(attachment);
-            if (behavior != null) modifiers = modifiers.combined(behavior.getModifiers(crouching));
+            boolean supported = supportFilter != null ? supportFilter.test(slot, attachment) :
+                    (behavior != null && behavior.fitsSlot(slot));
+            if (behavior != null && supported) {
+                modifiers = modifiers.combined(behavior.getModifiers(crouching));
+            }
         }
         return modifiers;
     }

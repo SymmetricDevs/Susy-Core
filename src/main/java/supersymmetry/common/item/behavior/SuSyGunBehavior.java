@@ -17,6 +17,8 @@ import net.minecraft.world.World;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 
+import org.jetbrains.annotations.Nullable;
+
 import com.cleanroommc.modularui.factory.PlayerInventoryGuiData;
 import com.cleanroommc.modularui.screen.ModularPanel;
 import com.cleanroommc.modularui.screen.UISettings;
@@ -30,6 +32,7 @@ import gregtech.api.items.metaitem.stats.IItemBehaviour;
 import gregtech.api.items.metaitem.stats.IItemDurabilityManager;
 import lombok.Getter;
 import supersymmetry.api.guns.SuSyAmmoType;
+import supersymmetry.api.guns.attachment.AttachmentMountType;
 import supersymmetry.api.guns.attachment.AttachmentSlot;
 import supersymmetry.api.guns.attachment.AttachmentStats;
 import supersymmetry.api.input.SuSyKeyBind;
@@ -66,14 +69,18 @@ public class SuSyGunBehavior implements IItemBehaviour, IItemDurabilityManager, 
     private double aimTime; // in ticks
     @Getter
     private final Set<AttachmentSlot> attachmentSlots;
+    @Getter
+    private final Map<AttachmentSlot, Set<AttachmentMountType>> slotMountTypes;
 
     public static final String NBT_FIRE_MODE = "SuSyGunFireMode";
     public static final String NBT_AMMO = "SuSyGunAmmo";
     public static final String NBT_AMMO_TYPE = "SuSyGunAmmoType";
     public static final String NBT_CALIBER = "SuSyCaliber";
     public static final String NBT_MAGAZINE_SIZE = "SuSyMagazineSize";
+    public static final String NBT_ZOOM_INDEX = "SuSyGunZoomIndex";
 
     public static final int STRIPPER_CLIP_SIZE = 5;
+    public static final int UNDERBARREL_COOLDOWN_TICKS = 40;
 
     public static final float IRON_SIGHT_ZOOM = 1.2f;
 
@@ -81,9 +88,11 @@ public class SuSyGunBehavior implements IItemBehaviour, IItemDurabilityManager, 
 
     public SuSyGunBehavior(double muzzleVelocity, double spread, float damage,
                            int cooldownTicks, List<GunFireMode> fireModes, int burstCount,
-                           int burstIntervalTicks, int minMagazineSize, int maxMagazineSize, int reloadTicks, String caliber,
+                           int burstIntervalTicks, int minMagazineSize, int maxMagazineSize, int reloadTicks,
+                           String caliber,
                            GunReloadMode reloadMode, float recoilStrength, double aimTime,
-                           Set<AttachmentSlot> attachmentSlots) {
+                           Set<AttachmentSlot> attachmentSlots,
+                           Map<AttachmentSlot, Set<AttachmentMountType>> slotMountTypes) {
         if (fireModes == null || fireModes.isEmpty()) {
             throw new IllegalArgumentException("gun needs at least one fire mode");
         }
@@ -124,6 +133,18 @@ public class SuSyGunBehavior implements IItemBehaviour, IItemDurabilityManager, 
         Set<AttachmentSlot> slots = EnumSet.noneOf(AttachmentSlot.class);
         slots.addAll(Objects.requireNonNull(attachmentSlots, "attachmentSlots"));
         this.attachmentSlots = Collections.unmodifiableSet(slots);
+        Map<AttachmentSlot, Set<AttachmentMountType>> mounts = new EnumMap<>(AttachmentSlot.class);
+        if (slotMountTypes != null) {
+            for (Map.Entry<AttachmentSlot, Set<AttachmentMountType>> entry : slotMountTypes.entrySet()) {
+                if (entry.getKey() != null && slots.contains(entry.getKey()) && entry.getValue() != null &&
+                        !entry.getValue().isEmpty()) {
+                    EnumSet<AttachmentMountType> copy = EnumSet.noneOf(AttachmentMountType.class);
+                    copy.addAll(entry.getValue());
+                    mounts.put(entry.getKey(), Collections.unmodifiableSet(copy));
+                }
+            }
+        }
+        this.slotMountTypes = Collections.unmodifiableMap(mounts);
     }
 
     public static void init() {}
@@ -142,11 +163,70 @@ public class SuSyGunBehavior implements IItemBehaviour, IItemDurabilityManager, 
 
     // stats
     public AttachmentStats getBaseStats() {
-        return new AttachmentStats(damage, spread, recoilStrength, aimTime, IRON_SIGHT_ZOOM, maxMagazineSize);
+        return new AttachmentStats(damage, spread, recoilStrength, aimTime, IRON_SIGHT_ZOOM, maxMagazineSize,
+                reloadTicks);
     }
 
     public boolean supportsAttachment(AttachmentSlot slot) {
         return attachmentSlots.contains(slot);
+    }
+
+    public boolean supportsAttachment(AttachmentSlot slot, ItemStack attachment) {
+        if (slot == null || attachment == null || attachment.isEmpty() || !attachmentSlots.contains(slot)) {
+            return false;
+        }
+        SuSyAttachmentBehaviour behavior = SuSyAttachmentBehaviour.getAttachmentBehaviour(attachment);
+        if (behavior == null || !behavior.fitsSlot(slot)) {
+            return false;
+        }
+        Set<AttachmentMountType> allowedMounts = slotMountTypes.get(slot);
+        if (allowedMounts == null) {
+            allowedMounts = AttachmentMountType.defaultsFor(slot);
+        }
+        return allowedMounts.contains(behavior.getMountType());
+    }
+
+    @Nullable public ItemStack getMountedAttachment(ItemStack gun, AttachmentSlot slot) {
+        if (gun == null || gun.isEmpty()) {
+            return null;
+        }
+        ItemStack att = SuSyAttachmentData.getAttachment(gun, slot);
+        return att != null && supportsAttachment(slot, att) ? att : null;
+    }
+
+    @Nullable private SuSyAttachmentBehaviour getMountedBehaviour(ItemStack gun, AttachmentSlot slot) {
+        ItemStack att = getMountedAttachment(gun, slot);
+        return att == null ? null : SuSyAttachmentBehaviour.getAttachmentBehaviour(att);
+    }
+
+    public boolean hasMountedAttachment(ItemStack gun, AttachmentSlot slot) {
+        return getMountedAttachment(gun, slot) != null;
+    }
+
+    public boolean ejectUnsupportedAttachments(EntityPlayer player, ItemStack gun) {
+        if (player == null || player.world.isRemote || gun == null || gun.isEmpty()) {
+            return false;
+        }
+        boolean changed = false;
+        for (AttachmentSlot slot : AttachmentSlot.values()) {
+            ItemStack mounted = SuSyAttachmentData.getAttachment(gun, slot);
+            if (mounted != null && !supportsAttachment(slot, mounted)) {
+                ItemStack removed = SuSyAttachmentData.removeAttachment(gun, slot);
+                if (removed != null) {
+                    changed = true;
+                    if (!player.inventory.addItemStackToInventory(removed)) {
+                        player.dropItem(removed, false);
+                    }
+                }
+            }
+        }
+        if (changed) {
+            player.inventory.markDirty();
+            if (player.openContainer != null) {
+                player.openContainer.detectAndSendChanges();
+            }
+        }
+        return changed;
     }
 
     public AttachmentStats getStats(ItemStack stack) {
@@ -154,12 +234,79 @@ public class SuSyGunBehavior implements IItemBehaviour, IItemDurabilityManager, 
     }
 
     public AttachmentStats getStats(ItemStack stack, boolean crouching) {
-        return getBaseStats().apply(SuSyAttachmentData.getModifiers(stack, crouching));
+        AttachmentStats stats = getBaseStats().apply(SuSyAttachmentData.getModifiers(stack, crouching, this));
+        SuSyAttachmentBehaviour optic = getMountedBehaviour(stack, AttachmentSlot.TOP);
+        if (optic != null && optic.hasZoomLevels()) {
+            return stats.withZoom(optic.getZoomLevel(getZoomIndex(stack)));
+        }
+        return stats;
     }
 
-    /** Vanilla hitbox heights are 1.8 standing and 1.65 sneaking; a crawling player stays well below this */
+    public boolean hasVariableZoom(ItemStack gun) {
+        SuSyAttachmentBehaviour optic = getMountedBehaviour(gun, AttachmentSlot.TOP);
+        return optic != null && optic.hasVariableZoom();
+    }
+
+    public int getZoomIndex(ItemStack gun) {
+        SuSyAttachmentBehaviour optic = getMountedBehaviour(gun, AttachmentSlot.TOP);
+        if (optic == null || !optic.hasZoomLevels()) {
+            return 0;
+        }
+        NBTTagCompound tag = gun.getTagCompound();
+        int idx = tag != null && tag.hasKey(NBT_ZOOM_INDEX) ? tag.getInteger(NBT_ZOOM_INDEX) : 0;
+        return MathHelper.clamp(idx, 0, optic.getZoomLevelCount() - 1);
+    }
+
+    public float cycleZoom(EntityPlayer player, ItemStack gun, int delta, boolean wrap) {
+        SuSyAttachmentBehaviour optic = getMountedBehaviour(gun, AttachmentSlot.TOP);
+        if (optic == null || !optic.hasVariableZoom()) {
+            return -1f;
+        }
+        int count = optic.getZoomLevelCount();
+        int current = getZoomIndex(gun);
+        int next = wrap ? Math.floorMod(current + delta, count) : MathHelper.clamp(current + delta, 0, count - 1);
+        float zoom = optic.getZoomLevel(next);
+        if (next != current) {
+            getOrCreateTag(gun).setInteger(NBT_ZOOM_INDEX, next);
+            if (player != null) {
+                player.sendStatusMessage(new TextComponentTranslation("susy.gun.zoom_level",
+                        String.format(Locale.ROOT, "%.1f", zoom)), true);
+            }
+        }
+        return zoom;
+    }
+
+    public boolean hasLaserEmitter(ItemStack gun) {
+        if (gun == null || gun.isEmpty()) {
+            return false;
+        }
+        for (AttachmentSlot slot : AttachmentSlot.values()) {
+            SuSyAttachmentBehaviour behavior = getMountedBehaviour(gun, slot);
+            if (behavior != null && behavior.isLaserEmitter()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public boolean hasGrenadeLauncher(ItemStack gun) {
+        SuSyAttachmentBehaviour behavior = getMountedBehaviour(gun, AttachmentSlot.UNDERSIDE);
+        return behavior != null && behavior.isUnderbarrelLauncher();
+    }
+
+    public boolean isSuppressed(ItemStack gun) {
+        SuSyAttachmentBehaviour behavior = getMountedBehaviour(gun, AttachmentSlot.MUZZLE);
+        return behavior != null && behavior.isSuppressed();
+    }
+
+    public SuSyAttachmentBehaviour.VisionMode getOpticVisionMode(ItemStack gun) {
+        SuSyAttachmentBehaviour optic = getMountedBehaviour(gun, AttachmentSlot.TOP);
+        return optic != null ? optic.getVisionMode() : SuSyAttachmentBehaviour.VisionMode.NONE;
+    }
+
+    /** Vanilla hitbox heights are 1.8 standing and 1.65 sneaking; a crawling player stays below this */
     private static final double CRAWLING_BOX_HEIGHT = 1.5;
-    /** Vanilla eye heights are 1.62 standing and 1.54 sneaking; a crawling player looks out from much lower */
+    /** Vanilla eye heights are 1.62 standing and 1.54 sneaking; a crawling player looks out from lower */
     private static final float CRAWLING_EYE_HEIGHT = 1.0f;
 
     public static boolean isBraced(EntityPlayer player) {
@@ -382,20 +529,19 @@ public class SuSyGunBehavior implements IItemBehaviour, IItemDurabilityManager, 
         }
     }
 
-    public void shootOnce(EntityPlayer player, EnumHand hand, ItemStack stack, boolean aim) {
-        SuSyAmmoType ammoType = getCurrentAmmoType(stack);
-        if (ammoType == null)
-            ammoType = FULL_METAL_JACKET;
-        AttachmentStats stats = getStats(stack, isBraced(player));
+    public static Vec3d fireOrigin(EntityPlayer player, EnumHand hand, boolean aim) {
+        return fireOrigin(player, hand, aim, player.posX, player.posY, player.posZ, player.rotationYaw);
+    }
 
-        double yaw = player.rotationYaw % 360;
-
+    public static Vec3d fireOrigin(EntityPlayer player, EnumHand hand, boolean aim,
+                                   double baseX, double baseY, double baseZ, float yawDegrees) {
         double handXOffset = 0.0;
         double handZOffset = 0.0;
 
         if (!aim) {
-            handXOffset = -0.35 * MathHelper.cos((float) (yaw * 0.0174532922));
-            handZOffset = -0.35 * MathHelper.sin((float) (yaw * 0.0174532922));
+            double yawRad = (yawDegrees % 360.0) * 0.0174532922;
+            handXOffset = -0.35 * MathHelper.cos((float) yawRad);
+            handZOffset = -0.35 * MathHelper.sin((float) yawRad);
 
             if (player.getPrimaryHand() == EnumHandSide.LEFT) {
                 handXOffset *= -1;
@@ -406,6 +552,16 @@ public class SuSyGunBehavior implements IItemBehaviour, IItemDurabilityManager, 
                 handZOffset *= -1;
             }
         }
+
+        return new Vec3d(baseX + handXOffset, baseY + player.getEyeHeight(), baseZ + handZOffset);
+    }
+
+    public void shootOnce(EntityPlayer player, EnumHand hand, ItemStack stack, boolean aim) {
+        SuSyAmmoType ammoType = getCurrentAmmoType(stack);
+        if (ammoType == null)
+            ammoType = FULL_METAL_JACKET;
+        AttachmentStats stats = getStats(stack, isBraced(player));
+        Vec3d origin = fireOrigin(player, hand, aim);
 
         Random random = player.getRNG();
         double currentSpeed = Math.sqrt(Math.pow(player.posX - player.prevPosX, 2) +
@@ -429,10 +585,35 @@ public class SuSyGunBehavior implements IItemBehaviour, IItemDurabilityManager, 
                     Math.max(0.1, 1 + spreadModifier);
 
             fire(player.getEntityWorld(), player,
-                    new Vec3d(player.posX + handXOffset, player.posY + 1.45, player.posZ + handZOffset),
+                    origin,
                     player.rotationYaw + yawOffset, player.rotationPitch + pitchOffset, ammoType,
                     stats.getDamage());
         }
+    }
+
+    public boolean fireUnderbarrel(EntityPlayer player, EnumHand hand, ItemStack stack, boolean aim) {
+        if (player == null || player.world.isRemote || !hasGrenadeLauncher(stack)) {
+            return false;
+        }
+        if (!player.capabilities.isCreativeMode) {
+            boolean consumed = false;
+            for (int i = 0; i < player.inventory.mainInventory.size(); i++) {
+                ItemStack invStack = player.inventory.mainInventory.get(i);
+                if (!invStack.isEmpty() && SuSyMetaItems.GRENADE_40MM.isItemEqual(invStack)) {
+                    invStack.shrink(1);
+                    player.inventory.markDirty();
+                    consumed = true;
+                    break;
+                }
+            }
+            if (!consumed) {
+                player.sendStatusMessage(new TextComponentTranslation("susy.gun.underbarrel.no_ammo"), true);
+                return false;
+            }
+        }
+        fire(player.getEntityWorld(), player, fireOrigin(player, hand, aim),
+                player.rotationYaw, player.rotationPitch, GRENADE_40MM_AMMO, 14f);
+        return true;
     }
 
     public SuSyAmmoType getCurrentAmmoType(ItemStack stack) {
@@ -480,10 +661,12 @@ public class SuSyGunBehavior implements IItemBehaviour, IItemDurabilityManager, 
 
     @Override
     public ModularPanel buildUI(PlayerInventoryGuiData guiData, PanelSyncManager syncManager, UISettings settings) {
-        ItemStack stack = guiData.getUsedItemStack();
+        ejectUnsupportedAttachments(guiData.getPlayer(), guiData.getUsedItemStack());
         // the stats follow the slots: the supplier is read again whenever the screen refreshes them
-        return SuSyAttachmentUI.builder(stack, () -> getStats(stack), syncManager)
+        return SuSyAttachmentUI.builder(guiData::getUsedItemStack, guiData.getPlayer(),
+                crouching -> getStats(guiData.getUsedItemStack(), crouching), syncManager)
                 .changeable(attachmentSlots)
+                .attachmentFilter(this::supportsAttachment)
                 .build();
     }
 
@@ -494,7 +677,8 @@ public class SuSyGunBehavior implements IItemBehaviour, IItemDurabilityManager, 
 
     @Override
     public void addInformation(ItemStack itemStack, List<String> lines) {
-        lines.add(I18n.format("susy.gun.tooltip.damage", getStats(itemStack).getDamage()));
+        lines.add(I18n.format("susy.gun.tooltip.damage",
+                String.format(Locale.ROOT, "%.2f", getStats(itemStack).getDamage())));
         lines.add(I18n.format("susy.gun.tooltip.caliber", I18n.format("susy.caliber." + caliber)));
         if (itemStack.hasTagCompound()) {
             NBTTagCompound tag = itemStack.getTagCompound();
@@ -510,10 +694,34 @@ public class SuSyGunBehavior implements IItemBehaviour, IItemDurabilityManager, 
                 }
             }
         }
+        List<String> mounted = new ArrayList<>();
+        for (AttachmentSlot slot : AttachmentSlot.values()) {
+            ItemStack att = getMountedAttachment(itemStack, slot);
+            if (att != null) {
+                mounted.add("  " + I18n.format("susy.gui.gun_attachments.slot." + slot.getSerializedName()) +
+                        ": " + att.getDisplayName());
+            }
+        }
+        if (!mounted.isEmpty()) {
+            lines.add(I18n.format("susy.gun.tooltip.attachments.header"));
+            lines.addAll(mounted);
+        }
         lines.add(I18n.format("susy.gun.fire_mode." + getSelectedMode(itemStack).name().toLowerCase(Locale.ROOT)));
         if (fireModes.size() > 1) {
             lines.add(I18n.format("susy.gun.tooltip.switch_mode",
                     SuSyKeyBind.CYCLE_FIRE_MODE.toMinecraft().getDisplayName()));
+        }
+        if (!attachmentSlots.isEmpty()) {
+            lines.add(I18n.format("susy.gun.tooltip.attachments",
+                    SuSyKeyBind.OPEN_ATTACHMENTS.toMinecraft().getDisplayName()));
+        }
+        if (hasVariableZoom(itemStack)) {
+            lines.add(I18n.format("susy.gun.tooltip.cycle_zoom",
+                    SuSyKeyBind.CYCLE_ZOOM.toMinecraft().getDisplayName()));
+        }
+        if (hasGrenadeLauncher(itemStack)) {
+            lines.add(I18n.format("susy.gun.tooltip.underbarrel",
+                    SuSyKeyBind.FIRE_UNDERBARREL.toMinecraft().getDisplayName()));
         }
     }
 
@@ -534,6 +742,8 @@ public class SuSyGunBehavior implements IItemBehaviour, IItemDurabilityManager, 
         private GunReloadMode reloadMode = GunReloadMode.MAGAZINE;
         private double aimTime = 0;
         private final Set<AttachmentSlot> attachmentSlots = EnumSet.allOf(AttachmentSlot.class);
+        private final Map<AttachmentSlot, Set<AttachmentMountType>> slotMountTypes = new EnumMap<>(
+                AttachmentSlot.class);
 
         private Builder(double muzzleVelocity, double spread, float damage, int cooldownTicks, String caliber) {
             this.muzzleVelocity = muzzleVelocity;
@@ -580,9 +790,24 @@ public class SuSyGunBehavior implements IItemBehaviour, IItemDurabilityManager, 
         // attachment
         public Builder attachments(AttachmentSlot... slots) {
             this.attachmentSlots.clear();
+            this.slotMountTypes.clear();
             for (AttachmentSlot slot : slots) {
                 this.attachmentSlots.add(Objects.requireNonNull(slot, "slot"));
             }
+            return this;
+        }
+
+        public Builder mount(AttachmentSlot slot, AttachmentMountType... types) {
+            Objects.requireNonNull(slot, "slot");
+            if (types == null || types.length == 0) {
+                throw new IllegalArgumentException("mount types must not be empty");
+            }
+            this.attachmentSlots.add(slot);
+            EnumSet<AttachmentMountType> allowed = EnumSet.noneOf(AttachmentMountType.class);
+            for (AttachmentMountType type : types) {
+                allowed.add(Objects.requireNonNull(type, "mountType"));
+            }
+            this.slotMountTypes.put(slot, allowed);
             return this;
         }
 
@@ -593,7 +818,7 @@ public class SuSyGunBehavior implements IItemBehaviour, IItemDurabilityManager, 
             }
             return new SuSyGunBehavior(muzzleVelocity, spread, damage, cooldownTicks, resolvedModes,
                     burstCount, burstIntervalTicks, minMagazineSize, maxMagazineSize, reloadTicks, caliber, reloadMode,
-                    recoilStrength, aimTime, attachmentSlots);
+                    recoilStrength, aimTime, attachmentSlots, slotMountTypes);
         }
     }
 
@@ -626,6 +851,7 @@ public class SuSyGunBehavior implements IItemBehaviour, IItemDurabilityManager, 
             "armor_piercing_incendiary");
     public static final SuSyAmmoType ARMOR_PIERCING_EXPLOSIVE = new ExplosiveBullet(1.0, 2.5,
             "armor_piercing_explosive");
+    public static final SuSyAmmoType GRENADE_40MM_AMMO = new ExplosiveBullet(1.0, 1.0, 3, "grenade_40mm");
 
     public static final List<SuSyAmmoType> ammoTypes = new ArrayList<>(java.util.Arrays.asList(
             FULL_METAL_JACKET, // gray

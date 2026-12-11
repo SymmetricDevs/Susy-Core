@@ -22,7 +22,9 @@ import supersymmetry.common.guns.GunClipLengths;
 import supersymmetry.common.item.SuSyMetaItems;
 import supersymmetry.common.item.behavior.GunFireMode;
 import supersymmetry.common.item.behavior.GunMagazineBehavior;
+import supersymmetry.common.item.behavior.SuSyAttachmentData;
 import supersymmetry.common.item.behavior.SuSyGunBehavior;
+import supersymmetry.common.network.CPacketGunInput;
 import supersymmetry.common.network.SPacketGunAnimation;
 import supersymmetry.common.network.SPacketGunRecoil;
 
@@ -34,7 +36,8 @@ public final class GunServerHandler {
     private GunServerHandler() {}
 
     public static void onInput(EntityPlayerMP player, boolean trigger, boolean aim, boolean reload,
-                               boolean cycleMode, boolean unload, boolean openAttachments, EnumHand hand) {
+                               boolean cycleMode, boolean unload, boolean openAttachments, EnumHand hand,
+                               int zoomDelta, boolean fireUnderbarrel) {
         if (player == null || !player.isEntityAlive() || player.isSpectator()) {
             return;
         }
@@ -51,6 +54,16 @@ public final class GunServerHandler {
 
         // opening the attachment screen is a one-off action
         if (openAttachments) {
+            gun.ejectUnsupportedAttachments(player, stack);
+            if (gun.getAttachmentSlots().isEmpty()) {
+                return;
+            }
+            GunState existing = playerStates.get(id);
+            if (existing != null) {
+                existing.reset(player);
+                existing.trigger = false;
+                existing.aim = false;
+            }
             MetaItemGuiFactory.openFromHand(player, hand);
             return;
         }
@@ -58,6 +71,14 @@ public final class GunServerHandler {
         GunState state = syncHeld(player, playerStates.get(id), stack, hand);
         state.aim = aim;
         state.unload = unload;
+
+        if (zoomDelta != CPacketGunInput.ZOOM_NONE) {
+            if (zoomDelta == CPacketGunInput.ZOOM_CYCLE) {
+                gun.cycleZoom(player, stack, 1, true);
+            } else {
+                gun.cycleZoom(player, stack, Integer.compare(zoomDelta, 0), false);
+            }
+        }
 
         // the gun cannot be used until it has been drawn
         if (state.equipping) {
@@ -76,6 +97,16 @@ public final class GunServerHandler {
 
         if (unload && !state.unloading && !state.reloading && state.burstLeft == 0) {
             startUnload(player, state, gun, stack);
+        }
+
+        long now = player.world.getTotalWorldTime();
+        if (fireUnderbarrel && !state.reloading && !state.unloading && state.burstLeft == 0 &&
+                now >= state.nextUnderbarrelShot) {
+            if (gun.fireUnderbarrel(player, hand, stack, state.aim)) {
+                state.nextUnderbarrelShot = now + SuSyGunBehavior.UNDERBARREL_COOLDOWN_TICKS;
+                state.recoilTick = 1;
+                GregTechAPI.networkHandler.sendTo(new SPacketGunRecoil(0f, 0f, true), player);
+            }
         }
 
         if (trigger && !state.trigger) {
@@ -136,11 +167,11 @@ public final class GunServerHandler {
         // pitch + recoil) according to the equation: pitch(tick) = originalPitch + 10 * recoil - 0.1 * (tick ^ 2)
 
         if (state.recoilTick <= 0) {
-            state.handFatigue -= 0.5f;
+            state.handFatigue = Math.max(0f, state.handFatigue - 0.5f);
         }
 
         if (state.recoilTick > 1) {
-            int lastTick = (int) Math.floor(10 * Math.sqrt(gun.getRecoilStrength() * state.recoilRNG));
+            int lastTick = (int) Math.floor(10 * Math.sqrt(state.shotRecoil * state.recoilRNG));
             if (state.recoilTick >= lastTick) {
                 state.recoilTick = 0;
             } else {
@@ -153,12 +184,12 @@ public final class GunServerHandler {
         if (state.recoilTick == 1) {
             Random random = player.getRNG();
             state.recoilRNG = random.nextFloat() / 2f + 0.75f;
+            state.shotRecoil = gun.getStats(stack, SuSyGunBehavior.isBraced(player)).getRecoil();
             GregTechAPI.networkHandler
-                    .sendTo(new SPacketGunRecoil(gun.getStats(stack, SuSyGunBehavior.isBraced(player)).getRecoil() * 10,
-                            gun.getStats(stack, SuSyGunBehavior.isBraced(player)).getRecoil() * state.recoilRNG *
-                                    Math.min(1 + state.handFatigue, 5)),
+                    .sendTo(new SPacketGunRecoil(state.shotRecoil * 10f,
+                            state.shotRecoil * state.recoilRNG * Math.min(1f + state.handFatigue, 5f)),
                             player);
-            state.handFatigue += gun.getRecoilStrength();
+            state.handFatigue += state.shotRecoil;
             state.recoilTick = 2;
         }
 
@@ -183,7 +214,7 @@ public final class GunServerHandler {
             state.fireRequested = false;
             if (now >= state.unloadEnd) {
                 gun.unload(player, stack);
-                state.reloading = false;
+                state.unloading = false;
             }
             return;
         }
@@ -265,6 +296,10 @@ public final class GunServerHandler {
         state.slot = slot;
         state.item = stack.getItem();
         state.meta = stack.getMetadata();
+        SuSyGunBehavior gun = SuSyMetaItems.getGunBehaviour(stack);
+        if (gun != null) {
+            gun.ejectUnsupportedAttachments(player, stack);
+        }
         startEquip(player, state, stack);
         return state;
     }
@@ -289,7 +324,9 @@ public final class GunServerHandler {
 
         float length = GunClipLengths.of(stack, GunAnimation.GunAnimationNames.RELOAD);
         // guns without a reload animation fall back to the set reloadTicks
-        long duration = length > 0f ? (long) Math.ceil(length) : gun.getReloadTicks();
+        long baseDuration = length > 0f ? (long) Math.ceil(length) : gun.getReloadTicks();
+        float reloadMult = SuSyAttachmentData.getModifiers(stack, false, gun).getReloadTimeMultiplier();
+        long duration = baseDuration <= 0 ? 0 : Math.max(1L, Math.round(baseDuration * reloadMult));
         if (duration <= 0) {
             gun.reload(player, stack, mag);
             return;
@@ -313,7 +350,9 @@ public final class GunServerHandler {
     private static void startUnload(EntityPlayerMP player, GunState state, SuSyGunBehavior gun, ItemStack stack) {
         // FIXME: real unload animations
         float length = GunClipLengths.of(stack, GunAnimation.GunAnimationNames.RELOAD);
-        long duration = length > 0f ? (long) Math.ceil(length) / 2 : gun.getReloadTicks() / 2;
+        long baseDuration = length > 0f ? (long) Math.ceil(length) / 2 : gun.getReloadTicks() / 2;
+        float reloadMult = SuSyAttachmentData.getModifiers(stack, false, gun).getReloadTimeMultiplier();
+        long duration = baseDuration <= 0 ? 0 : Math.max(1L, Math.round(baseDuration * reloadMult));
         if (duration <= 0) {
             gun.unload(player, stack);
             return;
@@ -358,10 +397,12 @@ public final class GunServerHandler {
         private boolean unload;
 
         private long nextShot;
+        private long nextUnderbarrelShot;
         private long burstNext;
         private int burstLeft;
         private int recoilTick = 0;
         private float recoilRNG;
+        private float shotRecoil;
         private float handFatigue;
 
         private boolean reloading;
@@ -379,6 +420,7 @@ public final class GunServerHandler {
             unloading = false;
             equipping = false;
             recoilTick = 0;
+            shotRecoil = 0f;
             if (wasReloading) {
                 stopReloadAnimation(player);
             }

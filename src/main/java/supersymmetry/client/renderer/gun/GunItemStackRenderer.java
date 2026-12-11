@@ -6,6 +6,7 @@ import java.io.Reader;
 import java.nio.FloatBuffer;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
@@ -30,6 +31,7 @@ import net.minecraft.client.renderer.tileentity.TileEntityItemStackRenderer;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import net.minecraft.client.resources.IResource;
 import net.minecraft.client.resources.IResourceManager;
+import net.minecraft.client.shader.Framebuffer;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.EnumHandSide;
@@ -42,6 +44,7 @@ import net.minecraft.world.World;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 
+import org.jetbrains.annotations.Nullable;
 import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL14;
@@ -53,6 +56,7 @@ import com.google.gson.JsonParser;
 
 import gregtech.api.items.metaitem.MetaItem;
 import gregtech.api.items.metaitem.MetaItem.MetaValueItem;
+import gregtech.client.utils.RenderUtil;
 import software.bernie.geckolib3.file.GeoModelLoader;
 import software.bernie.geckolib3.geo.render.built.GeoBone;
 import software.bernie.geckolib3.geo.render.built.GeoCube;
@@ -63,7 +67,10 @@ import software.bernie.geckolib3.model.provider.GeoModelProvider;
 import software.bernie.geckolib3.renderers.geo.IGeoRenderer;
 import supersymmetry.Supersymmetry;
 import supersymmetry.api.SusyLog;
+import supersymmetry.api.guns.attachment.AttachmentSlot;
 import supersymmetry.common.item.SuSyMetaItems;
+import supersymmetry.common.item.behavior.SuSyAttachmentBehaviour;
+import supersymmetry.common.item.behavior.SuSyAttachmentData;
 import supersymmetry.common.item.behavior.SuSyGunBehavior;
 
 @SideOnly(Side.CLIENT)
@@ -76,8 +83,16 @@ public final class GunItemStackRenderer extends TileEntityItemStackRenderer impl
     private static final String IDLE_VIEW_BONE = "idle_view";
     private static final String SIGHT_VIEW_BONE = "sight_view";
     private static final String ANIMATION_DIRECTORY = "guns/animations/";
+    private static final String ATTACHMENT_GEO_DIRECTORY = "guns/attachments/geo/";
+    private static final String ATTACHMENT_TEX_DIRECTORY = "guns/attachments/textures/";
     private static final String MAGAZINE_PREFIX = "magazine_";
     private static final String MAGAZINE_INSERTED_SUFFIX = "_inserted";
+    private static final String ATTACH_PREFIX = "attach_";
+    private static final String RETICLE_LOCATOR = "reticle";
+    private static final String OPTIC_FRAME_BONE = "frame";
+    private static final String OPTIC_GLASS_BONE = "glass";
+    private static final String OPTIC_FRONT_GLASS_BONE = "glass_front";
+    private static final String REAR_SIGHT_BONE = "rear_sight";
 
     public static final ResourceLocation MUZZLE_FLASH_SPRITE = new ResourceLocation(Supersymmetry.MODID,
             "particle/muzzle_flash");
@@ -96,6 +111,7 @@ public final class GunItemStackRenderer extends TileEntityItemStackRenderer impl
 
     private static final GeoModelLoader MODEL_LOADER = new GeoModelLoader();
     private static final Map<MetaValueItem, GunModel> MODELS = new HashMap<>();
+    private static final Map<MetaValueItem, GunModel> ATTACHMENT_MODELS = new HashMap<>();
     private static final Set<String> WARNED_EFFECTS = new HashSet<>();
     private static final List<MuzzleFlash> MUZZLE_FLASHES = new ArrayList<>();
     private static FloatBuffer matrixBuffer;
@@ -135,6 +151,7 @@ public final class GunItemStackRenderer extends TileEntityItemStackRenderer impl
         register(SuSyMetaItems.IMPROVED_ANTI_MATERIEL_RIFLE, "improved_anti_materiel_rifle", 1);
         register(SuSyMetaItems.IMPROVED_LMG, "improved_lmg", 1);
         register(SuSyMetaItems.BASIC_GPMG, "basic_gpmg", 1);
+        registerAttachments();
     }
 
     public static void register(MetaValueItem item, String name, float scale) {
@@ -146,18 +163,67 @@ public final class GunItemStackRenderer extends TileEntityItemStackRenderer impl
         item.getMetaItem().setTileEntityItemStackRenderer(INSTANCE);
     }
 
+    public static void registerAttachments() {
+        registerAttachment(SuSyMetaItems.REFLEX, "red_dot");
+        registerAttachment(SuSyMetaItems.SCOPE_2X, "scope");
+        // reuse existing geo models until dedicated attachment models are added
+        registerAttachment(SuSyMetaItems.SCOPE_4X, "scope");
+        registerAttachment(SuSyMetaItems.SCOPE_8X, "scope");
+        registerAttachment(SuSyMetaItems.SCOPE_1_4X, "scope");
+        registerAttachment(SuSyMetaItems.SCOPE_2_8X, "scope");
+        registerAttachment(SuSyMetaItems.SCOPE_4_12X, "scope");
+        registerAttachment(SuSyMetaItems.THERMAL_SCOPE, "scope");
+        registerAttachment(SuSyMetaItems.NIGHT_VISION_SCOPE, "scope");
+        registerAttachment(SuSyMetaItems.HOLDING_GRIP, "vertical_grip");
+        registerAttachment(SuSyMetaItems.SUPPRESSOR, "suppressor");
+        registerAttachment(SuSyMetaItems.LASER_SIGHT, "laser_sight");
+        registerAttachment(SuSyMetaItems.TELESCOPIC_STOCK, "heavy_stock");
+        registerAttachment(SuSyMetaItems.FOLDING_STOCK, "heavy_stock");
+        registerAttachment(SuSyMetaItems.PRECISION_STOCK, "heavy_stock");
+        registerAttachment(SuSyMetaItems.BIPOD, "bipod");
+    }
+
+    public static void registerAttachment(MetaValueItem item, String name) {
+        ResourceLocation model = new ResourceLocation(Supersymmetry.MODID,
+                ATTACHMENT_GEO_DIRECTORY + name + ".geo.json");
+        ResourceLocation texture = new ResourceLocation(Supersymmetry.MODID, ATTACHMENT_TEX_DIRECTORY + name + ".png");
+        ATTACHMENT_MODELS.put(item, new GunModel(model, texture, null, "", 0f, 1f));
+        item.getMetaItem().setTileEntityItemStackRenderer(INSTANCE);
+    }
+
     private static GunModel getGun(ItemStack stack) {
-        if (!(stack.getItem() instanceof MetaItem)) {
+        return lookupModel(MODELS, stack);
+    }
+
+    private static GunModel getAttachmentModel(ItemStack stack) {
+        return lookupModel(ATTACHMENT_MODELS, stack);
+    }
+
+    @Nullable private static ItemStack getSupportedAttachment(ItemStack gunStack, AttachmentSlot slot) {
+        SuSyGunBehavior gun = SuSyMetaItems.getGunBehaviour(gunStack);
+        if (gun != null) {
+            return gun.getMountedAttachment(gunStack, slot);
+        }
+        return SuSyAttachmentData.getAttachment(gunStack, slot);
+    }
+
+    private static GunModel lookupModel(Map<MetaValueItem, GunModel> models, ItemStack stack) {
+        if (stack == null || stack.isEmpty() || !(stack.getItem() instanceof MetaItem)) {
             return null;
         }
         MetaItem<?>.MetaValueItem valueItem = ((MetaItem<?>) stack.getItem()).getItem(stack);
-        return valueItem == null ? null : MODELS.get(valueItem);
+        return valueItem == null ? null : models.get(valueItem);
     }
 
     @Override
     public void renderByItem(ItemStack stack, float partialTicks) {
         GunModel gun = getGun(stack);
         if (gun == null) {
+            GunModel attachment = getAttachmentModel(stack);
+            if (attachment != null && attachment.getModel() != null) {
+                renderAttachmentItem(attachment, stack, partialTicks);
+                return;
+            }
             super.renderByItem(stack, partialTicks);
             return;
         }
@@ -173,6 +239,7 @@ public final class GunItemStackRenderer extends TileEntityItemStackRenderer impl
         // shared with it, so they always start from the authored pose
         gun.resetAnimations();
         gun.applyMagazine(stack, null, 0f, 0);
+        gun.setBoneHidden(REAR_SIGHT_BONE, getSupportedAttachment(stack, AttachmentSlot.TOP) != null);
 
         GlStateManager.pushMatrix();
         Minecraft.getMinecraft().getTextureManager().bindTexture(gun.texture);
@@ -182,8 +249,257 @@ public final class GunItemStackRenderer extends TileEntityItemStackRenderer impl
         GlStateManager.scale(gun.scale, gun.scale, gun.scale);
 
         render(model, stack, partialTicks, 1, 1, 1, 1);
+        renderMountedAttachments(gun, stack, partialTicks);
 
         GlStateManager.popMatrix();
+    }
+
+    public static boolean hasGeoModel(ItemStack stack) {
+        GunModel gun = getGun(stack);
+        return gun != null && gun.getModel() != null && gun.getGunBone() != null;
+    }
+
+    public static void getViewportBounds(ItemStack stack, Vector3f outCenter, Vector3f outSize) {
+        GunModel gun = getGun(stack);
+        if (gun != null && gun.getModel() != null && gun.getGunBone() != null && gun.hasBounds) {
+            outCenter.set(
+                    (gun.boundsMin.x + gun.boundsMax.x) * 0.5f,
+                    (gun.boundsMin.y + gun.boundsMax.y) * 0.5f,
+                    (gun.boundsMin.z + gun.boundsMax.z) * 0.5f);
+            outSize.set(
+                    Math.max(0.1f, gun.boundsMax.x - gun.boundsMin.x),
+                    Math.max(0.1f, gun.boundsMax.y - gun.boundsMin.y),
+                    Math.max(0.1f, gun.boundsMax.z - gun.boundsMin.z));
+        } else {
+            outCenter.set(0f, 0f, 0f);
+            outSize.set(0.25f, 0.6f, 1.0f);
+        }
+    }
+
+    public static void getSlotAnchorModelSpace(ItemStack stack, AttachmentSlot slot, Vector3f outPos) {
+        GunModel gun = getGun(stack);
+        if (gun != null && gun.getModel() != null && gun.getGunBone() != null) {
+            gun.resetAnimations();
+            Vector3f anchor = gun.currentAnchorPosition(slot);
+            if (anchor != null) {
+                outPos.set(anchor);
+                return;
+            }
+        }
+        canonicalFallbackAnchor(slot, outPos);
+    }
+
+    public static boolean renderInGuiViewport(ItemStack stack, float partialTicks) {
+        GunModel gun = getGun(stack);
+        if (gun == null) {
+            return false;
+        }
+        GeoModel model = gun.getModel();
+        if (model == null || gun.getGunBone() == null) {
+            return false;
+        }
+        gun.resetAnimations();
+        gun.applyMagazine(stack, null, 0f, 0);
+        gun.setBoneHidden(REAR_SIGHT_BONE, getSupportedAttachment(stack, AttachmentSlot.TOP) != null);
+        Tessellator.getInstance().getBuffer().setTranslation(0.0D, 0.0D, 0.0D);
+        Minecraft.getMinecraft().getTextureManager().bindTexture(gun.texture);
+        INSTANCE.render(model, stack, partialTicks, 1, 1, 1, 1);
+        renderMountedAttachments(gun, stack, partialTicks);
+        return true;
+    }
+
+    public static void renderFallbackAttachments(ItemStack stack, float partialTicks) {
+        Vector3f anchor = new Vector3f();
+        for (AttachmentSlot slot : AttachmentSlot.values()) {
+            ItemStack att = getSupportedAttachment(stack, slot);
+            if (att == null) continue;
+            GunModel attModel = getAttachmentModel(att);
+            if (attModel == null || attModel.getModel() == null) continue;
+            canonicalFallbackAnchor(slot, anchor);
+            GlStateManager.pushMatrix();
+            GlStateManager.translate(anchor.x, anchor.y, anchor.z);
+            renderAttachmentModel(attModel, att, partialTicks);
+            GlStateManager.popMatrix();
+        }
+    }
+
+    private static void canonicalFallbackAnchor(AttachmentSlot slot, Vector3f outPos) {
+        switch (slot) {
+            case TOP -> outPos.set(0f, 0.16f, 0.0f);
+            case MUZZLE -> outPos.set(0f, 0.06f, 0.44f);
+            case UNDERSIDE -> outPos.set(0f, -0.05f, 0.16f);
+            case LATERAL -> outPos.set(0.08f, 0.05f, 0.22f);
+            case STOCK -> outPos.set(0f, 0.04f, -0.40f);
+        }
+    }
+
+    private static void renderMountedAttachments(GunModel gun, ItemStack stack, float partialTicks) {
+        for (AttachmentSlot slot : AttachmentSlot.values()) {
+            ItemStack att = getSupportedAttachment(stack, slot);
+            if (att == null) continue;
+            GunModel attModel = getAttachmentModel(att);
+            if (attModel == null || attModel.getModel() == null) continue;
+            Matrix4f anchorTransform = gun.currentAnchorTransform(slot);
+            if (anchorTransform == null) continue;
+            GlStateManager.pushMatrix();
+            multMatrix(anchorTransform);
+            renderAttachmentModel(attModel, att, partialTicks);
+            GlStateManager.popMatrix();
+        }
+    }
+
+    private static void renderAttachmentItem(GunModel attModel, ItemStack stack, float partialTicks) {
+        attModel.resetAnimations();
+        GlStateManager.pushMatrix();
+        // TileEntityItemStackRenderer draws in [0, 1]^3 item space; center at (0.5, 0.5, 0.5)
+        GlStateManager.translate(0.5f, 0.5f, 0.5f);
+        float scale = attModel.hasBounds ? 0.78f / Math.max(0.12f, attModel.maxExtent()) : 2.0f;
+        GlStateManager.scale(scale, scale, scale);
+        if (attModel.hasBounds) {
+            GlStateManager.translate(
+                    -(attModel.boundsMin.x + attModel.boundsMax.x) * 0.5f,
+                    -(attModel.boundsMin.y + attModel.boundsMax.y) * 0.5f,
+                    -(attModel.boundsMin.z + attModel.boundsMax.z) * 0.5f);
+        }
+        renderAttachmentModel(attModel, stack, partialTicks);
+        GlStateManager.popMatrix();
+    }
+
+    private static void renderAttachmentModel(GunModel attModel, ItemStack attStack, float partialTicks) {
+        GeoModel model = attModel.getModel();
+        if (model == null) return;
+
+        boolean hasGlass = attModel.bonesByName.containsKey(OPTIC_GLASS_BONE) ||
+                attModel.bonesByName.containsKey(OPTIC_FRONT_GLASS_BONE);
+        if (hasGlass) {
+            attModel.setBoneHidden(OPTIC_FRAME_BONE, false);
+            attModel.setBoneHidden(OPTIC_GLASS_BONE, true);
+            attModel.setBoneHidden(OPTIC_FRONT_GLASS_BONE, true);
+        }
+        drawGeoModel(attModel, model, attStack, partialTicks);
+
+        if (hasGlass) {
+            renderOpticGlassAndReticle(attModel, model, attStack, partialTicks);
+        }
+    }
+
+    private static void drawGeoModel(GunModel geoModel, GeoModel model, ItemStack stack, float partialTicks) {
+        Tessellator.getInstance().getBuffer().setTranslation(0.0D, 0.0D, 0.0D);
+        Minecraft.getMinecraft().getTextureManager().bindTexture(geoModel.texture);
+        INSTANCE.render(model, stack, partialTicks, 1, 1, 1, 1);
+    }
+
+    private static void renderOpticGlassAndReticle(GunModel attModel, GeoModel model, ItemStack attStack,
+                                                   float partialTicks) {
+        attModel.setBoneHidden(OPTIC_FRAME_BONE, true);
+        attModel.setBoneHidden(OPTIC_GLASS_BONE, false);
+        attModel.setBoneHidden(OPTIC_FRONT_GLASS_BONE, true);
+
+        GlStateManager.enableBlend();
+        GlStateManager.tryBlendFuncSeparate(GlStateManager.SourceFactor.SRC_ALPHA,
+                GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA, GlStateManager.SourceFactor.ONE,
+                GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
+        GlStateManager.disableAlpha();
+        GlStateManager.disableCull();
+        GlStateManager.depthMask(false);
+
+        if (attModel.bonesByName.containsKey(OPTIC_GLASS_BONE)) {
+            Framebuffer fb = Minecraft.getMinecraft().getFramebuffer();
+            if (fb != null && fb.isStencilEnabled()) {
+                RenderUtil.useStencil(() -> drawGeoModel(attModel, model, attStack, partialTicks), () -> {
+                    if (attModel.hasLocatorOrBone(RETICLE_LOCATOR)) {
+                        Vector3f reticle = attModel.locatorPosition(RETICLE_LOCATOR);
+                        SuSyAttachmentBehaviour behavior = SuSyAttachmentBehaviour.getAttachmentBehaviour(attStack);
+                        SuSyAttachmentBehaviour.ReticleType reticleType = behavior != null ? behavior.getReticle() :
+                                SuSyAttachmentBehaviour.ReticleType.NONE;
+                        if (reticle != null && reticleType != SuSyAttachmentBehaviour.ReticleType.NONE) {
+                            renderReticle(reticle, reticleType);
+                        }
+                    }
+                }, true);
+            } else {
+                drawGeoModel(attModel, model, attStack, partialTicks);
+            }
+        }
+
+        if (attModel.bonesByName.containsKey(OPTIC_FRONT_GLASS_BONE)) {
+            attModel.setBoneHidden(OPTIC_GLASS_BONE, true);
+            attModel.setBoneHidden(OPTIC_FRONT_GLASS_BONE, false);
+            drawGeoModel(attModel, model, attStack, partialTicks);
+        }
+
+        GlStateManager.depthMask(true);
+        GlStateManager.enableAlpha();
+        GlStateManager.enableCull();
+        GlStateManager.tryBlendFuncSeparate(GlStateManager.SourceFactor.SRC_ALPHA,
+                GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA, GlStateManager.SourceFactor.ONE,
+                GlStateManager.DestFactor.ZERO);
+        GlStateManager.disableBlend();
+        GlStateManager.color(1f, 1f, 1f, 1f);
+
+        attModel.setBoneHidden(OPTIC_FRAME_BONE, false);
+        attModel.setBoneHidden(OPTIC_GLASS_BONE, false);
+        attModel.setBoneHidden(OPTIC_FRONT_GLASS_BONE, false);
+    }
+
+    private static void renderReticle(Vector3f c, SuSyAttachmentBehaviour.ReticleType reticleType) {
+        if (reticleType == SuSyAttachmentBehaviour.ReticleType.NONE) {
+            return;
+        }
+        RenderUtil.useLightMap(240f, 240f, () -> {
+            GlStateManager.disableTexture2D();
+            GlStateManager.disableLighting();
+            GlStateManager.color(1f, 1f, 1f, 1f);
+
+            Tessellator tessellator = Tessellator.getInstance();
+            BufferBuilder buffer = tessellator.getBuffer();
+            buffer.setTranslation(0.0D, 0.0D, 0.0D);
+            buffer.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_COLOR);
+
+            float x = c.x;
+            float y = c.y;
+            float z = c.z;
+
+            if (reticleType == SuSyAttachmentBehaviour.ReticleType.SCOPE) {
+                float thin = 0.0007f;
+                float thick = 0.0016f;
+                float gap = 0.0025f;
+                float inner = 0.018f;
+                float outer = 0.045f;
+                drawReticleQuad(buffer, x - 0.036f, y - thin, x - gap, y + thin, z, 0.05f, 0.05f, 0.05f, 0.92f);
+                drawReticleQuad(buffer, x + gap, y - thin, x + 0.036f, y + thin, z, 0.05f, 0.05f, 0.05f, 0.92f);
+                drawReticleQuad(buffer, x - thin, y + gap, x + thin, y + 0.036f, z, 0.05f, 0.05f, 0.05f, 0.92f);
+                drawReticleQuad(buffer, x - thin, y - 0.036f, x + thin, y - gap, z, 0.05f, 0.05f, 0.05f, 0.92f);
+                drawReticleQuad(buffer, x - outer, y - thick, x - inner, y + thick, z, 0.03f, 0.03f, 0.03f, 0.96f);
+                drawReticleQuad(buffer, x + inner, y - thick, x + outer, y + thick, z, 0.03f, 0.03f, 0.03f, 0.96f);
+                drawReticleQuad(buffer, x - thick, y - outer, x + thick, y - inner, z, 0.03f, 0.03f, 0.03f, 0.96f);
+                for (float dy : new float[] { -0.006f, -0.011f, -0.016f }) {
+                    drawReticleQuad(buffer, x - 0.0032f, y + dy - 0.0005f, x + 0.0032f, y + dy + 0.0005f, z,
+                            0.05f, 0.05f, 0.05f, 0.92f);
+                }
+                drawReticleQuad(buffer, x - 0.0025f, y - 0.0025f, x + 0.0025f, y + 0.0025f, z, 1.0f, 0.15f, 0.15f,
+                        0.45f);
+                drawReticleQuad(buffer, x - 0.0013f, y - 0.0013f, x + 0.0013f, y + 0.0013f, z, 1.0f, 0.25f, 0.20f,
+                        0.95f);
+            } else {
+                drawReticleQuad(buffer, x - 0.0038f, y - 0.0038f, x + 0.0038f, y + 0.0038f, z, 1.0f, 0.12f, 0.12f,
+                        0.40f);
+                drawReticleQuad(buffer, x - 0.0018f, y - 0.0018f, x + 0.0018f, y + 0.0018f, z, 1.0f, 0.22f, 0.18f,
+                        0.98f);
+            }
+
+            tessellator.draw();
+            GlStateManager.enableLighting();
+            GlStateManager.enableTexture2D();
+        });
+    }
+
+    private static void drawReticleQuad(BufferBuilder buf, float x0, float y0, float x1, float y1, float z,
+                                        float r, float g, float b, float a) {
+        buf.pos(x0, y0, z).color(r, g, b, a).endVertex();
+        buf.pos(x1, y0, z).color(r, g, b, a).endVertex();
+        buf.pos(x1, y1, z).color(r, g, b, a).endVertex();
+        buf.pos(x0, y1, z).color(r, g, b, a).endVertex();
     }
 
     public static void renderFirstPerson(ItemStack stack, EnumHandSide primary,
@@ -194,7 +510,7 @@ public final class GunItemStackRenderer extends TileEntityItemStackRenderer impl
             return;
         }
 
-        Matrix4f pose = firstPersonPose(gun, aimProgress);
+        Matrix4f pose = firstPersonPose(stack, gun, aimProgress);
         if (pose == null) {
             return;
         }
@@ -202,6 +518,7 @@ public final class GunItemStackRenderer extends TileEntityItemStackRenderer impl
         // the pose is handed to the animation so an authored effect can turn its locator into camera space
         gun.applyAnimation(animation, animationTicks, pose, partialTicks);
         gun.applyMagazine(stack, animation, animationTicks, pendingMagazine);
+        gun.setBoneHidden(REAR_SIGHT_BONE, getSupportedAttachment(stack, AttachmentSlot.TOP) != null);
 
         GlStateManager.pushMatrix();
         multMatrix(pose);
@@ -210,6 +527,7 @@ public final class GunItemStackRenderer extends TileEntityItemStackRenderer impl
         Tessellator.getInstance().getBuffer().setTranslation(0.0D, 0.0D, 0.0D);
         Minecraft.getMinecraft().getTextureManager().bindTexture(gun.texture);
         INSTANCE.render(gun.getModel(), stack, partialTicks, 1, 1, 1, 1);
+        renderMountedAttachments(gun, stack, partialTicks);
 
         // effects author their own locators; drawing them in the gun's matrix keeps them on the muzzle at any FOV
         renderMuzzleFlashes(gun, partialTicks);
@@ -258,7 +576,7 @@ public final class GunItemStackRenderer extends TileEntityItemStackRenderer impl
         // already fired in renderFirstPerson and the animation remembers that
         gun.applyAnimation(animation, animationTicks, null, 0f);
 
-        Matrix4f pose = firstPersonPose(gun, aimProgress);
+        Matrix4f pose = firstPersonPose(stack, gun, aimProgress);
         if (pose == null) {
             return null;
         }
@@ -274,8 +592,8 @@ public final class GunItemStackRenderer extends TileEntityItemStackRenderer impl
         return target;
     }
 
-    private static Matrix4f firstPersonPose(GunModel gun, float aimProgress) {
-        Matrix4f view = gun.getViewPose(aimProgress);
+    private static Matrix4f firstPersonPose(ItemStack stack, GunModel gun, float aimProgress) {
+        Matrix4f view = gun.getViewPose(stack, aimProgress);
         if (view == null) {
             return null;
         }
@@ -304,7 +622,11 @@ public final class GunItemStackRenderer extends TileEntityItemStackRenderer impl
     @Override
     public ResourceLocation getTextureLocation(ItemStack stack) {
         GunModel gun = getGun(stack);
-        return gun == null ? null : gun.texture;
+        if (gun != null) {
+            return gun.texture;
+        }
+        GunModel attachment = getAttachmentModel(stack);
+        return attachment == null ? null : attachment.texture;
     }
 
     @Override
@@ -817,6 +1139,10 @@ public final class GunItemStackRenderer extends TileEntityItemStackRenderer impl
         private final Set<String> warnedLocators = new HashSet<>();
         private final Map<Integer, GeoBone> magazineBones = new HashMap<>();
         private final Map<Integer, GeoBone> insertedMagazineBones = new HashMap<>();
+        private final Map<AttachmentSlot, RestAnchor> restAnchors = new EnumMap<>(AttachmentSlot.class);
+        private final Vector3f boundsMin = new Vector3f();
+        private final Vector3f boundsMax = new Vector3f();
+        private boolean hasBounds;
 
         private ViewNode idleView;
         private ViewNode sightView;
@@ -885,6 +1211,7 @@ public final class GunItemStackRenderer extends TileEntityItemStackRenderer impl
                         warnUnauthored(SIGHT_VIEW_BONE);
                     }
                     // the model is in its authored pose right here, which is the rest pose the animations reset to
+                    this.computeRestGeometry();
                     this.loadAnimations();
                 } catch (RuntimeException e) {
                     this.loadFailed = true;
@@ -895,15 +1222,24 @@ public final class GunItemStackRenderer extends TileEntityItemStackRenderer impl
         }
 
         private void loadAnimations() {
-            try {
-                this.animations.clear();
-                this.animations.putAll(GunAnimation.loadAll(Minecraft.getMinecraft().getResourceManager(),
-                        this.animationLocation, this.animationPrefix, this.model));
-            } catch (RuntimeException e) {
-                SusyLog.logger.error("Failed to load gun animations from {}", this.animationLocation, e);
+            this.animations.clear();
+            if (this.animationLocation != null) {
+                try {
+                    this.animations.putAll(GunAnimation.loadAll(Minecraft.getMinecraft().getResourceManager(),
+                            this.animationLocation, this.animationPrefix, this.model));
+                } catch (RuntimeException e) {
+                    SusyLog.logger.error("Failed to load gun animations from {}", this.animationLocation, e);
+                }
             }
             // captured now, while the model still has the authored pose every clip resets to
             this.rest = GunAnimation.rest(this.model);
+        }
+
+        private void setBoneHidden(String name, boolean hidden) {
+            GeoBone bone = this.bonesByName.get(name);
+            if (bone != null) {
+                bone.setHidden(hidden, true);
+            }
         }
 
         private float animationLength(String name) {
@@ -1161,7 +1497,7 @@ public final class GunItemStackRenderer extends TileEntityItemStackRenderer impl
          * Camera space transform for the model: the inverse of the view node, scaled down to the gun's display size.
          * Aiming slides and turns the model between the two view nodes, so the camera ends up on the sight node.
          */
-        private Matrix4f getViewPose(float aimProgress) {
+        private Matrix4f getViewPose(ItemStack stack, float aimProgress) {
             if (!this.hasViews()) {
                 return null;
             }
@@ -1169,13 +1505,240 @@ public final class GunItemStackRenderer extends TileEntityItemStackRenderer impl
             float progress = MathHelper.clamp(aimProgress, 0f, 1f);
             ViewNode target = this.sightView == null ? this.idleView : this.sightView;
 
+            Vector3f targetPosition = target.position;
+            Matrix3f targetRotation = target.rotation;
+            ItemStack optic = getSupportedAttachment(stack, AttachmentSlot.TOP);
+            if (optic != null) {
+                GunModel attModel = getAttachmentModel(optic);
+                if (attModel != null && attModel.getModel() != null && attModel.hasLocatorOrBone(SIGHT_VIEW_BONE)) {
+                    Vector3f opticEye = attModel.locatorPosition(SIGHT_VIEW_BONE);
+                    Vector3f topAnchor = this.restAnchorPosition(AttachmentSlot.TOP);
+                    if (opticEye != null && topAnchor != null) {
+                        targetPosition = new Vector3f(
+                                topAnchor.x + opticEye.x,
+                                topAnchor.y + opticEye.y,
+                                topAnchor.z + opticEye.z);
+                        if (this.sightView == null) {
+                            targetRotation = forwardRotation();
+                        }
+                    }
+                }
+            }
+
             Vector3f position = new Vector3f();
-            position.interpolate(this.idleView.position, target.position, progress);
-            Matrix3f rotation = target == this.idleView ? this.idleView.rotation :
-                    interpolate(this.idleView.rotation, target.rotation, progress);
+            position.interpolate(this.idleView.position, targetPosition, progress);
+            Matrix3f rotation = targetPosition == this.idleView.position && target == this.idleView ?
+                    this.idleView.rotation :
+                    interpolate(this.idleView.rotation, targetRotation, progress);
 
             // the scale only dollies the model around the eye, so the view stays the same either way
             return viewPose(position, rotation, this.scale);
+        }
+
+        private float maxExtent() {
+            if (!this.hasBounds) {
+                return 1f;
+            }
+            return Math.max(this.boundsMax.x - this.boundsMin.x,
+                    Math.max(this.boundsMax.y - this.boundsMin.y, this.boundsMax.z - this.boundsMin.z));
+        }
+
+        private void computeRestGeometry() {
+            this.restAnchors.clear();
+            this.hasBounds = false;
+            if (this.model == null) {
+                return;
+            }
+            if (this.gunBone == null) {
+                Vector3f allMin = new Vector3f(Float.MAX_VALUE, Float.MAX_VALUE, Float.MAX_VALUE);
+                Vector3f allMax = new Vector3f(-Float.MAX_VALUE, -Float.MAX_VALUE, -Float.MAX_VALUE);
+                Matrix4f root = new Matrix4f();
+                root.setIdentity();
+                for (GeoBone bone : this.model.topLevelBones) {
+                    collectBoneBounds(bone, root, allMin, allMax);
+                }
+                if (allMin.x <= allMax.x) {
+                    this.boundsMin.set(allMin);
+                    this.boundsMax.set(allMax);
+                    this.hasBounds = true;
+                }
+                return;
+            }
+
+            Matrix4f restGun = boneWorldMatrix(this.model, "gun");
+            Matrix4f invRestGun = invertOrNull(restGun);
+
+            Vector3f allMin = new Vector3f(Float.MAX_VALUE, Float.MAX_VALUE, Float.MAX_VALUE);
+            Vector3f allMax = new Vector3f(-Float.MAX_VALUE, -Float.MAX_VALUE, -Float.MAX_VALUE);
+            Vector3f receiverMin = new Vector3f(Float.MAX_VALUE, Float.MAX_VALUE, Float.MAX_VALUE);
+            Vector3f receiverMax = new Vector3f(-Float.MAX_VALUE, -Float.MAX_VALUE, -Float.MAX_VALUE);
+            Vector3f barrelMin = new Vector3f(Float.MAX_VALUE, Float.MAX_VALUE, Float.MAX_VALUE);
+            Vector3f barrelMax = new Vector3f(-Float.MAX_VALUE, -Float.MAX_VALUE, -Float.MAX_VALUE);
+            Vector3f stockMin = new Vector3f(Float.MAX_VALUE, Float.MAX_VALUE, Float.MAX_VALUE);
+            Vector3f stockMax = new Vector3f(-Float.MAX_VALUE, -Float.MAX_VALUE, -Float.MAX_VALUE);
+
+            Matrix4f root = restGun != null ? restGun : new Matrix4f();
+            if (restGun == null) {
+                root.setIdentity();
+            }
+            for (GeoBone child : this.gunBone.childBones) {
+                collectBoneBounds(child, root, allMin, allMax, receiverMin, receiverMax, barrelMin, barrelMax,
+                        stockMin, stockMax);
+            }
+
+            if (allMin.x <= allMax.x) {
+                this.boundsMin.set(allMin);
+                this.boundsMax.set(allMax);
+                this.hasBounds = true;
+            } else {
+                return;
+            }
+
+            if (receiverMin.x > receiverMax.x) {
+                receiverMin.set(allMin);
+                receiverMax.set(allMax);
+            }
+            if (barrelMin.x > barrelMax.x) {
+                barrelMin.set(receiverMin);
+                barrelMax.set(allMax);
+            }
+            if (stockMin.x > stockMax.x) {
+                stockMin.set(allMin);
+                stockMax.set(receiverMax);
+            }
+
+            Vector3f muzzle = hasLocatorOrBone("muzzle") ? locatorPosition("muzzle") : null;
+            float centerX = muzzle != null ? muzzle.x : (allMin.x + allMax.x) * 0.5f;
+            float muzzleZ = muzzle != null ? muzzle.z : allMax.z;
+            float barrelMidY = (barrelMin.y + barrelMax.y) * 0.5f;
+
+            Map<AttachmentSlot, Vector3f> fallbackAnchors = new EnumMap<>(AttachmentSlot.class);
+            fallbackAnchors.put(AttachmentSlot.MUZZLE,
+                    muzzle != null ? muzzle : new Vector3f(centerX, barrelMidY, allMax.z));
+            fallbackAnchors.put(AttachmentSlot.TOP,
+                    new Vector3f(centerX, receiverMax.y, (receiverMin.z + receiverMax.z) * 0.5f));
+
+            float underY = Math.min(receiverMin.y, barrelMin.y);
+            float underZ = receiverMax.z + (muzzleZ - receiverMax.z) * 0.35f;
+            fallbackAnchors.put(AttachmentSlot.UNDERSIDE, new Vector3f(centerX, underY, underZ));
+
+            float lateralX = Math.max(receiverMax.x, barrelMax.x);
+            float lateralZ = receiverMax.z + (muzzleZ - receiverMax.z) * 0.45f;
+            fallbackAnchors.put(AttachmentSlot.LATERAL, new Vector3f(lateralX, barrelMidY, lateralZ));
+
+            fallbackAnchors.put(AttachmentSlot.STOCK,
+                    new Vector3f(centerX, stockMax.y - 0.05f, stockMin.z + 0.15f));
+
+            for (AttachmentSlot slot : AttachmentSlot.values()) {
+                String key = ATTACH_PREFIX + slot.getSerializedName();
+                Locator locator = this.locators.get(key);
+                if (locator != null) {
+                    Vector3f pos = locatorPosition(key);
+                    if (pos != null) {
+                        this.restAnchors.put(slot,
+                                new RestAnchor(locator.bone, pos,
+                                        invertOrNull(boneWorldMatrix(this.model, locator.bone))));
+                        continue;
+                    }
+                }
+                if (this.bonesByName.containsKey(key)) {
+                    Vector3f pos = locatorPosition(key);
+                    if (pos != null) {
+                        this.restAnchors.put(slot,
+                                new RestAnchor(key, pos, invertOrNull(boneWorldMatrix(this.model, key))));
+                        continue;
+                    }
+                }
+                Vector3f fallback = fallbackAnchors.get(slot);
+                if (fallback != null) {
+                    this.restAnchors.put(slot, new RestAnchor("gun", new Vector3f(fallback), invRestGun));
+                }
+            }
+        }
+
+        private static void collectBoneBounds(GeoBone bone, Matrix4f parent, Vector3f allMin, Vector3f allMax) {
+            collectBoneBounds(bone, parent, allMin, allMax, null, null, null, null, null, null);
+        }
+
+        private static void collectBoneBounds(GeoBone bone, Matrix4f parent,
+                                              Vector3f allMin, Vector3f allMax,
+                                              @Nullable Vector3f receiverMin, @Nullable Vector3f receiverMax,
+                                              @Nullable Vector3f barrelMin, @Nullable Vector3f barrelMax,
+                                              @Nullable Vector3f stockMin, @Nullable Vector3f stockMax) {
+            String name = bone.getName() == null ? "" : bone.getName();
+            if (RIGHT_ARM_BONE.equals(name) || LEFT_ARM_BONE.equals(name) ||
+                    IDLE_VIEW_BONE.equals(name) || SIGHT_VIEW_BONE.equals(name)) {
+                return;
+            }
+            Matrix4f matrix = new Matrix4f(parent);
+            transform(matrix, bone);
+
+            boolean isReceiver = receiverMin != null &&
+                    (name.equals("main") || name.startsWith("case") || name.equals("mechanism"));
+            boolean isBarrel = barrelMin != null &&
+                    (name.equals("barrel") || name.startsWith("shroud") || name.equals("slide"));
+            boolean isStock = stockMin != null && name.equals("stock");
+
+            Point3f pt = new Point3f();
+            for (GeoCube cube : bone.childCubes) {
+                for (GeoQuad quad : cube.quads) {
+                    if (quad == null) continue;
+                    for (GeoVertex vertex : quad.vertices) {
+                        pt.set(vertex.position.x, vertex.position.y, vertex.position.z);
+                        matrix.transform(pt);
+                        expandBounds(allMin, allMax, pt);
+                        if (isReceiver) expandBounds(receiverMin, receiverMax, pt);
+                        if (isBarrel) expandBounds(barrelMin, barrelMax, pt);
+                        if (isStock) expandBounds(stockMin, stockMax, pt);
+                    }
+                }
+            }
+
+            for (GeoBone child : bone.childBones) {
+                collectBoneBounds(child, matrix, allMin, allMax, receiverMin, receiverMax, barrelMin, barrelMax,
+                        stockMin, stockMax);
+            }
+        }
+
+        private static void expandBounds(Vector3f min, Vector3f max, Point3f p) {
+            min.x = Math.min(min.x, p.x);
+            min.y = Math.min(min.y, p.y);
+            min.z = Math.min(min.z, p.z);
+            max.x = Math.max(max.x, p.x);
+            max.y = Math.max(max.y, p.y);
+            max.z = Math.max(max.z, p.z);
+        }
+
+        private boolean hasLocatorOrBone(String name) {
+            return this.locators.containsKey(name) || this.bonesByName.containsKey(name);
+        }
+
+        private Vector3f restAnchorPosition(AttachmentSlot slot) {
+            RestAnchor anchor = this.restAnchors.get(slot);
+            return anchor == null ? null : anchor.restPosition;
+        }
+
+        private Vector3f currentAnchorPosition(AttachmentSlot slot) {
+            Matrix4f transform = currentAnchorTransform(slot);
+            return transform == null ? null : new Vector3f(transform.m03, transform.m13, transform.m23);
+        }
+
+        private Matrix4f currentAnchorTransform(AttachmentSlot slot) {
+            RestAnchor anchor = this.restAnchors.get(slot);
+            if (anchor == null) {
+                return null;
+            }
+            Matrix4f transform = new Matrix4f();
+            transform.setIdentity();
+            if (anchor.invRestBone != null && this.model != null) {
+                Matrix4f currentBone = boneWorldMatrix(this.model, anchor.boneName);
+                if (currentBone != null) {
+                    transform.set(currentBone);
+                    transform.mul(anchor.invRestBone);
+                }
+            }
+            translate(transform, anchor.restPosition.x, anchor.restPosition.y, anchor.restPosition.z);
+            return transform;
         }
 
         private Matrix4f getArmTransform(EnumHandSide side, Matrix4f pose) {
@@ -1213,6 +1776,32 @@ public final class GunItemStackRenderer extends TileEntityItemStackRenderer impl
 
         scale(pose, scale, scale, scale);
         return pose;
+    }
+
+    private static Matrix4f invertOrNull(Matrix4f matrix) {
+        if (matrix == null) {
+            return null;
+        }
+        try {
+            Matrix4f inv = new Matrix4f(matrix);
+            inv.invert();
+            return inv;
+        } catch (RuntimeException ignored) {
+            return null;
+        }
+    }
+
+    private static final class RestAnchor {
+
+        private final String boneName;
+        private final Vector3f restPosition;
+        private final Matrix4f invRestBone;
+
+        private RestAnchor(String boneName, Vector3f restPosition, Matrix4f invRestBone) {
+            this.boneName = boneName;
+            this.restPosition = restPosition;
+            this.invRestBone = invRestBone;
+        }
     }
 
     private static final class ViewNode {

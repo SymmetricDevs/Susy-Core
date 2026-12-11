@@ -19,6 +19,7 @@ import net.minecraft.client.renderer.texture.TextureMap;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.client.settings.GameSettings;
+import net.minecraft.client.shader.Framebuffer;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EnumPlayerModelParts;
 import net.minecraft.inventory.EntityEquipmentSlot;
@@ -76,6 +77,7 @@ import supersymmetry.api.util.SuSyUtility;
 import supersymmetry.client.event.ActiveFluidVisualHandler;
 import supersymmetry.client.event.MissingModelCreator;
 import supersymmetry.client.renderer.block.FlammableAirModelLoader;
+import supersymmetry.client.renderer.gun.GunAttachmentViewportRenderer;
 import supersymmetry.client.renderer.gun.GunItemStackRenderer;
 import supersymmetry.client.renderer.handler.DustFogRenderer;
 import supersymmetry.client.renderer.handler.VariantCoverableBlockRenderer;
@@ -95,6 +97,7 @@ import supersymmetry.common.item.SuSyMetaItems;
 import supersymmetry.common.item.armor.AdvancedBreathingApparatus;
 import supersymmetry.common.item.armor.SpaceSuit;
 import supersymmetry.common.item.behavior.PipeNetWalkerBehavior;
+import supersymmetry.common.item.behavior.SuSyAttachmentUI;
 import supersymmetry.common.network.CPacketRocketLaunch;
 import supersymmetry.common.network.SPacketSpeakerAudio;
 import supersymmetry.common.network.SpeakerCodec;
@@ -130,11 +133,16 @@ public class ClientProxy extends CommonProxy {
         SuSyFluidTooltipLoader.registerTooltips();
         MinecraftForge.EVENT_BUS.register(DustFogRenderer.class);
         GunItemStackRenderer.registerGuns();
+        SuSyAttachmentUI.setViewportRenderer(GunAttachmentViewportRenderer::renderViewport);
     }
 
     @Override
     public void postLoad() {
         super.postLoad();
+        Framebuffer fb = Minecraft.getMinecraft().getFramebuffer();
+        if (fb != null && !fb.isStencilEnabled()) {
+            fb.enableStencil();
+        }
         if (Loader.isModLoaded("sussypatches") && Mods.CTM.isModLoaded() && SusConfig.FEAT.multiCTM) {
             SuSyConnectedTextures.init();
         }

@@ -1,0 +1,27 @@
+{
+	"format_version": "1.12.0",
+	"minecraft:geometry": [
+		{
+			"description": {
+				"identifier": "geometry.heavy_stock",
+				"texture_width": 32,
+				"texture_height": 32,
+				"visible_bounds_width": 2,
+				"visible_bounds_height": 2,
+				"visible_bounds_offset": [0, 0, 0]
+			},
+			"bones": [
+				{
+					"name": "attachment",
+					"pivot": [0, 0, 0],
+					"rotation": [0, 180, 0],
+					"cubes": [
+						{"origin": [-0.65, -1.4, -0.5], "size": [1.3, 2.2, 4.8], "uv": [0, 0]},
+						{"origin": [-0.7, 0.5, 0.2], "size": [1.4, 0.55, 3.4], "uv": [0, 0]},
+						{"origin": [-0.68, -2.0, 4.3], "size": [1.36, 3.1, 0.6], "uv": [22, 0]}
+					]
+				}
+			]
+		}
+	]
+}

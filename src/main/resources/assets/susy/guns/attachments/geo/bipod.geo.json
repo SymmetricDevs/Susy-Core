@@ -1,0 +1,46 @@
+{
+	"format_version": "1.12.0",
+	"minecraft:geometry": [
+		{
+			"description": {
+				"identifier": "geometry.bipod",
+				"texture_width": 32,
+				"texture_height": 32,
+				"visible_bounds_width": 2,
+				"visible_bounds_height": 2,
+				"visible_bounds_offset": [0, 0, 0]
+			},
+			"bones": [
+				{
+					"name": "attachment",
+					"pivot": [0, 0, 0],
+					"rotation": [0, 180, 0],
+					"cubes": [
+						{"origin": [-0.6, -0.45, -0.8], "size": [1.2, 0.45, 1.6], "uv": [0, 0]},
+						{"origin": [-0.7, -0.9, -0.35], "size": [1.4, 0.45, 0.7], "uv": [0, 20]}
+					]
+				},
+				{
+					"name": "left_leg",
+					"parent": "attachment",
+					"pivot": [-0.56, -0.7, 0],
+					"rotation": [12, 0, 16],
+					"cubes": [
+						{"origin": [-0.7, -0.84, -4.6], "size": [0.28, 0.28, 4.6], "uv": [0, 0]},
+						{"origin": [-0.8, -0.94, -4.9], "size": [0.48, 0.48, 0.3], "uv": [0, 20]}
+					]
+				},
+				{
+					"name": "right_leg",
+					"parent": "attachment",
+					"pivot": [0.56, -0.7, 0],
+					"rotation": [12, 0, -16],
+					"cubes": [
+						{"origin": [0.42, -0.84, -4.6], "size": [0.28, 0.28, 4.6], "uv": [0, 0]},
+						{"origin": [0.32, -0.94, -4.9], "size": [0.48, 0.48, 0.3], "uv": [0, 20]}
+					]
+				}
+			]
+		}
+	]
+}
