@@ -13,8 +13,7 @@ import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import supersymmetry.api.SusyLog;
 import supersymmetry.api.warfare.simulation.GlobalClock;
 import supersymmetry.api.warfare.simulation.PlanetSimulation;
-import supersymmetry.api.warfare.simulation.SimulatedArtilleryShell;
-import supersymmetry.api.warfare.simulation.SimulatedObjectFactory;
+import supersymmetry.api.warfare.simulation.SimulationTypes;
 
 /**
  * Server-side owner of the loaded {@link PlanetSimulation} instances.
@@ -30,7 +29,8 @@ public final class Simulations {
     private static final Map<Integer, Class<? extends PlanetSimulation>> simulationTypes = new HashMap<>();
 
     static {
-        SimulatedObjectFactory.register(SimulatedArtilleryShell.TYPE, SimulatedArtilleryShell::new);
+        // Register object/event types before any simulation is loaded from map storage.
+        SimulationTypes.init();
     }
 
     private Simulations() {}
