@@ -114,6 +114,16 @@ public abstract class PlanetSimulation extends WorldSavedData {
     }
 
     /**
+     * Registers a new object and returns it as its concrete type, so callers do not need a cast.
+     *
+     * @see #addObject(SimulatedObject)
+     */
+    public <T extends SimulatedObject> T spawn(T object) {
+        addObject(object);
+        return object;
+    }
+
+    /**
      * Removes an object by ID. Its ID is not reused.
      */
     public SimulatedObject removeObject(long id) {
@@ -139,6 +149,52 @@ public abstract class PlanetSimulation extends WorldSavedData {
      */
     public void addEvent(long timestamp, SimulatedObject object) {
         addEvent(new SimulationEvent(timestamp, object.getID()));
+    }
+
+    /**
+     * Schedules a default event for an already registered object at an absolute global tick.
+     * <p>
+     * The object must have been registered first, otherwise its ID would be
+     * {@link SimulatedObject#UNASSIGNED_ID} and the event would point at no object.
+     *
+     * @throws IllegalArgumentException
+     *                                  if the object has not been added to a simulation
+     */
+    public SimulationEvent scheduleAt(SimulatedObject object, long timestamp) {
+        if (object.getID() == SimulatedObject.UNASSIGNED_ID) {
+            throw new IllegalArgumentException("Cannot schedule an event for an object that is not in a simulation");
+        }
+        SimulationEvent event = new SimulationEvent(timestamp, object.getID());
+        addEvent(event);
+        return event;
+    }
+
+    /**
+     * Schedules a default event for an already registered object after the given delay.
+     *
+     * @param delayTicks
+     *                   delay in ticks from the current global time; negative values are treated as
+     *                   zero
+     */
+    public SimulationEvent schedule(SimulatedObject object, long delayTicks) {
+        return scheduleAt(object, GlobalClock.getTime() + Math.max(0L, delayTicks));
+    }
+
+    /**
+     * Registers a new object and schedules its default event in one call.
+     * <p>
+     * This is the safe convenience path for simple objects: the object is guaranteed to have an ID
+     * before the event is created, so an event cannot accidentally reference
+     * {@link SimulatedObject#UNASSIGNED_ID}.
+     *
+     * @param delayTicks
+     *                   delay in ticks from the current global time until the event fires
+     * @return the registered object
+     */
+    public <T extends SimulatedObject> T spawn(T object, long delayTicks) {
+        spawn(object);
+        schedule(object, delayTicks);
+        return object;
     }
 
     /**

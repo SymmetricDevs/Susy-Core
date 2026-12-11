@@ -59,7 +59,6 @@ import supersymmetry.api.warfare.machines.ArtilleryState;
 import supersymmetry.api.warfare.simulation.GlobalClock;
 import supersymmetry.api.warfare.simulation.PlanetSimulation;
 import supersymmetry.api.warfare.simulation.SimulatedArtilleryShell;
-import supersymmetry.api.warfare.simulation.SimulationEvent;
 import supersymmetry.client.renderer.particles.SusyParticleSmokeLarge;
 import supersymmetry.common.warfare.simulations.Simulations;
 import supersymmetry.common.world.PlanetoidHandler;
@@ -130,7 +129,9 @@ public class MetaTileEntityArtillery extends MultiblockWithDisplayBase implement
             return;
         }
 
-        Vec3d launchPos = getMuzzlePos();
+        // Aiming is deliberately solved from the fixed pivot rather than the moving muzzle tip, so
+        // the trajectory starts there too and stays consistent with the turret angles.
+        Vec3d launchPos = getMuzzlePivot();
         Vec3d targetPos = getTargetPos();
         double gravity = getGravity();
 
@@ -146,7 +147,7 @@ public class MetaTileEntityArtillery extends MultiblockWithDisplayBase implement
         }
 
         long startTime = GlobalClock.getTime();
-        long hitTime = startTime + Math.max(1L, Math.round(flightSeconds * 20.0));
+        long flightTicks = Math.max(1L, Math.round(flightSeconds * 20.0));
 
         SimulatedArtilleryShell shell = new SimulatedArtilleryShell(
                 launchPos,
@@ -154,12 +155,11 @@ public class MetaTileEntityArtillery extends MultiblockWithDisplayBase implement
                 targetPos,
                 gravity,
                 startTime,
-                hitTime);
+                startTime + flightTicks);
 
-        // Register the object before creating its event so the event stores the assigned ID rather
-        // than UNASSIGNED_ID.
-        sim.addObject(shell);
-        sim.addEvent(new SimulationEvent(hitTime, shell.getID()));
+        // Spawns the shell and schedules its impact event. The helper registers the object first so
+        // the event always references the assigned ID
+        sim.spawn(shell, flightTicks);
     }
 
     @Override
