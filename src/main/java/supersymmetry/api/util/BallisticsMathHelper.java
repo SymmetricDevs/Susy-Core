@@ -135,6 +135,33 @@ public class BallisticsMathHelper {
     }
 
     /**
+     * Computes the time of flight for an ideal ballistic trajectory between two
+     * points under constant gravitational acceleration. The coordinate system uses
+     * the positive Y-axis as the vertical direction. Gravity acts in the negative Y
+     * direction with magnitude {@code g}. Air resistance, the Earth's curvature,
+     * the Earth's rotation and General Relativity are ignored (for now 😈). If
+     * {@code lowPath} is {@code true}, the lower-angle trajectory is used.
+     * Otherwise, the higher-angle trajectory is used. If the specified launch speed
+     * is insufficient to reach the target, this method returns {@code -1}.
+     *
+     * @param startPos
+     *                  Launch position
+     * @param targetPos
+     *                  Target position
+     * @param a
+     *                  the magnitude of gravitational acceleration in m*s^-2 (must be
+     *                  positive)
+     * @param lowPath
+     *                  {@code true} for the lower-angle trajectory, {@code false} for the
+     *                  higher-angle trajectory
+     * @return the flight time in seconds, or {@code -1} if no ballistic trajectory
+     *         exists for the specified launch speed
+     */
+    public static double flightTime(Vec3d startPos, Vec3d targetPos, double v, double a, boolean lowPath) {
+        return flightTime(startPos.x, startPos.y, startPos.z, targetPos.x, targetPos.y, targetPos.z, v, a, lowPath);
+    }
+
+    /**
      * Computes the position at which an ideal projectile launched from the given
      * position crosses the horizontal plane at {@code targetY}. The coordinate
      * system uses the positive Y-axis as the vertical direction. Gravity acts in
