@@ -6,6 +6,7 @@ import java.util.List;
 
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
+import net.minecraft.world.World;
 import net.minecraft.world.storage.WorldSavedData;
 import net.minecraftforge.common.util.Constants;
 
@@ -39,6 +40,8 @@ public abstract class PlanetSimulation extends WorldSavedData {
     private static final String NBT_NEXT_OBJECT_ID = "nextObjectID";
     private static final String NBT_OBJECTS = "Objects";
     private static final String NBT_EVENTS = "Events";
+
+    private World world;
 
     /**
      * Safety cap for catch-up ticks. Normally only a handful of events are due per tick; the cap
@@ -161,7 +164,7 @@ public abstract class PlanetSimulation extends WorldSavedData {
                 continue;
             }
             if (currentObject.isActive()) {
-                currentObject.runLogic();
+                currentObject.runLogic(world);
                 if (!currentObject.shouldStayActive()) {
                     objects.remove(currentObject.getID());
                 }

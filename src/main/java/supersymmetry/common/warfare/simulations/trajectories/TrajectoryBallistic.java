@@ -53,6 +53,10 @@ public class TrajectoryBallistic implements ITrajectory {
     /** Cached gravitational acceleration vector {@code (0, -g, 0)}, in metres per second squared. */
     private Vec3d gravity;
 
+    public TrajectoryBallistic() {
+
+    }
+
     /**
      * Creates a trajectory from the projectile state at a given global simulation time.
      * <p>
@@ -60,14 +64,12 @@ public class TrajectoryBallistic implements ITrajectory {
      * trajectory are computed and cached immediately, so that {@link #getPosAtTime(long)} and
      * {@link #getVelocityAtTime(long)} only need to evaluate a quadratic and a linear expression.
      *
-     * @param initialPos
+     * @param inPos
      *                   the position of the projectile at {@code startTime}, in metres
-     * @param initialVel
+     * @param inVel
      *                   the velocity of the projectile at {@code startTime}, in metres per second
      * @param finalPos
      *                   the position of the projectile at {@code endTime}, in metres
-     * @param finalVel
-     *                   the velocity of the projectile at {@code endTime}, in metres per second
      * @param g
      *                   the magnitude of the gravitational acceleration, in metres per second squared;
      *                   only its absolute value is used
@@ -78,12 +80,10 @@ public class TrajectoryBallistic implements ITrajectory {
      *                   the global simulation time at which {@code finalPos} and {@code finalVel}
      *                   hold, in ticks (twentieths of a second)
      */
-    public TrajectoryBallistic(Vec3d initialPos, Vec3d initialVel, Vec3d finalPos, Vec3d finalVel, double g,
-                               long startTime, long endTime) {
-        this.initialPos = initialPos;
-        this.initialVel = initialVel;
+    public TrajectoryBallistic(Vec3d inPos, Vec3d inVel, Vec3d finalPos, double g, long startTime, long endTime) {
+        this.initialPos = inPos;
+        this.initialVel = inVel;
         this.finalPos = finalPos;
-        this.finalVel = finalVel;
         this.g = Math.abs(g);
         this.startTime = startTime;
         this.endTime = endTime;
@@ -96,6 +96,7 @@ public class TrajectoryBallistic implements ITrajectory {
      */
     private void cacheParameters() {
         this.gravity = new Vec3d(0.0, -g, 0.0);
+        this.finalVel = getVelocityAtTime(endTime);
     }
 
     /**
@@ -198,9 +199,6 @@ public class TrajectoryBallistic implements ITrajectory {
         nbt.setDouble("finalPosX", finalPos.x);
         nbt.setDouble("finalPosY", finalPos.y);
         nbt.setDouble("finalPosZ", finalPos.z);
-        nbt.setDouble("finalVelX", finalVel.x);
-        nbt.setDouble("finalVelY", finalVel.y);
-        nbt.setDouble("finalVelZ", finalVel.z);
         nbt.setDouble("gravity", g);
         nbt.setLong("startTime", startTime);
         nbt.setLong("endTime", endTime);
@@ -228,10 +226,6 @@ public class TrajectoryBallistic implements ITrajectory {
                 nbt.getDouble("finalPosX"),
                 nbt.getDouble("finalPosY"),
                 nbt.getDouble("finalPosZ"));
-        this.finalVel = new Vec3d(
-                nbt.getDouble("finalVelX"),
-                nbt.getDouble("finalVelY"),
-                nbt.getDouble("finalVelZ"));
         this.g = Math.abs(nbt.getDouble("gravity"));
         this.startTime = nbt.getLong("startTime");
         this.endTime = nbt.getLong("endTime");

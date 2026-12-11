@@ -2,6 +2,7 @@ package supersymmetry.api.warfare.simulation;
 
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.World;
 import net.minecraftforge.common.util.INBTSerializable;
 
 import lombok.Getter;
@@ -74,7 +75,7 @@ public abstract class SimulatedObject implements INBTSerializable<NBTTagCompound
         this.ID = ID;
     }
 
-    public Vec3d getPos() {
+    public Vec3d getPos(long time) {
         return position;
     }
 
@@ -82,7 +83,7 @@ public abstract class SimulatedObject implements INBTSerializable<NBTTagCompound
         return false;
     }
 
-    public void runLogic() {}
+    public void runLogic(World worldIn) {}
 
     public void readFromNBT(NBTTagCompound nbt) {
         this.ID = nbt.getLong("ID");

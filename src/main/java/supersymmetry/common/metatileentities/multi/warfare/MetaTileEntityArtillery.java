@@ -56,7 +56,13 @@ import supersymmetry.api.metatileentity.multiblock.SuSyPredicates;
 import supersymmetry.api.sound.SusySounds;
 import supersymmetry.api.util.BallisticsMathHelper;
 import supersymmetry.api.warfare.machines.ArtilleryState;
+import supersymmetry.api.warfare.simulation.GlobalClock;
+import supersymmetry.api.warfare.simulation.PlanetSimulation;
+import supersymmetry.api.warfare.simulation.SimulatedArtilleryShell;
+import supersymmetry.api.warfare.simulation.SimulationEvent;
 import supersymmetry.client.renderer.particles.SusyParticleSmokeLarge;
+import supersymmetry.common.warfare.simulations.DefaultPlanetSimulation;
+import supersymmetry.common.warfare.simulations.Simulations;
 import supersymmetry.common.world.PlanetoidHandler;
 
 public class MetaTileEntityArtillery extends MultiblockWithDisplayBase implements IAnimatableMTE, IAimable {
@@ -117,6 +123,28 @@ public class MetaTileEntityArtillery extends MultiblockWithDisplayBase implement
 
     public MetaTileEntityArtillery(ResourceLocation metaTileEntityId) {
         super(metaTileEntityId);
+    }
+
+    private void addShellToSimulation() {
+        PlanetSimulation sim = Simulations.get(getWorld());
+        long hitTime = Math.round(BallisticsMathHelper.flightTime(
+                getMuzzlePos(),
+                getTargetPos(),
+                muzzleVelocity,
+                9.81,
+                !highAngle
+        ));
+        SimulatedArtilleryShell shell = new SimulatedArtilleryShell(
+                getMuzzlePivot(),
+                getMuzzleDirection().scale(muzzleVelocity),
+                getTargetPos(),
+                9.81d,
+                GlobalClock.getTime(),
+                hitTime
+        );
+        SimulationEvent hitEvent = new SimulationEvent(hitTime, shell.getID());
+        sim.addEvent(hitEvent);
+        sim.addObject(shell);
     }
 
     @Override
@@ -336,13 +364,21 @@ public class MetaTileEntityArtillery extends MultiblockWithDisplayBase implement
      * The pivot the barrel rotates around. Aiming is solved from here instead of from the muzzle
      * tip so that the result does not depend on the current turret angles.
      */
-    private Vec3d getMuzzlePivot() {
+    public Vec3d getMuzzlePivot() {
         BlockPos pos = getPos().offset(getFrontFacing().getOpposite(), 1).offset(EnumFacing.UP, 2);
 
         return new Vec3d(
                 pos.getX() + 0.5,
                 pos.getY() + 0.8,
                 pos.getZ() + 0.5);
+    }
+
+    public Vec3d getTargetPos() {
+        return new Vec3d(
+                targetX,
+                targetY,
+                targetZ
+        );
     }
 
     /**
@@ -553,7 +589,11 @@ public class MetaTileEntityArtillery extends MultiblockWithDisplayBase implement
                         muzzlePos.x, muzzlePos.y, muzzlePos.z,
                         SusySounds.ARTILLERY_SHOT,
                         SoundCategory.BLOCKS,
-                        1.0F, 1.0F);
+                        1.0F, 1.0F
+                );
+                if (!getWorld().isRemote) {
+                    addShellToSimulation();
+                }
             }
         }
     }
