@@ -81,7 +81,14 @@ public abstract class SimulatedObject implements INBTSerializable<NBTTagCompound
         return false;
     }
 
-    public void runLogic(World worldIn) {}
+    /**
+     * Method to override to have the objects run their logic when triggered by the associated event.
+     * @param worldIn
+     *                    World to affect
+     * @param event
+     *                    Simulation event that triggered the object
+     */
+    public void runLogic(World worldIn, SimulationEvent event) {}
 
     public void readFromNBT(NBTTagCompound nbt) {
         this.ID = nbt.getLong("ID");
