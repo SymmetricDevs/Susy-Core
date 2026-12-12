@@ -45,10 +45,8 @@ public abstract class SimulatedObject implements INBTSerializable<NBTTagCompound
                 new Vec3d(
                         nbt.getDouble("posX"),
                         nbt.getDouble("posY"),
-                        nbt.getDouble("posZ")
-                ),
-                nbt.getBoolean("isActive")
-        );
+                        nbt.getDouble("posZ")),
+                nbt.getBoolean("isActive"));
     }
 
     /**
@@ -95,7 +93,7 @@ public abstract class SimulatedObject implements INBTSerializable<NBTTagCompound
     }
 
     public NBTTagCompound writeToNBT(NBTTagCompound nbt) {
-        nbt.setString("type", getType());
+        nbt.setString(NBT_TYPE, getType());
         nbt.setLong("ID", ID);
         nbt.setBoolean("isActive", isActive);
         nbt.setDouble("posX", position.x);
