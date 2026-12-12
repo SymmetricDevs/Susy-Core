@@ -59,6 +59,7 @@ import supersymmetry.api.warfare.machines.ArtilleryState;
 import supersymmetry.api.warfare.simulation.GlobalClock;
 import supersymmetry.api.warfare.simulation.PlanetSimulation;
 import supersymmetry.api.warfare.simulation.SimulatedArtilleryShell;
+import supersymmetry.api.warfare.simulation.trajectory.RayCastingHelper;
 import supersymmetry.client.renderer.particles.SusyParticleSmokeLarge;
 import supersymmetry.common.warfare.simulations.Simulations;
 import supersymmetry.common.world.PlanetoidHandler;
@@ -134,6 +135,10 @@ public class MetaTileEntityArtillery extends MultiblockWithDisplayBase implement
         Vec3d launchPos = getMuzzlePivot();
         Vec3d targetPos = getTargetPos();
         double gravity = getGravity();
+
+        if (!RayCastingHelper.isFirstSegmentClear(getWorld(), getMuzzlePos(), getMuzzleDirection(), 64.0D)) {
+            return;
+        }
 
         double flightSeconds = BallisticsMathHelper.flightTime(
                 launchPos,

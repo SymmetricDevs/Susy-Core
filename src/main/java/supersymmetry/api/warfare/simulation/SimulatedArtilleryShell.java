@@ -5,6 +5,7 @@ import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
 
 import supersymmetry.Supersymmetry;
+import supersymmetry.api.warfare.simulation.trajectory.RayCastingHelper;
 import supersymmetry.common.warfare.simulations.trajectories.TrajectoryBallistic;
 
 /**
@@ -53,7 +54,7 @@ public class SimulatedArtilleryShell extends SimulatedObject {
 
     @Override
     public void runLogic(World world, SimulationEvent event) {
-        Vec3d hitPoint = trajectory.getFinalPosition();
+        Vec3d hitPoint = RayCastingHelper.getLastSegmentImpact(world, trajectory.getFinalPosition(), trajectory.getFinalVelocity(), 64.0D);
         world.createExplosion(null, hitPoint.x, hitPoint.y, hitPoint.z, 8, true);
     }
 }
