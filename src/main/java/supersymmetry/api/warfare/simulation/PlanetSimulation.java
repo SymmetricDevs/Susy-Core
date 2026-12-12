@@ -232,7 +232,7 @@ public abstract class PlanetSimulation extends WorldSavedData {
                 continue;
             }
             if (currentObject.isActive()) {
-                currentObject.runLogic(world);
+                currentObject.runLogic(world, event);
                 if (!currentObject.shouldStayActive()) {
                     objects.remove(currentObject.getID());
                 }

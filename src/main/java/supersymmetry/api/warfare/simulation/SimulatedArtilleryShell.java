@@ -52,7 +52,7 @@ public class SimulatedArtilleryShell extends SimulatedObject {
     }
 
     @Override
-    public void runLogic(World world) {
+    public void runLogic(World world, SimulationEvent event) {
         Vec3d hitPoint = trajectory.getFinalPosition();
         world.createExplosion(null, hitPoint.x, hitPoint.y, hitPoint.z, 8, true);
     }
