@@ -81,6 +81,10 @@ public abstract class SimulatedObject implements INBTSerializable<NBTTagCompound
         return false;
     }
 
+    public int getCost() {
+        return 1;
+    }
+
     /**
      * Method to override to have the objects run their logic when triggered by the associated event.
      * @param worldIn

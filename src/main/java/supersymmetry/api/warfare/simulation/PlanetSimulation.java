@@ -63,6 +63,13 @@ public abstract class PlanetSimulation extends WorldSavedData {
     private static final int MAX_EVENTS_PER_TICK = 10_000;
 
     /**
+     * Flexible and dynamic cap for how many objects to process in a tick.
+     * Each object has a cost provided by their {@code getCost} method.
+     * If the total cost sends a ticket over the budget the events are processed in the next tick
+     */
+    private static final int BUDGET = 100;
+
+    /**
      * Used to have a quick and easy way to determine the next event to trigger.
      * Inserting elements and removing the highest priority elements are O(log N)
      */
@@ -218,10 +225,11 @@ public abstract class PlanetSimulation extends WorldSavedData {
         long now = GlobalClock.getTime();
         boolean changed = false;
         int processed = 0;
+        int tickCost = 0;
 
         // The queue is a min-heap, so the earliest event is always first. Events are due when their
         // timestamp is at or before the current time
-        while (!eventQueue.isEmpty() && eventQueue.first().getTimestamp() <= now && processed < MAX_EVENTS_PER_TICK) {
+        while (!eventQueue.isEmpty() && eventQueue.first().getTimestamp() <= now && processed < MAX_EVENTS_PER_TICK && tickCost < BUDGET) {
             SimulationEvent event = eventQueue.dequeue();
             processed++;
             changed = true;
@@ -232,6 +240,7 @@ public abstract class PlanetSimulation extends WorldSavedData {
                 continue;
             }
             if (currentObject.isActive()) {
+                tickCost += currentObject.getCost();
                 currentObject.runLogic(world, event);
                 if (!currentObject.shouldStayActive()) {
                     objects.remove(currentObject.getID());
