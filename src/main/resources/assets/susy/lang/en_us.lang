@@ -1944,6 +1944,8 @@ death.attack.chronoerasure=%s never existed
 death.attack.crusher=%s was ground into a pulp
 death.attack.reentry=%s burned up in reentry
 death.attack.rocket_exhaust=%s stood too close to a launching rocket
+death.attack.bullet=%1$s was filled with lead by %2$s
+death.attack.bullet.item=%1$s was filled with lead by %2$s using %3$s
 
 metaitem.simple_gas_mask.name=Primitive Gas Mask
 metaitem.simple_gas_mask.tooltip=Survive in oxygenless environments
@@ -1984,6 +1986,8 @@ supersymmetry.oxygen=Remaining air: §b%s seconds§r (out of %s)
 supersymmetry.unlimited_oxygen=Remaining air: §bUnlimited§r
 supersymmetry.seconds_left=Remaining life: §2%s seconds§r
 supersymmetry.unlimited=Remaining life: §bUnlimited§r
+supersymmetry.min_penetration=Minimum penetration: %s
+supersymmetry.max_penetration=Maximum penetration: %s
 
 #Hardened blocks
 tile.hardened_blocks.lair7.name=Hardened Lair 7

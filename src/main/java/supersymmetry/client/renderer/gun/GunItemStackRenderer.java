@@ -1386,12 +1386,10 @@ public final class GunItemStackRenderer extends TileEntityItemStackRenderer impl
                 // every modelled magazine size of the gun accepted, but the exact size has no bone of its own
                 selected = closestMagazineBone(inserted ? this.insertedMagazineBones : this.magazineBones, size);
             }
-            for (GeoBone bone : this.magazineBones.values()) {
-                bone.setHidden(bone != selected, true);
-            }
-            for (GeoBone bone : this.insertedMagazineBones.values()) {
-                bone.setHidden(bone != selected, true);
-            }
+            // the second argument skips child bones too, so it must only be set on the variants that are hidden:
+            // a visible magazine still has to draw everything parented to it (the belt rounds hang off magazine_200)
+            hideMagazinesExcept(this.magazineBones, selected);
+            hideMagazinesExcept(this.insertedMagazineBones, selected);
         }
 
         /** Bone of the magazine the gun currently has installed, by capacity. */
@@ -1409,12 +1407,12 @@ public final class GunItemStackRenderer extends TileEntityItemStackRenderer impl
         /** Capacity the gun currently has in its magazine, or zero when it has none. */
         private int installedMagazineSize(ItemStack stack) {
             NBTTagCompound tag = stack.getTagCompound();
-            int size = tag == null ? 0 : tag.getInteger(SuSyGunBehavior.NBT_MAGAZINE_SIZE);
-            if (size > 0) {
-                return size;
+            if (tag != null) {
+                // an unloaded gun keeps its tag but loses the magazine size, and must draw no magazine
+                return tag.getInteger(SuSyGunBehavior.NBT_MAGAZINE_SIZE);
             }
 
-            // integral magazines read their capacity from the gun behavior instead of the magazine NBT
+            // a gun that was never loaded draws the magazine variant it would be issued with
             SuSyGunBehavior gun = SuSyMetaItems.getGunBehaviour(stack);
             if (gun != null && !usesInternalMagazine(gun)) {
                 return gun.getMaxMagazineSize();
@@ -1441,11 +1439,15 @@ public final class GunItemStackRenderer extends TileEntityItemStackRenderer impl
         }
 
         private void hideMagazines() {
-            for (GeoBone bone : this.magazineBones.values()) {
-                bone.setHidden(true, true);
-            }
-            for (GeoBone bone : this.insertedMagazineBones.values()) {
-                bone.setHidden(true, true);
+            hideMagazinesExcept(this.magazineBones, null);
+            hideMagazinesExcept(this.insertedMagazineBones, null);
+        }
+
+        /** Shows the selected magazine variant and hides the rest, children included. */
+        private static void hideMagazinesExcept(Map<Integer, GeoBone> bones, GeoBone selected) {
+            for (GeoBone bone : bones.values()) {
+                boolean hidden = bone != selected;
+                bone.setHidden(hidden, hidden);
             }
         }
 

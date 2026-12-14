@@ -98,15 +98,15 @@
 					},
 					"position": {
 						"0.0": {
-							"post": [0, -12, -11],
+							"post": [0, -12, -15],
 							"lerp_mode": "catmullrom"
 						},
 						"0.4167": {
-							"post": [0, -10.01, -11.71],
+							"post": [0, -10.01, -15.71],
 							"lerp_mode": "catmullrom"
 						},
 						"0.875": {
-							"post": [0, -6, -2],
+							"post": [0, -6, -5],
 							"lerp_mode": "catmullrom"
 						},
 						"1.25": {

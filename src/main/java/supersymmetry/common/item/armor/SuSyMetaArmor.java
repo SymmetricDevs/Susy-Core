@@ -50,5 +50,13 @@ public class SuSyMetaArmor extends SuSyArmorItem {
                 .setArmorLogic(new SpaceSuit(LEGS, 175, 0, "astronaut", 1, 0.6));
         ASTRONAUT_BOOTS = addItem(21, "astronaut_boots")
                 .setArmorLogic(new SpaceSuit(FEET, 150, 0, "astronaut", 1, 0.6));
+        TEST_HELMET = addItem(22, "test_helmet")
+                .setArmorLogic(new SimpleArmor(HEAD, 120, "test", 4, 15, 0.3));
+        TEST_CHESTPLATE = addItem(23, "test_chestplate")
+                .setArmorLogic(new SimpleArmor(CHEST, 200, "test", 6, 60, 0.3));
+        TEST_LEGGINGS = addItem(24, "test_leggings")
+                .setArmorLogic(new SimpleArmor(LEGS, 160, "test", 1, 2, 0.3));
+        TEST_BOOTS = addItem(25, "test_boots")
+                .setArmorLogic(new SimpleArmor(FEET, 100, "test", 0, 11, 0.3));
     }
 }

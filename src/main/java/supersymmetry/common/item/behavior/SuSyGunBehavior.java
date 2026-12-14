@@ -8,6 +8,7 @@ import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.inventory.EntityEquipmentSlot;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.*;
@@ -36,6 +37,7 @@ import supersymmetry.api.guns.attachment.AttachmentMountType;
 import supersymmetry.api.guns.attachment.AttachmentSlot;
 import supersymmetry.api.guns.attachment.AttachmentStats;
 import supersymmetry.api.input.SuSyKeyBind;
+import supersymmetry.api.util.SuSyBulletDamageSource;
 import supersymmetry.client.renderer.particles.SusyParticleFlame;
 import supersymmetry.common.guns.bullettypes.ExplosiveBullet;
 import supersymmetry.common.guns.bullettypes.IncendiaryBullet;
@@ -68,6 +70,8 @@ public class SuSyGunBehavior implements IItemBehaviour, IItemDurabilityManager, 
     @Getter
     private double aimTime; // in ticks
     @Getter
+    private final double penetration;
+    @Getter
     private final Set<AttachmentSlot> attachmentSlots;
     @Getter
     private final Map<AttachmentSlot, Set<AttachmentMountType>> slotMountTypes;
@@ -90,7 +94,7 @@ public class SuSyGunBehavior implements IItemBehaviour, IItemDurabilityManager, 
                            int cooldownTicks, List<GunFireMode> fireModes, int burstCount,
                            int burstIntervalTicks, int minMagazineSize, int maxMagazineSize, int reloadTicks,
                            String caliber,
-                           GunReloadMode reloadMode, float recoilStrength, double aimTime,
+                           GunReloadMode reloadMode, float recoilStrength, double aimTime, double penetration,
                            Set<AttachmentSlot> attachmentSlots,
                            Map<AttachmentSlot, Set<AttachmentMountType>> slotMountTypes) {
         if (fireModes == null || fireModes.isEmpty()) {
@@ -115,6 +119,9 @@ public class SuSyGunBehavior implements IItemBehaviour, IItemDurabilityManager, 
         if (reloadTicks < 0) {
             throw new IllegalArgumentException("reloadTicks must be >= 0");
         }
+        if (penetration < 0) {
+            throw new IllegalArgumentException("penetration must be >= 0");
+        }
 
         this.muzzleVelocity = muzzleVelocity;
         this.spread = spread;
@@ -130,6 +137,7 @@ public class SuSyGunBehavior implements IItemBehaviour, IItemDurabilityManager, 
         this.reloadMode = reloadMode;
         this.recoilStrength = recoilStrength;
         this.aimTime = aimTime;
+        this.penetration = penetration;
         Set<AttachmentSlot> slots = EnumSet.noneOf(AttachmentSlot.class);
         slots.addAll(Objects.requireNonNull(attachmentSlots, "attachmentSlots"));
         this.attachmentSlots = Collections.unmodifiableSet(slots);
@@ -460,8 +468,19 @@ public class SuSyGunBehavior implements IItemBehaviour, IItemDurabilityManager, 
         return false;
     }
 
+    /// Simulates penetration falloff with distance
+    public static double getPenetrationFromDistance(double penetration, double distance) {
+        if (penetration <= 0) return 0;
+        // the numbers are purely arbitrary, selected to give something that feels right
+        // starts going wacky above ~210 penetration
+        double base = 1 + 1.3 / penetration;
+        double exponent1 = 0.0145 * penetration * penetration - 0.09 * penetration - 6.2;
+        double exponent2 = distance / (1.1 + 0.6 * Math.pow(penetration, 0.5263));
+        return Math.max(-Math.pow(base, exponent1 + exponent2) + Math.pow(base, exponent1) + penetration, 0);
+    }
+
     /// Fires a single bullet from the specified position
-    public void fire(World world, Entity shooter, Vec3d firePos, double yaw, double pitch, SuSyAmmoType ammoType,
+    public void fire(World world, EntityLivingBase shooter, Vec3d firePos, double yaw, double pitch, SuSyAmmoType ammoType,
                      float damage) {
         if (world.isRemote) return;
         Vec3d currentPos = firePos;
@@ -506,13 +525,15 @@ public class SuSyGunBehavior implements IItemBehaviour, IItemDurabilityManager, 
                             RayTraceResult finalRTR = world.rayTraceBlocks(oldPos, entityRTR.hitVec);
                             if (finalRTR == null) {
                                 ammoType.onEntityHit(world, potentialHitEntity, entityRTR.hitVec);
-                                potentialHitEntity.attackEntityFrom(
-                                        new EntityDamageSource("bullet", shooter).setProjectile(),
-                                        (float) (damage * ammoType.damageMultiplier));
+                                double penetration = getPenetrationFromDistance(this.getPenetration() * ammoType.penetrationMultiplier, i);
+                                EntityEquipmentSlot hitBodyPart = getHitBodyPart(potentialHitEntity, entityRTR.hitVec);
+                                float hitDamage = damage * (float) ammoType.damageMultiplier * damageMultiplierFromBodypart(hitBodyPart);
+                                // TODO distance falloff for damage
+                                potentialHitEntity.attackEntityFrom(new SuSyBulletDamageSource("bullet",
+                                        penetration, ammoType, shooter, hitBodyPart), hitDamage);
                             } else {
                                 onBlockHitDone = true;
-                                ammoType.onBlockHit(world, finalRTR,
-                                        finalRTR.getBlockPos());
+                                ammoType.onBlockHit(world, finalRTR, finalRTR.getBlockPos());
                                 break;
                             }
                         }
@@ -589,6 +610,24 @@ public class SuSyGunBehavior implements IItemBehaviour, IItemDurabilityManager, 
                     player.rotationYaw + yawOffset, player.rotationPitch + pitchOffset, ammoType,
                     stats.getDamage());
         }
+    }
+
+    public EntityEquipmentSlot getHitBodyPart(EntityLivingBase entity, Vec3d hitVec) {
+        double height = Math.max(0.0001, entity.getEntityBoundingBox().maxY - entity.getEntityBoundingBox().minY);
+        double relativePos = (hitVec.y - entity.getEntityBoundingBox().minY) / height;
+        if (relativePos >= 0.85) return EntityEquipmentSlot.HEAD;
+        if (relativePos >= 0.55) return EntityEquipmentSlot.CHEST;
+        if (relativePos >= 0.25) return EntityEquipmentSlot.LEGS;
+        return EntityEquipmentSlot.FEET;
+    }
+
+    public static float damageMultiplierFromBodypart(EntityEquipmentSlot part) {
+        return switch (part) {
+            case HEAD -> 1.5f;
+            case LEGS -> 0.9f;
+            case FEET -> 0.8f;
+            default -> 1f;
+        };
     }
 
     public boolean fireUnderbarrel(EntityPlayer player, EnumHand hand, ItemStack stack, boolean aim) {
@@ -741,6 +780,7 @@ public class SuSyGunBehavior implements IItemBehaviour, IItemDurabilityManager, 
         private final List<GunFireMode> modes = new ArrayList<>();
         private GunReloadMode reloadMode = GunReloadMode.MAGAZINE;
         private double aimTime = 0;
+        private double penetration = 0;
         private final Set<AttachmentSlot> attachmentSlots = EnumSet.allOf(AttachmentSlot.class);
         private final Map<AttachmentSlot, Set<AttachmentMountType>> slotMountTypes = new EnumMap<>(
                 AttachmentSlot.class);
@@ -787,6 +827,11 @@ public class SuSyGunBehavior implements IItemBehaviour, IItemDurabilityManager, 
             return this;
         }
 
+        public Builder setPenetration(double penetration) {
+            this.penetration = penetration;
+            return this;
+        }
+
         // attachment
         public Builder attachments(AttachmentSlot... slots) {
             this.attachmentSlots.clear();
@@ -818,7 +863,7 @@ public class SuSyGunBehavior implements IItemBehaviour, IItemDurabilityManager, 
             }
             return new SuSyGunBehavior(muzzleVelocity, spread, damage, cooldownTicks, resolvedModes,
                     burstCount, burstIntervalTicks, minMagazineSize, maxMagazineSize, reloadTicks, caliber, reloadMode,
-                    recoilStrength, aimTime, attachmentSlots, slotMountTypes);
+                    recoilStrength, aimTime, penetration, attachmentSlots, slotMountTypes);
         }
     }
 

@@ -327,5 +327,14 @@
         "stream": false
       }
     ]
+  },
+  "basic_lmg.fire": {
+    "category": "player",
+    "sounds": [
+      {
+        "name": "susy:guns/basic_lmg.fire",
+        "stream": false
+      }
+    ]
   }
 }
