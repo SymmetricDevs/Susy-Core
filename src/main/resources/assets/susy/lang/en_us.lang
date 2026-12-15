@@ -2816,3 +2816,12 @@ susy.creative.particle.beamsize=Beam Size
 
 susy.creative.activity.on=Active
 susy.creative.activity.off=Inactive
+
+#Warfare
+susy.machine.artillery_380mm_single.name=380mm Single Artillery
+susy.warfare.artillery.targetx=Target X
+susy.warfare.artillery.targety=Target Y
+susy.warfare.artillery.targetz=Target Z
+susy.warfare.artillery.anglemode=High angle
+susy.warfare.artillery.flight_time=Flight time: %s s
+susy.warfare.artillery.unhittable=Target not hittable
