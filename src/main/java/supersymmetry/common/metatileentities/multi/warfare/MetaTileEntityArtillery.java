@@ -2,12 +2,14 @@ package supersymmetry.common.metatileentities.multi.warfare;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Locale;
 import java.util.Random;
 import java.util.function.DoubleConsumer;
 import java.util.regex.Pattern;
 
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.resources.I18n;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.nbt.NBTTagCompound;
@@ -68,6 +70,11 @@ public class MetaTileEntityArtillery extends MultiblockWithDisplayBase implement
 
     // Muzzle velocity in m/s
     private static final int muzzleVelocity = 1000;
+
+    // Pitch limits in degrees
+    private static final float MIN_PITCH = 0.0F;
+    private static final float MAX_PITCH = 85.0F;
+    private static final double PITCH_EPSILON = 1.0E-3D;
 
     // Allowed characters for the target coordinate text fields. Negative and decimal coordinates are valid
     private static final Pattern COORDINATE_PATTERN = Pattern.compile("-?[0-9]*(\\.[0-9]*)?");
@@ -136,18 +143,13 @@ public class MetaTileEntityArtillery extends MultiblockWithDisplayBase implement
         Vec3d targetPos = getTargetPos();
         double gravity = getGravity();
 
-        if (!RayCastingHelper.isFirstSegmentClear(getWorld(), launchPos.add(getMuzzleDirection().scale(3)), getMuzzleDirection(), 64.0D)) {
+        double flightSeconds = getFlightTime(launchPos, targetPos, gravity);
+        if (flightSeconds <= 0) {
+            // No ballistic solution for this target, so do not register a shell that can never land.
             return;
         }
 
-        double flightSeconds = BallisticsMathHelper.flightTime(
-                launchPos,
-                targetPos,
-                muzzleVelocity,
-                gravity,
-                !highAngle);
-        if (flightSeconds <= 0) {
-            // No ballistic solution for this target, so do not register a shell that can never land.
+        if (!RayCastingHelper.isFirstSegmentClear(getWorld(), launchPos.add(getMuzzleDirection().scale(3)), getMuzzleDirection(), 64.0D)) {
             return;
         }
 
@@ -220,7 +222,7 @@ public class MetaTileEntityArtillery extends MultiblockWithDisplayBase implement
                 previousTurretPitch = turretPitch;
                 turretYaw = approachAngle(turretYaw, targetYaw, yawSpeed);
                 turretPitch = approach(turretPitch, targetPitch, pitchSpeed);
-                turretPitch = Math.clamp(turretPitch, 0.0F, 85.0F);
+                turretPitch = Math.clamp(turretPitch, MIN_PITCH, MAX_PITCH);
                 writeCustomData(SuSyDataCodes.UPDATE_AIM, buf -> {
                     buf.writeFloat(turretYaw);
                     buf.writeFloat(turretPitch);
@@ -427,17 +429,17 @@ public class MetaTileEntityArtillery extends MultiblockWithDisplayBase implement
         targetYaw = wrapAngle((float) (getFrontFacing().getHorizontalAngle() + 180.0 - worldYaw));
 
         double gravity = getGravity();
-        double time = BallisticsMathHelper.flightTime(pivot.x, pivot.y, pivot.z, targetX, targetY, targetZ,
-                muzzleVelocity, gravity, !highAngle);
+        Vec3d targetPos = getTargetPos();
+        double time = BallisticsMathHelper.flightTime(pivot, targetPos, muzzleVelocity, gravity, !highAngle);
         if (time <= 0) {
             // Out of range (or no gravity): at least point the barrel at the target.
-            targetPitch = (float) Math.clamp(Math.toDegrees(Math.atan2(dy, horizontal)), 0.0D, 85.0D);
+            targetPitch = (float) Math.clamp(Math.toDegrees(Math.atan2(dy, horizontal)), (double) MIN_PITCH,
+                    (double) MAX_PITCH);
             return;
         }
 
-        double horizontalSpeed = horizontal / time;
-        double verticalSpeed = (dy + 0.5D * gravity * time * time) / time;
-        targetPitch = (float) Math.clamp(Math.toDegrees(Math.atan2(verticalSpeed, horizontalSpeed)), 0.0D, 85.0D);
+        targetPitch = (float) Math.clamp(BallisticsMathHelper.launchPitch(pivot, targetPos, gravity, time),
+                (double) MIN_PITCH, (double) MAX_PITCH);
     }
 
     private double getGravity() {
@@ -453,6 +455,7 @@ public class MetaTileEntityArtillery extends MultiblockWithDisplayBase implement
     private void setHighAngle(boolean highAngle) {
         this.highAngle = highAngle;
         updateTargetAngles();
+        syncTargetData();
     }
 
     @Override
@@ -471,7 +474,9 @@ public class MetaTileEntityArtillery extends MultiblockWithDisplayBase implement
                         value -> setTargetCoordinate(value, v -> targetZ = v))
                         .setAllowedChars(COORDINATE_PATTERN).setMaxLength(16))
                 .label(7, 80, "susy.warfare.artillery.anglemode")
-                .widget(new ToggleButtonWidget(9, 90, 18, 18, this::isHighAngle, this::setHighAngle));
+                .widget(new ToggleButtonWidget(9, 90, 18, 18, this::isHighAngle, this::setHighAngle))
+                .dynamicLabel(7, 112, this::getFlightTimeText, 0x404040)
+                .dynamicLabel(7, 112, this::getUnhittableText, 0xFF5555);
     }
 
     private void setTargetCoordinate(String value, DoubleConsumer setter) {
@@ -481,7 +486,55 @@ public class MetaTileEntityArtillery extends MultiblockWithDisplayBase implement
         try {
             setter.accept(Double.parseDouble(value));
             updateTargetAngles();
+            syncTargetData();
         } catch (NumberFormatException ignored) {}
+    }
+
+    /**
+     * Returns the flight time for a target and firing mode, or {@code -1} when no ballistic
+     * solution exists within the allowed pitch range.
+     */
+    private double getFlightTime(Vec3d launchPos, Vec3d targetPos, double gravity) {
+        if (gravity <= 0.0D) {
+            return -1.0D;
+        }
+        return BallisticsMathHelper.flightTime(launchPos, targetPos, muzzleVelocity, gravity, !highAngle,
+                MIN_PITCH - PITCH_EPSILON, MAX_PITCH + PITCH_EPSILON);
+    }
+
+    private double getEstimatedFlightTime() {
+        return getFlightTime(getMuzzlePivot(), getTargetPos(), getGravity());
+    }
+
+    private String getFlightTimeText() {
+        double flightSeconds = getEstimatedFlightTime();
+        if (flightSeconds < 0.0D) {
+            return "";
+        }
+        return I18n.format("susy.warfare.artillery.flight_time",
+                String.format(Locale.ROOT, "%.1f", flightSeconds));
+    }
+
+    private String getUnhittableText() {
+        return getEstimatedFlightTime() < 0.0D ? I18n.format("susy.warfare.artillery.unhittable") : "";
+    }
+
+    private void syncTargetData() {
+        World world = getWorld();
+        if (world == null || world.isRemote) {
+            return;
+        }
+        writeCustomData(SuSyDataCodes.UPDATE_ARTILLERY_TARGET, buf -> {
+            buf.writeDouble(targetX);
+            buf.writeDouble(targetY);
+            buf.writeDouble(targetZ);
+            buf.writeBoolean(highAngle);
+        });
+    }
+
+    @Override
+    public boolean getIsWeatherOrTerrainResistant() {
+        return true;
     }
 
     @Override
@@ -529,6 +582,10 @@ public class MetaTileEntityArtillery extends MultiblockWithDisplayBase implement
         buf.writeFloat(this.turretYaw);
         buf.writeFloat(this.turretPitch);
         buf.writeEnumValue(this.state);
+        buf.writeDouble(this.targetX);
+        buf.writeDouble(this.targetY);
+        buf.writeDouble(this.targetZ);
+        buf.writeBoolean(this.highAngle);
         World world = getWorld();
         if (world != null && !world.isRemote) {
             disableBlockRendering(isStructureFormed());
@@ -546,6 +603,10 @@ public class MetaTileEntityArtillery extends MultiblockWithDisplayBase implement
         this.previousTurretYaw = this.turretYaw;
         this.previousTurretPitch = this.turretPitch;
         this.state = buf.readEnumValue(ArtilleryState.class);
+        this.targetX = buf.readDouble();
+        this.targetY = buf.readDouble();
+        this.targetZ = buf.readDouble();
+        this.highAngle = buf.readBoolean();
     }
 
     @Override
@@ -564,6 +625,11 @@ public class MetaTileEntityArtillery extends MultiblockWithDisplayBase implement
             this.turretPitch = buf.readFloat();
             this.previousTurretYaw = turretYaw;
             this.previousTurretPitch = turretPitch;
+        } else if (dataId == SuSyDataCodes.UPDATE_ARTILLERY_TARGET) {
+            this.targetX = buf.readDouble();
+            this.targetY = buf.readDouble();
+            this.targetZ = buf.readDouble();
+            this.highAngle = buf.readBoolean();
         } else {
             super.receiveCustomData(dataId, buf);
         }

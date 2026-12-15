@@ -162,6 +162,74 @@ public class BallisticsMathHelper {
     }
 
     /**
+     * Computes the launch pitch of an ideal ballistic trajectory. The result uses the same
+     * convention as {@link #hitPositionAtY}: positive pitch looks upwards, in degrees
+     *
+     * @param x1
+     *              the launch X coordinate
+     * @param y1
+     *              the launch Y coordinate
+     * @param z1
+     *              the launch Z coordinate
+     * @param x2
+     *              the target X coordinate
+     * @param y2
+     *              the target Y coordinate
+     * @param z2
+     *              the target Z coordinate
+     * @param a
+     *              the magnitude of gravitational acceleration in m*s^-2
+     * @param time
+     *              the flight time in seconds
+     * @return the launch pitch in degrees, or {@code NaN} if the flight time is not positive
+     */
+    public static double launchPitch(double x1, double y1, double z1, double x2, double y2, double z2,
+                                     double a, double time) {
+        if (time <= 0.0D) {
+            return Double.NaN;
+        }
+        double horizontal = sqrt((x2 - x1) * (x2 - x1) + (z2 - z1) * (z2 - z1));
+        double verticalScale = (y2 - y1) + 0.5D * a * time * time;
+        return Math.toDegrees(Math.atan2(verticalScale, horizontal));
+    }
+
+    /**
+     * Overload of {@link #launchPitch(double, double, double, double, double, double, double, double)}
+     * accepting {@link Vec3d} positions
+     */
+    public static double launchPitch(Vec3d startPos, Vec3d targetPos, double a, double time) {
+        return launchPitch(startPos.x, startPos.y, startPos.z, targetPos.x, targetPos.y, targetPos.z, a, time);
+    }
+
+    /**
+     * Computes the flight time for an ideal ballistic trajectory whose launch pitch lies within
+     * the given inclusive range. Returns {@code -1} if no such trajectory exists
+     */
+    public static double flightTime(double x1, double y1, double z1, double x2, double y2, double z2, double v,
+                                    double a, boolean lowPath, double minPitch, double maxPitch) {
+        double time = flightTime(x1, y1, z1, x2, y2, z2, v, a, lowPath);
+        if (time <= 0.0D || !Double.isFinite(time)) {
+            return -1;
+        }
+        double pitch = launchPitch(x1, y1, z1, x2, y2, z2, a, time);
+        if (!Double.isFinite(pitch) || pitch < minPitch || pitch > maxPitch) {
+            return -1;
+        }
+        return time;
+    }
+
+    /**
+     * Overload of
+     * {@link #flightTime(double, double, double, double, double, double, double, double, boolean, double, double)}
+     * accepting {@link Vec3d} positions
+     */
+    public static double flightTime(Vec3d startPos, Vec3d targetPos, double v, double a, boolean lowPath,
+                                    double minPitch, double maxPitch) {
+        return flightTime(startPos.x, startPos.y, startPos.z, targetPos.x, targetPos.y, targetPos.z, v, a, lowPath,
+                minPitch, maxPitch);
+    }
+
+    /**
      * Computes the position at which an ideal projectile launched from the given
      * position crosses the horizontal plane at {@code targetY}. The coordinate
      * system uses the positive Y-axis as the vertical direction. Gravity acts in
