@@ -673,11 +673,10 @@ public class MetaTileEntityArtillery extends MultiblockWithDisplayBase implement
             // Handling firing here because it seems the easiest
             if (state == ArtilleryState.FIRING) {
                 Vec3d muzzlePos = getMuzzlePos();
-                Vec3d muzzleDirection = getMuzzleDirection();
                 getWorld().playSound(
                         null,
                         muzzlePos.x, muzzlePos.y, muzzlePos.z,
-                        SusySounds.ARTILLERY_SHOT,
+                        SusySounds.ARTILLERY_SHOT_NEAR,
                         SoundCategory.BLOCKS,
                         1.0F, 1.0F);
                 if (!getWorld().isRemote) {

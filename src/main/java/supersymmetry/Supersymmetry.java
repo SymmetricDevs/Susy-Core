@@ -18,6 +18,8 @@ import li.cil.oc.api.Items;
 import supercritical.common.SCConfigHolder;
 import supersymmetry.api.blocks.SuSyHeatingCoils;
 import supersymmetry.api.capability.SuSyCapabilities;
+import supersymmetry.api.sound.SoundAtmospheres;
+import supersymmetry.api.sound.SoundProfiles;
 import supersymmetry.api.sound.SusySounds;
 import supersymmetry.api.warfare.simulation.GlobalClock;
 import supersymmetry.client.shaders.ShaderManager;
@@ -84,6 +86,8 @@ public class Supersymmetry {
         SuSyHeatingCoils.init();
 
         SusySounds.registerSounds();
+        SoundProfiles.init();
+        SoundAtmospheres.init();
 
         SuSyMetaTileEntities.init();
         SuSyCapabilities.init();
