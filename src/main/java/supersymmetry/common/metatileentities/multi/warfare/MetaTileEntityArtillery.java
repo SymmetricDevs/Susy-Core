@@ -136,7 +136,7 @@ public class MetaTileEntityArtillery extends MultiblockWithDisplayBase implement
         Vec3d targetPos = getTargetPos();
         double gravity = getGravity();
 
-        if (!RayCastingHelper.isFirstSegmentClear(getWorld(), getMuzzlePos(), getMuzzleDirection(), 64.0D)) {
+        if (!RayCastingHelper.isFirstSegmentClear(getWorld(), launchPos.add(getMuzzleDirection().scale(3)), getMuzzleDirection(), 64.0D)) {
             return;
         }
 
