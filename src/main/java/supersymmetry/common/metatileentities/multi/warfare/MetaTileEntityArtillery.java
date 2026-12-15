@@ -241,6 +241,11 @@ public class MetaTileEntityArtillery extends MultiblockWithDisplayBase implement
         }
     }
 
+    @Override
+    public boolean hasMaintenanceMechanics() {
+        return false;
+    }
+
     public double getDistanceSq(Entity entity) {
         return (this.getPos().getX() - entity.posX) * (this.getPos().getX() - entity.posX) +
                 (this.getPos().getY() - entity.posY) * (this.getPos().getY() - entity.posY) +
