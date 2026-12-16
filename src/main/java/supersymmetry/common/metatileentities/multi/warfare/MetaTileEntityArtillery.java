@@ -16,7 +16,6 @@ import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.network.PacketBuffer;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.ResourceLocation;
-import net.minecraft.util.SoundCategory;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
@@ -55,7 +54,7 @@ import supersymmetry.api.capability.SuSyDataCodes;
 import supersymmetry.api.metatileentity.IAimable;
 import supersymmetry.api.metatileentity.IAnimatableMTE;
 import supersymmetry.api.metatileentity.multiblock.SuSyPredicates;
-import supersymmetry.api.sound.SusySounds;
+import supersymmetry.api.sound.SoundProfiles;
 import supersymmetry.api.util.BallisticsMathHelper;
 import supersymmetry.api.warfare.machines.ArtilleryState;
 import supersymmetry.api.warfare.simulation.GlobalClock;
@@ -63,6 +62,7 @@ import supersymmetry.api.warfare.simulation.PlanetSimulation;
 import supersymmetry.api.warfare.simulation.SimulatedArtilleryShell;
 import supersymmetry.api.warfare.simulation.trajectory.RayCastingHelper;
 import supersymmetry.client.renderer.particles.SusyParticleSmokeLarge;
+import supersymmetry.common.sound.SoundPropagation;
 import supersymmetry.common.warfare.simulations.Simulations;
 import supersymmetry.common.world.PlanetoidHandler;
 
@@ -149,7 +149,8 @@ public class MetaTileEntityArtillery extends MultiblockWithDisplayBase implement
             return;
         }
 
-        if (!RayCastingHelper.isFirstSegmentClear(getWorld(), launchPos.add(getMuzzleDirection().scale(3)), getMuzzleDirection(), 64.0D)) {
+        if (!RayCastingHelper.isFirstSegmentClear(getWorld(), launchPos.add(getMuzzleDirection().scale(3)),
+                getMuzzleDirection(), 64.0D)) {
             return;
         }
 
@@ -673,13 +674,8 @@ public class MetaTileEntityArtillery extends MultiblockWithDisplayBase implement
             // Handling firing here because it seems the easiest
             if (state == ArtilleryState.FIRING) {
                 Vec3d muzzlePos = getMuzzlePos();
-                getWorld().playSound(
-                        null,
-                        muzzlePos.x, muzzlePos.y, muzzlePos.z,
-                        SusySounds.ARTILLERY_SHOT_NEAR,
-                        SoundCategory.BLOCKS,
-                        1.0F, 1.0F);
                 if (!getWorld().isRemote) {
+                    SoundPropagation.emit(getWorld(), muzzlePos, SoundProfiles.ARTILLERY_SHOT, 1.0D);
                     addShellToSimulation();
                 }
             }

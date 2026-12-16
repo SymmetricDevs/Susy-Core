@@ -5,7 +5,9 @@ import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
 
 import supersymmetry.Supersymmetry;
+import supersymmetry.api.sound.SoundProfiles;
 import supersymmetry.api.warfare.simulation.trajectory.RayCastingHelper;
+import supersymmetry.common.sound.SoundPropagation;
 import supersymmetry.common.warfare.simulations.trajectories.TrajectoryBallistic;
 
 /**
@@ -54,7 +56,10 @@ public class SimulatedArtilleryShell extends SimulatedObject {
 
     @Override
     public void runLogic(World world, SimulationEvent event) {
-        Vec3d hitPoint = RayCastingHelper.getLastSegmentImpact(world, trajectory.getFinalPosition(), trajectory.getFinalVelocity(), 64.0D);
+        Vec3d hitPoint = RayCastingHelper.getLastSegmentImpact(world, trajectory.getFinalPosition(),
+                trajectory.getFinalVelocity(), 64.0D);
+        // TODO: Custom explosions, these ones still play the vanilla sound
         world.createExplosion(null, hitPoint.x, hitPoint.y, hitPoint.z, 8, true);
+        SoundPropagation.emit(world, hitPoint, SoundProfiles.ARTILLERY_IMPACT, 1.0D);
     }
 }
