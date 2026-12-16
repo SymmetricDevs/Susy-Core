@@ -2,6 +2,7 @@ package supersymmetry.common.network;
 
 import java.util.Objects;
 
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.network.NetHandlerPlayClient;
 import net.minecraft.network.PacketBuffer;
 import net.minecraft.util.ResourceLocation;
@@ -10,6 +11,7 @@ import net.minecraftforge.fml.relauncher.SideOnly;
 
 import gregtech.api.network.IClientExecutor;
 import gregtech.api.network.IPacket;
+import supersymmetry.client.audio.ClientSoundScheduler;
 
 /**
  * A single coalesced sound emission sent from the server to nearby clients. The client resolves the
@@ -41,7 +43,7 @@ public class SPacketSoundEmission implements IPacket, IClientExecutor {
     @SideOnly(Side.CLIENT)
     @Override
     public void executeClient(NetHandlerPlayClient handler) {
-        // Client-side profile validation and scheduling are added in the next step.
+        Minecraft.getMinecraft().addScheduledTask(() -> ClientSoundScheduler.receive(this));
     }
 
     @Override
