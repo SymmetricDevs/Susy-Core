@@ -57,6 +57,7 @@ import supersymmetry.common.item.SuSyArmorItem;
 import supersymmetry.common.network.SPacketFirstJoin;
 import supersymmetry.common.rocketry.LanderSpawnEntry;
 import supersymmetry.common.rocketry.LanderSpawnQueue;
+import supersymmetry.common.sound.SoundPropagation;
 import supersymmetry.common.warfare.simulations.Simulations;
 import supersymmetry.common.world.PlanetoidHandler;
 import supersymmetry.common.world.WorldProviderPlanet;
@@ -143,6 +144,7 @@ public class EventHandlers {
         // One global tick for the whole server, not one per dimension.
         GlobalClock.tick();
         Simulations.tick();
+        SoundPropagation.tickServer();
     }
 
     @SubscribeEvent
