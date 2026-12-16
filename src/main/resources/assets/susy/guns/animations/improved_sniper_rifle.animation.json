@@ -278,6 +278,46 @@
 			"timeline": {
 				"1.5417": "switch_mag;"
 			}
+		},
+		"basic_sniper_rifle.equip": {
+			"animation_length": 1.25,
+			"bones": {
+				"all": {
+					"rotation": {
+						"0.0": {
+							"post": [68.1936, 5.6842, 13.9042],
+							"lerp_mode": "catmullrom"
+						},
+						"0.5": {
+							"post": [14.94, 1.58, 1.86],
+							"lerp_mode": "catmullrom"
+						},
+						"0.7083": {
+							"post": [0, 0, 0],
+							"lerp_mode": "catmullrom"
+						}
+					},
+					"position": {
+						"0.0": {
+							"post": [0, -15, -11],
+							"lerp_mode": "catmullrom"
+						},
+						"0.5": {
+							"post": [0, -6, -2],
+							"lerp_mode": "catmullrom"
+						},
+						"0.7083": {
+							"post": [0, 0, 0],
+							"lerp_mode": "catmullrom"
+						}
+					}
+				}
+			},
+			"sound_effects": {
+				"0.0": {
+					"effect": "basic_sniper_rifle.equip"
+				}
+			}
 		}
 	}
 }

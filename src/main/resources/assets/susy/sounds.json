@@ -336,5 +336,14 @@
         "stream": false
       }
     ]
+  },
+  "basic_lmg.equip": {
+    "category": "player",
+    "sounds": [
+      {
+        "name": "susy:guns/basic_lmg.equip",
+        "stream": false
+      }
+    ]
   }
 }
