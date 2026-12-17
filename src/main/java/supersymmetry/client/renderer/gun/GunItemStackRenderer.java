@@ -173,7 +173,9 @@ public final class GunItemStackRenderer extends TileEntityItemStackRenderer impl
         registerAttachment(SuSyMetaItems.SCOPE_2_8X, "scope");
         registerAttachment(SuSyMetaItems.SCOPE_4_12X, "scope");
         registerAttachment(SuSyMetaItems.THERMAL_SCOPE, "scope");
-        registerAttachment(SuSyMetaItems.NIGHT_VISION_SCOPE, "scope");
+        registerAttachment(SuSyMetaItems.BASIC_NIGHT_VISION_SCOPE, "scope");
+        registerAttachment(SuSyMetaItems.ADVANCED_NIGHT_VISION_SCOPE, "scope");
+        registerAttachment(SuSyMetaItems.ELITE_NIGHT_VISION_SCOPE, "scope");
         registerAttachment(SuSyMetaItems.HOLDING_GRIP, "vertical_grip");
         registerAttachment(SuSyMetaItems.SUPPRESSOR, "suppressor");
         registerAttachment(SuSyMetaItems.LASER_SIGHT, "laser_sight");

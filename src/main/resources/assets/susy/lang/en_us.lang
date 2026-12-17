@@ -638,7 +638,9 @@ metaitem.scope_1_4x.name=Variable Scope 1x-4x
 metaitem.scope_2_8x.name=Variable Scope 2x-8x
 metaitem.scope_4_12x.name=Variable Scope 4x-12x
 metaitem.thermal_scope.name=Thermal Vision Scope
-metaitem.night_vision_scope.name=Night Vision Scope
+metaitem.basic_night_vision_scope.name=Basic Night Vision Scope
+metaitem.advanced_night_vision_scope.name=Advanced Night Vision Scope
+metaitem.elite_night_vision_scope.name=Elite Night Vision Scope
 metaitem.magazine_holder_1.name=Magazine Holder I
 metaitem.magazine_holder_2.name=Magazine Holder II
 metaitem.magazine_holder_3.name=Magazine Holder III
@@ -1781,6 +1783,11 @@ metaitem.jet_wingpack.tooltip=Hold shift to brake when engine activated
 metaarmor.hud.engine_status=Engine: %s
 metaarmor.jet_wingpack.engine_active=Jet Wingpack: Engine Activated
 metaarmor.jet_wingpack.engine_inactive=Jet Wingpack: Engine Deactivated
+
+metaitem.basic_night_vision_goggles.name=Basic Night Vision Goggles
+metaitem.advanced_night_vision_goggles.name=Advanced Night Vision Goggles
+metaitem.elite_night_vision_goggles.name=Elite Night Vision Goggles
+metaitem.thermal_goggles.name=Thermal Imaging Goggles
 
 # Structure Data Cards
 metaitem.data_card.name=Empty Structure Card

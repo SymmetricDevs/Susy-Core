@@ -153,7 +153,9 @@ public class SuSyMetaItems {
     public static MetaValueItem SCOPE_2_8X;
     public static MetaValueItem SCOPE_4_12X;
     public static MetaValueItem THERMAL_SCOPE;
-    public static MetaValueItem NIGHT_VISION_SCOPE;
+    public static MetaValueItem BASIC_NIGHT_VISION_SCOPE;
+    public static MetaValueItem ADVANCED_NIGHT_VISION_SCOPE;
+    public static MetaValueItem ELITE_NIGHT_VISION_SCOPE;
     public static MetaValueItem MAGAZINE_HOLDER_1;
     public static MetaValueItem MAGAZINE_HOLDER_2;
     public static MetaValueItem MAGAZINE_HOLDER_3;
@@ -193,6 +195,11 @@ public class SuSyMetaItems {
     public static ArmorMetaItem<?>.ArmorMetaValueItem TEST_CHESTPLATE;
     public static ArmorMetaItem<?>.ArmorMetaValueItem TEST_LEGGINGS;
     public static ArmorMetaItem<?>.ArmorMetaValueItem TEST_BOOTS;
+
+    public static ArmorMetaItem<?>.ArmorMetaValueItem BASIC_NIGHT_VISION_GOGGLES;
+    public static ArmorMetaItem<?>.ArmorMetaValueItem ADVANCED_NIGHT_VISION_GOGGLES;
+    public static ArmorMetaItem<?>.ArmorMetaValueItem ELITE_NIGHT_VISION_GOGGLES;
+    public static ArmorMetaItem<?>.ArmorMetaValueItem THERMAL_GOGGLES;
 
     public static void initMetaItems() {
         metaItem = new StandardMetaItem();
@@ -553,12 +560,28 @@ public class SuSyMetaItems {
                         .zoomLevels(2f, 4f)
                         .visionMode(SuSyAttachmentBehaviour.VisionMode.THERMAL)
                         .build());
-        NIGHT_VISION_SCOPE = metaItem.addItem(313, "night_vision_scope").setMaxStackSize(1)
+        BASIC_NIGHT_VISION_SCOPE = metaItem.addItem(313, "basic_night_vision_scope").setMaxStackSize(1)
                 .addComponents(SuSyAttachmentBehaviour.builder(AttachmentSlot.TOP)
                         .modifiers(1f, 0.92f, 1f, 1.45f, 1f)
                         .reticle(SuSyAttachmentBehaviour.ReticleType.SCOPE)
                         .mountType(AttachmentMountType.PICATINNY)
                         .zoomLevels(2f, 4f)
+                        .visionMode(SuSyAttachmentBehaviour.VisionMode.NIGHT_VISION)
+                        .build());
+        ADVANCED_NIGHT_VISION_SCOPE = metaItem.addItem(324, "advanced_night_vision_scope").setMaxStackSize(1)
+                .addComponents(SuSyAttachmentBehaviour.builder(AttachmentSlot.TOP)
+                        .modifiers(1f, 0.90f, 1f, 1.48f, 1f)
+                        .reticle(SuSyAttachmentBehaviour.ReticleType.SCOPE)
+                        .mountType(AttachmentMountType.PICATINNY)
+                        .zoomLevels(2f, 4f, 6f)
+                        .visionMode(SuSyAttachmentBehaviour.VisionMode.NIGHT_VISION)
+                        .build());
+        ELITE_NIGHT_VISION_SCOPE = metaItem.addItem(325, "elite_night_vision_scope").setMaxStackSize(1)
+                .addComponents(SuSyAttachmentBehaviour.builder(AttachmentSlot.TOP)
+                        .modifiers(1f, 0.87f, 1f, 1.50f, 1f)
+                        .reticle(SuSyAttachmentBehaviour.ReticleType.SCOPE)
+                        .mountType(AttachmentMountType.PICATINNY)
+                        .zoomLevels(2f, 4f, 8f)
                         .visionMode(SuSyAttachmentBehaviour.VisionMode.NIGHT_VISION)
                         .build());
         // Lateral side

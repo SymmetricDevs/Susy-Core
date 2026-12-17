@@ -58,5 +58,13 @@ public class SuSyMetaArmor extends SuSyArmorItem {
                 .setArmorLogic(new SimpleArmor(LEGS, 160, "test", 1, 2, 0.3));
         TEST_BOOTS = addItem(25, "test_boots")
                 .setArmorLogic(new SimpleArmor(FEET, 100, "test", 0, 11, 0.3));
+        BASIC_NIGHT_VISION_GOGGLES = addItem(26, "basic_night_vision_goggles")
+                .setArmorLogic(new SuSyArmorLogic(HEAD, 100, "basic_night_vision_goggles"));
+        ADVANCED_NIGHT_VISION_GOGGLES = addItem(27, "advanced_night_vision_goggles")
+                .setArmorLogic(new SuSyArmorLogic(HEAD, 100, "advanced_night_vision_goggles"));
+        ELITE_NIGHT_VISION_GOGGLES = addItem(28, "elite_night_vision_goggles")
+                .setArmorLogic(new SuSyArmorLogic(HEAD, 100, "elite_night_vision_goggles"));
+        THERMAL_GOGGLES = addItem(29, "thermal_goggles")
+                .setArmorLogic(new SuSyArmorLogic(HEAD, 100, "thermal_goggles"));
     }
 }
