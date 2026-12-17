@@ -159,6 +159,10 @@ dependencies {
     // FTB Library Legacy
     implementation(deps.ftblib.deobf())
 
+
+    //Distant Horizons
+    implementation(deps.distantHorizons.deobf())
+
     // # Optional dependencies. Uncomment the ones you need
     implementation(deps.cd4017beLib.deobf())
     implementation(deps.redCtrl.deobf())
