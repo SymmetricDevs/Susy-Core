@@ -345,5 +345,23 @@
         "stream": false
       }
     ]
+  },
+  "improved_assault_rifle.fire": {
+    "category": "player",
+    "sounds": [
+      {
+        "name": "susy:guns/improved_assault_rifle.fire",
+        "stream": false
+      }
+    ]
+  },
+  "improved_assault_rifle.equip": {
+    "category": "player",
+    "sounds": [
+      {
+        "name": "susy:guns/improved_assault_rifle.equip",
+        "stream": false
+      }
+    ]
   }
 }
