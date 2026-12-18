@@ -100,7 +100,7 @@ public class MetaTileEntityArtillery extends MultiblockWithDisplayBase implement
     private boolean highAngle = false;
 
     // Movement speed, degrees per tick
-    private float yawSpeed = 2.0F;
+    private float yawSpeed = 1.0F;
     private float pitchSpeed = 1.0F;
 
     // Firing animation synchronization
@@ -131,10 +131,10 @@ public class MetaTileEntityArtillery extends MultiblockWithDisplayBase implement
         super(metaTileEntityId);
     }
 
-    private void addShellToSimulation() {
+    private boolean addShellToSimulation() {
         PlanetSimulation sim = Simulations.get(getWorld());
         if (sim == null) {
-            return;
+            return false;
         }
 
         // Aiming is deliberately solved from the fixed pivot rather than the moving muzzle tip, so
@@ -146,12 +146,12 @@ public class MetaTileEntityArtillery extends MultiblockWithDisplayBase implement
         double flightSeconds = getFlightTime(launchPos, targetPos, gravity);
         if (flightSeconds <= 0) {
             // No ballistic solution for this target, so do not register a shell that can never land.
-            return;
+            return false;
         }
 
         if (!RayCastingHelper.isFirstSegmentClear(getWorld(), launchPos.add(getMuzzleDirection().scale(3)),
                 getMuzzleDirection(), 64.0D)) {
-            return;
+            return false;
         }
 
         long startTime = GlobalClock.getTime();
@@ -168,6 +168,7 @@ public class MetaTileEntityArtillery extends MultiblockWithDisplayBase implement
         // Spawns the shell and schedules its impact event. The helper registers the object first so
         // the event always references the assigned ID
         sim.spawn(shell, flightTicks);
+        return true;
     }
 
     @Override
@@ -668,17 +669,24 @@ public class MetaTileEntityArtillery extends MultiblockWithDisplayBase implement
         if (this.state == state) {
             return;
         } else {
-            this.state = state;
-            this.writeCustomData(SuSyDataCodes.UPDATE_RENDER_STATE, buf -> buf.writeEnumValue(state));
-
             // Handling firing here because it seems the easiest
             if (state == ArtilleryState.FIRING) {
+                boolean fired = false;
                 Vec3d muzzlePos = getMuzzlePos();
                 if (!getWorld().isRemote) {
                     SoundPropagation.emit(getWorld(), muzzlePos, SoundProfiles.ARTILLERY_SHOT, 1.0D);
-                    addShellToSimulation();
+                    fired = addShellToSimulation();
+                }
+                if (fired) {
+                    this.state = state;
+                    this.writeCustomData(SuSyDataCodes.UPDATE_RENDER_STATE, buf -> buf.writeEnumValue(state));
+                } else {
+                    return;
                 }
             }
+
+            this.state = state;
+            this.writeCustomData(SuSyDataCodes.UPDATE_RENDER_STATE, buf -> buf.writeEnumValue(state));
         }
     }
 
