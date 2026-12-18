@@ -1,5 +1,8 @@
 package supersymmetry.common.materials;
 
+import static supersymmetry.api.unification.material.properties.ElasticityProperty.ofBulkModulusAndShearModulus;
+import static supersymmetry.api.unification.material.properties.SuSyMaterialProperties.addElasticity;
+
 import java.lang.reflect.Field;
 import java.util.HashSet;
 import java.util.Map;
@@ -208,6 +211,70 @@ public class SusyMaterials {
         if (GregTechAPI.materialManager.getMaterial("rp_one") == null) {
             Materials.Agar.setProperty(SuSyPropertyKey.SOLID_ROCKET_FUEL, new SolidRocketFuelProperty(1, 1, 200, 0));
         }
+
+        addElasticityProperties();
+    }
+
+    private static void addElasticityProperties() {
+        addElasticity(Materials.Silver, ofBulkModulusAndShearModulus(88.449, 32.087)); // Ag
+        //addElasticity(Materials.Argon, ofBulkModulusAndShearModulus(0.098, 0.266)); // Ar
+        //addElasticity(Materials.Boron, ofBulkModulusAndShearModulus(210.223, 172.392)); // B
+        //addElasticity(Materials.Barium, ofBulkModulusAndShearModulus(8.259, 4.782)); // Ba
+        addElasticity(Materials.Beryllium, ofBulkModulusAndShearModulus(120.019, 133.872)); // Be
+        addElasticity(Materials.Bismuth, ofBulkModulusAndShearModulus(27.767, 8.365)); // Bi
+        //addElasticity(Materials.Bromine, ofBulkModulusAndShearModulus(4.11, 2.895)); // Br
+        //addElasticity(Materials.Calcium, ofBulkModulusAndShearModulus(17.224, 7.495)); // Ca
+        //addElasticity(Materials.Cadmium, ofBulkModulusAndShearModulus(41.91, 13.413)); // Cd
+        //addElasticity(Materials.Cerium, ofBulkModulusAndShearModulus(39.338, 33.95)); // Ce
+        addElasticity(Materials.Cobalt, ofBulkModulusAndShearModulus(200.587, 120.256)); // Co
+        addElasticity(Materials.Chrome, ofBulkModulusAndShearModulus(233.652, 76.972)); // Cr
+        addElasticity(Materials.Copper, ofBulkModulusAndShearModulus(151.394, 49.843)); // Cu
+        //addElasticity(Materials.Dysprosium, ofBulkModulusAndShearModulus(40.246, 26.543)); // Dy
+        addElasticity(Materials.Iron, ofBulkModulusAndShearModulus(207.093, 67.563)); // Fe
+        addElasticity(Materials.Gallium, ofBulkModulusAndShearModulus(50.024, 30.01)); // Ga
+        //addElasticity(Materials.Germanium, ofBulkModulusAndShearModulus(57.916, 45.07)); // Ge
+        //addElasticity(Materials.Hafnium, ofBulkModulusAndShearModulus(108.287, 56.604)); // Hf
+        //addElasticity(Materials.Holmium, ofBulkModulusAndShearModulus(43.126, 28.414)); // Ho
+        //addElasticity(Materials.Iodine, ofBulkModulusAndShearModulus(4.837, 3.174)); // I
+        addElasticity(Materials.Indium, ofBulkModulusAndShearModulus(35.245, 11.555)); // In
+        addElasticity(Materials.Iridium, ofBulkModulusAndShearModulus(345.128, 208.901)); // Ir
+        //addElasticity(Materials.Lanthanum, ofBulkModulusAndShearModulus(25.86, 16.922)); // La
+        //addElasticity(Materials.Lithium, ofBulkModulusAndShearModulus(13.804, 4.151)); // Li
+        //addElasticity(Materials.Lutetium, ofBulkModulusAndShearModulus(44.851, 28.755)); // Lu
+        //addElasticity(Materials.Magnesium, ofBulkModulusAndShearModulus(36.448, 24.389)); // Mg
+        addElasticity(Materials.Molybdenum, ofBulkModulusAndShearModulus(262.529, 117.048)); // Mo
+        //addElasticity(Materials.Sodium, ofBulkModulusAndShearModulus(7.777, 4.588)); // Na
+        addElasticity(Materials.Niobium, ofBulkModulusAndShearModulus(172.05, 25.854)); // Nb
+        addElasticity(Materials.Neodymium, ofBulkModulusAndShearModulus(33.844, 21.438)); // Nd
+        //addElasticity(Materials.Neon, ofBulkModulusAndShearModulus(3.177, 0.597)); // Ne
+        addElasticity(Materials.Nickel, ofBulkModulusAndShearModulus(173.808, 91.592)); // Ni
+        //addElasticity(Materials.Neptunium, ofBulkModulusAndShearModulus(166.958, 112.037)); // Np
+        addElasticity(Materials.Osmium, ofBulkModulusAndShearModulus(400.41, 244.666)); // Os
+        addElasticity(Materials.Lead, ofBulkModulusAndShearModulus(39.516, 11.204)); // Pb
+        addElasticity(Materials.Palladium, ofBulkModulusAndShearModulus(166.982, 48.469)); // Pd
+        //addElasticity(Materials.Praseodymium, ofBulkModulusAndShearModulus(32.21, 16.891)); // Pr
+        addElasticity(Materials.Platinum, ofBulkModulusAndShearModulus(248.014, 49.52)); // Pt
+        addElasticity(Materials.Rhodium, ofBulkModulusAndShearModulus(252.9, 150.16)); // Rh
+        addElasticity(Materials.Ruthenium, ofBulkModulusAndShearModulus(310.062, 193.869)); // Ru
+        //addElasticity(Materials.Antimony, ofBulkModulusAndShearModulus(32.445, 20.273)); // Sb
+        //addElasticity(Materials.Scandium, ofBulkModulusAndShearModulus(54.533, 32.26)); // Sc
+        //addElasticity(Materials.Silicon, ofBulkModulusAndShearModulus(88.916, 62.445)); // Si
+        addElasticity(Materials.Samarium, ofBulkModulusAndShearModulus(36.692, 24.026)); // Sm
+        addElasticity(Materials.Tin, ofBulkModulusAndShearModulus(35.858, 22.399)); // Sn
+        //addElasticity(Materials.Strontium, ofBulkModulusAndShearModulus(11.529, 7.697)); // Sr
+        //addElasticity(Materials.Terbium, ofBulkModulusAndShearModulus(38.449, 23.903)); // Tb
+        //addElasticity(Materials.Technetium, ofBulkModulusAndShearModulus(296.007, 145.8)); // Tc
+        //addElasticity(Materials.Tellurium, ofBulkModulusAndShearModulus(19.355, 14.952)); // Te
+        addElasticity(Materials.Thorium, ofBulkModulusAndShearModulus(55.005, 39.908)); // Th
+        addElasticity(Materials.Titanium, ofBulkModulusAndShearModulus(112.881, 62.245)); // Ti
+        //addElasticity(Materials.Thallium, ofBulkModulusAndShearModulus(26.378, 11.153)); // Tl
+        //addElasticity(Materials.Thulium, ofBulkModulusAndShearModulus(45.516, 31.32)); // Tm
+        addElasticity(Materials.Uranium235, ofBulkModulusAndShearModulus(147.81, 113.597)); // U
+        addElasticity(Materials.Uranium238, ofBulkModulusAndShearModulus(147.81, 113.597)); // U
+        addElasticity(Materials.Vanadium, ofBulkModulusAndShearModulus(181.232, 40.746)); // V
+        addElasticity(Materials.Tungsten, ofBulkModulusAndShearModulus(302.264, 148.152)); // W
+        addElasticity(Materials.Yttrium, ofBulkModulusAndShearModulus(41.717, 27.122)); // Y
+        //addElasticity(Materials.Zirconium, ofBulkModulusAndShearModulus(93.831, 33.105)); // Zr
     }
 
     private static void removeProperty(PropertyKey<?> key, Material material) {
