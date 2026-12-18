@@ -6,6 +6,8 @@ import java.io.Reader;
 import java.nio.FloatBuffer;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -93,6 +95,9 @@ public final class GunItemStackRenderer extends TileEntityItemStackRenderer impl
     private static final String OPTIC_GLASS_BONE = "glass";
     private static final String OPTIC_FRONT_GLASS_BONE = "glass_front";
     private static final String REAR_SIGHT_BONE = "rear_sight";
+    private static final String FRONT_SIGHT_BONE = "front_sight";
+    private static final String STOCK_BONE = "stock";
+    private static final String LEFT_ARM_GRIP_MARKER = "leftarm_pos_grip";
 
     public static final ResourceLocation MUZZLE_FLASH_SPRITE = new ResourceLocation(Supersymmetry.MODID,
             "particle/muzzle_flash");
@@ -112,6 +117,7 @@ public final class GunItemStackRenderer extends TileEntityItemStackRenderer impl
     private static final GeoModelLoader MODEL_LOADER = new GeoModelLoader();
     private static final Map<MetaValueItem, GunModel> MODELS = new HashMap<>();
     private static final Map<MetaValueItem, GunModel> ATTACHMENT_MODELS = new HashMap<>();
+    private static final Map<MetaValueItem, AttachmentRender> ATTACHMENT_RENDER = new HashMap<>();
     private static final Set<String> WARNED_EFFECTS = new HashSet<>();
     private static final List<MuzzleFlash> MUZZLE_FLASHES = new ArrayList<>();
     private static FloatBuffer matrixBuffer;
@@ -164,24 +170,39 @@ public final class GunItemStackRenderer extends TileEntityItemStackRenderer impl
     }
 
     public static void registerAttachments() {
-        registerAttachment(SuSyMetaItems.REFLEX, "red_dot");
-        registerAttachment(SuSyMetaItems.SCOPE_2X, "scope");
+        registerAttachment(SuSyMetaItems.REFLEX, "red_dot",
+                AttachmentRender.hiding(REAR_SIGHT_BONE));
+        registerAttachment(SuSyMetaItems.SCOPE_2X, "scope",
+                AttachmentRender.hiding(REAR_SIGHT_BONE, FRONT_SIGHT_BONE));
         // reuse existing geo models until dedicated attachment models are added
-        registerAttachment(SuSyMetaItems.SCOPE_4X, "scope");
-        registerAttachment(SuSyMetaItems.SCOPE_8X, "scope");
-        registerAttachment(SuSyMetaItems.SCOPE_1_4X, "scope");
-        registerAttachment(SuSyMetaItems.SCOPE_2_8X, "scope");
-        registerAttachment(SuSyMetaItems.SCOPE_4_12X, "scope");
-        registerAttachment(SuSyMetaItems.THERMAL_SCOPE, "scope");
-        registerAttachment(SuSyMetaItems.BASIC_NIGHT_VISION_SCOPE, "scope");
-        registerAttachment(SuSyMetaItems.ADVANCED_NIGHT_VISION_SCOPE, "scope");
-        registerAttachment(SuSyMetaItems.ELITE_NIGHT_VISION_SCOPE, "scope");
-        registerAttachment(SuSyMetaItems.HOLDING_GRIP, "vertical_grip");
+        registerAttachment(SuSyMetaItems.SCOPE_4X, "scope",
+                AttachmentRender.hiding(REAR_SIGHT_BONE, FRONT_SIGHT_BONE));
+        registerAttachment(SuSyMetaItems.SCOPE_8X, "scope",
+                AttachmentRender.hiding(REAR_SIGHT_BONE, FRONT_SIGHT_BONE));
+        registerAttachment(SuSyMetaItems.SCOPE_1_4X, "scope",
+                AttachmentRender.hiding(REAR_SIGHT_BONE, FRONT_SIGHT_BONE));
+        registerAttachment(SuSyMetaItems.SCOPE_2_8X, "scope",
+                AttachmentRender.hiding(REAR_SIGHT_BONE, FRONT_SIGHT_BONE));
+        registerAttachment(SuSyMetaItems.SCOPE_4_12X, "scope",
+                AttachmentRender.hiding(REAR_SIGHT_BONE, FRONT_SIGHT_BONE));
+        registerAttachment(SuSyMetaItems.THERMAL_SCOPE, "scope",
+                AttachmentRender.hiding(REAR_SIGHT_BONE, FRONT_SIGHT_BONE));
+        registerAttachment(SuSyMetaItems.BASIC_NIGHT_VISION_SCOPE, "scope",
+                AttachmentRender.hiding(REAR_SIGHT_BONE, FRONT_SIGHT_BONE));
+        registerAttachment(SuSyMetaItems.ADVANCED_NIGHT_VISION_SCOPE, "scope",
+                AttachmentRender.hiding(REAR_SIGHT_BONE, FRONT_SIGHT_BONE));
+        registerAttachment(SuSyMetaItems.ELITE_NIGHT_VISION_SCOPE, "scope",
+                AttachmentRender.hiding(REAR_SIGHT_BONE, FRONT_SIGHT_BONE));
+        registerAttachment(SuSyMetaItems.HOLDING_GRIP, "vertical_grip",
+                AttachmentRender.NONE.withLeftArm(LEFT_ARM_GRIP_MARKER));
         registerAttachment(SuSyMetaItems.SUPPRESSOR, "suppressor");
         registerAttachment(SuSyMetaItems.LASER_SIGHT, "laser_sight");
-        registerAttachment(SuSyMetaItems.TELESCOPIC_STOCK, "heavy_stock");
-        registerAttachment(SuSyMetaItems.FOLDING_STOCK, "heavy_stock");
-        registerAttachment(SuSyMetaItems.PRECISION_STOCK, "heavy_stock");
+        registerAttachment(SuSyMetaItems.TELESCOPIC_STOCK, "heavy_stock",
+                AttachmentRender.hiding(STOCK_BONE));
+        registerAttachment(SuSyMetaItems.FOLDING_STOCK, "heavy_stock",
+                AttachmentRender.hiding(STOCK_BONE));
+        registerAttachment(SuSyMetaItems.PRECISION_STOCK, "heavy_stock",
+                AttachmentRender.hiding(STOCK_BONE));
         registerAttachment(SuSyMetaItems.BIPOD, "bipod");
     }
 
@@ -191,6 +212,11 @@ public final class GunItemStackRenderer extends TileEntityItemStackRenderer impl
         ResourceLocation texture = new ResourceLocation(Supersymmetry.MODID, ATTACHMENT_TEX_DIRECTORY + name + ".png");
         ATTACHMENT_MODELS.put(item, new GunModel(model, texture, null, "", 0f, 1f));
         item.getMetaItem().setTileEntityItemStackRenderer(INSTANCE);
+    }
+
+    private static void registerAttachment(MetaValueItem item, String name, AttachmentRender render) {
+        registerAttachment(item, name);
+        ATTACHMENT_RENDER.put(item, render);
     }
 
     private static GunModel getGun(ItemStack stack) {
@@ -207,6 +233,43 @@ public final class GunItemStackRenderer extends TileEntityItemStackRenderer impl
             return gun.getMountedAttachment(gunStack, slot);
         }
         return SuSyAttachmentData.getAttachment(gunStack, slot);
+    }
+
+    /**
+     * Hides the gun bones an attachment covers (iron sights under an optic, the stock under a replacement stock).
+     * The hidden flag lives on the shared gun bones, so it is cleared and reapplied every frame from the mounted
+     * attachments.
+     */
+    private static void applyAttachmentVisibility(GunModel gun, ItemStack stack) {
+        gun.resetAttachmentHiddenBones();
+        for (AttachmentSlot slot : AttachmentSlot.values()) {
+            AttachmentRender render = getAttachmentRender(stack, slot);
+            if (render == null) continue;
+            for (String bone : render.hiddenGunBones) {
+                gun.hideForAttachment(bone);
+            }
+        }
+    }
+
+    @Nullable private static String getAttachmentArmMarker(ItemStack gunStack, EnumHandSide side) {
+        for (AttachmentSlot slot : AttachmentSlot.values()) {
+            AttachmentRender render = getAttachmentRender(gunStack, slot);
+            if (render == null) continue;
+            String marker = side == EnumHandSide.RIGHT ? render.rightArmMarker : render.leftArmMarker;
+            if (marker != null) {
+                return marker;
+            }
+        }
+        return null;
+    }
+
+    @Nullable private static AttachmentRender getAttachmentRender(ItemStack gunStack, AttachmentSlot slot) {
+        ItemStack attachment = getSupportedAttachment(gunStack, slot);
+        if (attachment == null || attachment.isEmpty() || !(attachment.getItem() instanceof MetaItem)) {
+            return null;
+        }
+        MetaItem<?>.MetaValueItem valueItem = ((MetaItem<?>) attachment.getItem()).getItem(attachment);
+        return valueItem == null ? null : ATTACHMENT_RENDER.get(valueItem);
     }
 
     private static GunModel lookupModel(Map<MetaValueItem, GunModel> models, ItemStack stack) {
@@ -241,7 +304,7 @@ public final class GunItemStackRenderer extends TileEntityItemStackRenderer impl
         // shared with it, so they always start from the authored pose
         gun.resetAnimations();
         gun.applyMagazine(stack, null, 0f, 0);
-        gun.setBoneHidden(REAR_SIGHT_BONE, getSupportedAttachment(stack, AttachmentSlot.TOP) != null);
+        applyAttachmentVisibility(gun, stack);
 
         GlStateManager.pushMatrix();
         Minecraft.getMinecraft().getTextureManager().bindTexture(gun.texture);
@@ -302,7 +365,7 @@ public final class GunItemStackRenderer extends TileEntityItemStackRenderer impl
         }
         gun.resetAnimations();
         gun.applyMagazine(stack, null, 0f, 0);
-        gun.setBoneHidden(REAR_SIGHT_BONE, getSupportedAttachment(stack, AttachmentSlot.TOP) != null);
+        applyAttachmentVisibility(gun, stack);
         Tessellator.getInstance().getBuffer().setTranslation(0.0D, 0.0D, 0.0D);
         Minecraft.getMinecraft().getTextureManager().bindTexture(gun.texture);
         INSTANCE.render(model, stack, partialTicks, 1, 1, 1, 1);
@@ -520,7 +583,7 @@ public final class GunItemStackRenderer extends TileEntityItemStackRenderer impl
         // the pose is handed to the animation so an authored effect can turn its locator into camera space
         gun.applyAnimation(animation, animationTicks, pose, partialTicks);
         gun.applyMagazine(stack, animation, animationTicks, pendingMagazine);
-        gun.setBoneHidden(REAR_SIGHT_BONE, getSupportedAttachment(stack, AttachmentSlot.TOP) != null);
+        applyAttachmentVisibility(gun, stack);
 
         GlStateManager.pushMatrix();
         multMatrix(pose);
@@ -583,7 +646,7 @@ public final class GunItemStackRenderer extends TileEntityItemStackRenderer impl
             return null;
         }
 
-        Matrix4f target = gun.getArmTransform(side, pose);
+        Matrix4f target = gun.getArmTransform(side, stack, pose);
         if (target == null) {
             return null;
         }
@@ -658,10 +721,24 @@ public final class GunItemStackRenderer extends TileEntityItemStackRenderer impl
 
     private static GeoModel loadModel(GunModel gun) {
         GeoModel model = MODEL_LOADER.loadModel(Minecraft.getMinecraft().getResourceManager(), gun.modelLocation);
-        for (String boneName : new String[] { RIGHT_ARM_BONE, LEFT_ARM_BONE }) {
-            model.getBone(boneName).ifPresent(bone -> bone.setHidden(true, true));
+        for (GeoBone bone : model.topLevelBones) {
+            hideArmMarkers(bone);
         }
         return model;
+    }
+
+    /**
+     * Arm marker bones ({@code leftarm_pos}, {@code rightarm_pos} and their pose variants such as
+     * {@code leftarm_pos_grip}) exist only to place the player's arms, so none of them may draw as part of the gun.
+     */
+    private static void hideArmMarkers(GeoBone bone) {
+        String name = bone.getName();
+        if (name != null && (name.startsWith(LEFT_ARM_BONE) || name.startsWith(RIGHT_ARM_BONE))) {
+            bone.setHidden(true, true);
+        }
+        for (GeoBone child : bone.childBones) {
+            hideArmMarkers(child);
+        }
     }
 
     private static void collectNodes(GeoBone bone, Matrix4f parent, Map<String, ArmMarker> markers,
@@ -1141,6 +1218,7 @@ public final class GunItemStackRenderer extends TileEntityItemStackRenderer impl
         private final Set<String> warnedLocators = new HashSet<>();
         private final Map<Integer, GeoBone> magazineBones = new HashMap<>();
         private final Map<Integer, GeoBone> insertedMagazineBones = new HashMap<>();
+        private final Set<String> attachmentHiddenBones = new HashSet<>();
         private final Map<AttachmentSlot, RestAnchor> restAnchors = new EnumMap<>(AttachmentSlot.class);
         private final Vector3f boundsMin = new Vector3f();
         private final Vector3f boundsMax = new Vector3f();
@@ -1240,8 +1318,29 @@ public final class GunItemStackRenderer extends TileEntityItemStackRenderer impl
         private void setBoneHidden(String name, boolean hidden) {
             GeoBone bone = this.bonesByName.get(name);
             if (bone != null) {
-                bone.setHidden(hidden, true);
+                // the second flag skips child bones too, so it must match: unhiding a bone with children (frame
+                // of the optic, for instance) has to unhide the children as well
+                bone.setHidden(hidden, hidden);
             }
+        }
+
+        /** Hides a gun bone covered by the mounted attachment, remembering it so the next frame can restore it. */
+        private void hideForAttachment(String name) {
+            GeoBone bone = this.bonesByName.get(name);
+            if (bone != null) {
+                bone.setHidden(true, true);
+                this.attachmentHiddenBones.add(name);
+            }
+        }
+
+        private void resetAttachmentHiddenBones() {
+            for (String name : this.attachmentHiddenBones) {
+                GeoBone bone = this.bonesByName.get(name);
+                if (bone != null) {
+                    bone.setHidden(false, false);
+                }
+            }
+            this.attachmentHiddenBones.clear();
         }
 
         private float animationLength(String name) {
@@ -1670,7 +1769,7 @@ public final class GunItemStackRenderer extends TileEntityItemStackRenderer impl
                                               @Nullable Vector3f barrelMin, @Nullable Vector3f barrelMax,
                                               @Nullable Vector3f stockMin, @Nullable Vector3f stockMax) {
             String name = bone.getName() == null ? "" : bone.getName();
-            if (RIGHT_ARM_BONE.equals(name) || LEFT_ARM_BONE.equals(name) ||
+            if (name.startsWith(RIGHT_ARM_BONE) || name.startsWith(LEFT_ARM_BONE) ||
                     IDLE_VIEW_BONE.equals(name) || SIGHT_VIEW_BONE.equals(name)) {
                 return;
             }
@@ -1745,8 +1844,14 @@ public final class GunItemStackRenderer extends TileEntityItemStackRenderer impl
             return transform;
         }
 
-        private Matrix4f getArmTransform(EnumHandSide side, Matrix4f pose) {
-            ArmMarker marker = this.armMarkers.get(side == EnumHandSide.RIGHT ? RIGHT_ARM_BONE : LEFT_ARM_BONE);
+        private Matrix4f getArmTransform(EnumHandSide side, ItemStack stack, Matrix4f pose) {
+            // an attachment can author a different arm pose for the gun (a grip moves the supporting hand), so
+            // prefer its marker and fall back to the gun's own arm marker
+            String preferred = getAttachmentArmMarker(stack, side);
+            ArmMarker marker = preferred == null ? null : this.armMarkers.get(preferred);
+            if (marker == null) {
+                marker = this.armMarkers.get(side == EnumHandSide.RIGHT ? RIGHT_ARM_BONE : LEFT_ARM_BONE);
+            }
             if (marker == null) {
                 return null;
             }
@@ -1843,6 +1948,39 @@ public final class GunItemStackRenderer extends TileEntityItemStackRenderer impl
         private ArmMarker(Matrix4f matrix, Vector3f min) {
             this.matrix = matrix;
             this.min = min;
+        }
+    }
+
+    /**
+     * Client-side render rules of an attachment item. The geometry itself is shared by every gun; these rules say
+     * which bones of the gun the attachment covers and which arm marker pose the gun should use while it is mounted.
+     */
+    private static final class AttachmentRender {
+
+        private static final AttachmentRender NONE = new AttachmentRender(Collections.emptySet(), null, null);
+
+        private final Set<String> hiddenGunBones;
+        @Nullable private final String leftArmMarker;
+        @Nullable private final String rightArmMarker;
+
+        private AttachmentRender(Set<String> hiddenGunBones, @Nullable String leftArmMarker,
+                                 @Nullable String rightArmMarker) {
+            this.hiddenGunBones = hiddenGunBones;
+            this.leftArmMarker = leftArmMarker;
+            this.rightArmMarker = rightArmMarker;
+        }
+
+        private static AttachmentRender hiding(String... boneNames) {
+            return new AttachmentRender(Collections.unmodifiableSet(new HashSet<>(Arrays.asList(boneNames))), null,
+                    null);
+        }
+
+        private AttachmentRender withLeftArm(String marker) {
+            return new AttachmentRender(this.hiddenGunBones, marker, this.rightArmMarker);
+        }
+
+        private AttachmentRender withRightArm(String marker) {
+            return new AttachmentRender(this.hiddenGunBones, this.leftArmMarker, marker);
         }
     }
 
