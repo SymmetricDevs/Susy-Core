@@ -142,6 +142,9 @@ public class SusyOrePrefix {
     public static final OrePrefix linerConical = new OrePrefix("linerConical", GTValues.M * 18, null,
             SuSyMaterialIconType.linerConical, ENABLE_UNIFICATION, mat -> mat.hasProperty(SuSyPropertyKey.ELASTICITY));
 
+    public static final OrePrefix chargeExplosive = new OrePrefix("chargeExplosive", GTValues.M * 18, null,
+            SuSyMaterialIconType.chargeExplosive, ENABLE_UNIFICATION, mat -> mat.hasProperty(SuSyPropertyKey.EXPLOSIVE));
+
     static {
         millBall.maxStackSize = 1;
     }
