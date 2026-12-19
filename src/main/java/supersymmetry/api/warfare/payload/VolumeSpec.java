@@ -2,6 +2,9 @@ package supersymmetry.api.warfare.payload;
 
 import java.util.Objects;
 
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraftforge.common.util.Constants;
+
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -13,6 +16,11 @@ import org.jspecify.annotations.Nullable;
  * contents. Instances are immutable and validated on creation.
  */
 public final class VolumeSpec {
+
+    /** NBT key holding the {@link Mode} name. */
+    public static final String NBT_MODE = "mode";
+    /** NBT key holding the mode-dependent raw value. */
+    public static final String NBT_VALUE = "value";
 
     /**
      * The way a volume spec produces an occupied volume.
@@ -33,7 +41,7 @@ public final class VolumeSpec {
     }
 
     /**
-     * Creates a fixed-volume spec.
+     * Creates a fixed-volume spec
      *
      * @param cubicMetres occupied volume in cubic metres; must be finite and non-negative
      * @return a fixed-volume spec
@@ -102,6 +110,48 @@ public final class VolumeSpec {
             throw new IllegalStateException("A fractional component volume requires a payload envelope");
         }
         return value * envelope.getVolumeCubicMetres();
+    }
+
+    /**
+     * Serializes this spec to a new NBT compound.
+     *
+     * @return NBT holding the mode name and raw value
+     */
+    public NBTTagCompound writeToNbt() {
+        NBTTagCompound tag = new NBTTagCompound();
+        tag.setString(NBT_MODE, mode.name());
+        tag.setDouble(NBT_VALUE, value);
+        return tag;
+    }
+
+    /**
+     * Reads a spec previously written by {@link #writeToNbt()}.
+     *
+     * @param tag NBT holding the mode name and raw value
+     * @return the deserialized spec
+     * @throws NullPointerException     if {@code tag} is {@code null}
+     * @throws IllegalArgumentException if the mode or value is missing or invalid
+     */
+    public static VolumeSpec readFromNbt(NBTTagCompound tag) {
+        Objects.requireNonNull(tag, "Volume spec NBT must not be null");
+        if (!tag.hasKey(NBT_MODE, Constants.NBT.TAG_STRING)) {
+            throw new IllegalArgumentException("Volume spec NBT is missing its mode");
+        }
+        if (!tag.hasKey(NBT_VALUE, Constants.NBT.TAG_DOUBLE)) {
+            throw new IllegalArgumentException("Volume spec NBT is missing its value");
+        }
+        String modeName = tag.getString(NBT_MODE);
+        Mode mode;
+        try {
+            mode = Mode.valueOf(modeName);
+        } catch (IllegalArgumentException e) {
+            throw new IllegalArgumentException("Unknown volume spec mode '" + modeName + "'", e);
+        }
+        double value = tag.getDouble(NBT_VALUE);
+        return switch (mode) {
+            case FIXED_CUBIC_METRES -> fixedCubicMetres(value);
+            case FRACTION_OF_ENVELOPE -> fractionOfEnvelope(value);
+        };
     }
 
     @Override
