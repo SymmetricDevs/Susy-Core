@@ -15,6 +15,11 @@ public final class ExplosiveProperty implements IMaterialProperty {
     private final double energyDensity;
 
     /**
+     * Molar mass, in g/mol
+     */
+    private final double molarMass;
+
+    /**
      * Detonation speed, in m/s.
      */
     private final double speed;
@@ -28,11 +33,13 @@ public final class ExplosiveProperty implements IMaterialProperty {
      * Creates an explosive property from energy density, detonation speed and sensitivity.
      *
      * @param energyDensity  Energy density in J/Kg; must be positive.
+     * @param molarMass  Molar mass in g/mol; must be positive.
      * @param speed  Detonation speed in m/s; must be positive.
      * @param isSensitive  Wether the explosive should be handled with care.
      */
-    public ExplosiveProperty(double energyDensity, double speed, boolean isSensitive) {
+    public ExplosiveProperty(double energyDensity, double molarMass, double speed, boolean isSensitive) {
         this.energyDensity = energyDensity;
+        this.molarMass = molarMass;
         this.speed = speed;
         this.isSensitive = isSensitive;
     }
@@ -52,6 +59,10 @@ public final class ExplosiveProperty implements IMaterialProperty {
             throw new IllegalStateException("Material " + properties.getMaterial() +
                     " must have a finite, positive energy density for its explosive property!");
         }
+        if (!Double.isFinite(molarMass) || molarMass <= 0) {
+            throw new IllegalStateException("Material " + properties.getMaterial() +
+                    " must have a finite, positive molar mass for its explosive property!");
+        }
         if (!Double.isFinite(speed) || speed <= 0) {
             throw new IllegalStateException("Material " + properties.getMaterial() +
                     " must have a finite, positive speed for its explosive property!");
@@ -60,6 +71,10 @@ public final class ExplosiveProperty implements IMaterialProperty {
 
     public double getEnergyDensity() {
         return energyDensity;
+    }
+
+    public double getMolarMass() {
+        return molarMass;
     }
 
     public double getSpeed() {
