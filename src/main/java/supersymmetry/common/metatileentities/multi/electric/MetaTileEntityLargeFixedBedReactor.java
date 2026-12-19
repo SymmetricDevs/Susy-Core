@@ -9,6 +9,8 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.util.ResourceLocation;
 
 import net.minecraft.world.World;
+import net.minecraftforge.fml.relauncher.Side;
+import net.minecraftforge.fml.relauncher.SideOnly;
 import net.minecraftforge.items.IItemHandlerModifiable;
 import org.jetbrains.annotations.NotNull;
 
@@ -25,8 +27,10 @@ import gregtech.common.blocks.BlockBoilerCasing;
 import gregtech.common.blocks.BlockMetalCasing;
 import gregtech.common.blocks.MetaBlocks;
 import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.NonNull;
 import supersymmetry.api.recipes.SuSyRecipeMaps;
 import supersymmetry.api.recipes.logic.SuSyParallelLogic;
+import supersymmetry.client.renderer.textures.SusyTextures;
 
 import java.util.List;
 
@@ -71,6 +75,13 @@ public class MetaTileEntityLargeFixedBedReactor extends RecipeMapMultiblockContr
     public void addInformation(ItemStack stack, @Nullable World player, List<String> tooltip, boolean advanced) {
         super.addInformation(stack, player, tooltip, advanced);
         tooltip.add(I18n.format("susy.machine.parallel_pure", 16));
+    }
+
+    @SideOnly(Side.CLIENT)
+    @NonNull
+    @Override
+    protected ICubeRenderer getFrontOverlay() {
+        return SusyTextures.FIXED_BED_REACTOR_OVERLAY;
     }
 
     private class LargeFBRLogic extends MultiblockRecipeLogic {
