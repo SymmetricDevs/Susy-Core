@@ -184,15 +184,27 @@ public class ExtendedChiselTableWidget extends Widget {
         return searchQuery;
     }
 
-    /** Called by the search bar's setter; rebuilds the grid when the query changes. */
+    /**
+     * Called by the search bar's setter on every keystroke. When the new keywords only extend the
+     * previous ones (the usual case while typing), the already-filtered items are narrowed again;
+     * otherwise the full item list is searched from scratch.
+     */
     public void setSearchQuery(String query) {
         String q = query == null ? "" : query;
         if (Objects.equals(this.searchQuery, q)) {
             return;
         }
+        List<String> newKeywords = searchKeywords(q);
+        boolean extending = isQueryExtension(searchKeywords(this.searchQuery), newKeywords);
         this.searchQuery = q;
         this.gridScrollRow = 0;
-        rebuildGrid();
+        if (extending) {
+            List<ItemLeaf> narrowed = new ArrayList<>(gridItems);
+            narrowed.removeIf(item -> !matches(item, newKeywords));
+            this.gridItems = narrowed;
+        } else {
+            rebuildGrid();
+        }
     }
 
     public boolean isSearchActive() {
@@ -200,13 +212,34 @@ public class ExtendedChiselTableWidget extends Widget {
     }
 
     private List<String> searchKeywords() {
+        return searchKeywords(searchQuery);
+    }
+
+    private static List<String> searchKeywords(String query) {
         List<String> out = new ArrayList<>();
-        for (String part : searchQuery.toLowerCase(Locale.ROOT).split(" ")) {
+        for (String part : query.toLowerCase(Locale.ROOT).split(" ")) {
             if (!part.isEmpty()) {
                 out.add(part);
             }
         }
         return out;
+    }
+
+    /** Whether every result matching {@code next} must also have matched {@code previous}. */
+    private static boolean isQueryExtension(List<String> previous, List<String> next) {
+        if (previous.isEmpty()) {
+            return true;
+        }
+        if (next.size() < previous.size()) {
+            return false;
+        }
+        for (int i = 0; i < previous.size() - 1; i++) {
+            if (!previous.get(i).equals(next.get(i))) {
+                return false;
+            }
+        }
+        String oldLast = previous.get(previous.size() - 1);
+        return next.get(previous.size() - 1).startsWith(oldLast);
     }
 
     private static boolean matches(ItemLeaf leaf, List<String> keywords) {

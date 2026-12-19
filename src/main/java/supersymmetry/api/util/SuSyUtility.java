@@ -14,6 +14,8 @@ import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
+import net.minecraftforge.items.CapabilityItemHandler;
+import net.minecraftforge.items.IItemHandler;
 
 import gregtech.api.GTValues;
 import gregtech.api.block.machines.MachineItemBlock;
@@ -173,6 +175,15 @@ public class SuSyUtility {
                 }
             } else if (mte instanceof MetaTileEntityDrum) {
                 return true;
+            }
+        }
+        // we love you, sophisticated backpacks
+        IItemHandler itemHandler = item.getCapability(CapabilityItemHandler.ITEM_HANDLER_CAPABILITY, null);
+        if (itemHandler != null) {
+            for (int i = 0; i < itemHandler.getSlots(); i++) {
+                if (!itemHandler.getStackInSlot(i).isEmpty()) {
+                    return false;
+                }
             }
         }
         return item.getTagCompound() == null || item.getTagCompound().isEmpty();
