@@ -16,6 +16,16 @@ public class SuSyMaterialProperties {
     private static final Set<PropertyKey<?>> baseTypes = new HashSet<>(Arrays.asList(SuSyPropertyKey.FIBER));
 
     /**
+     * Adds an existing explosive property to a material.
+     *
+     * @param material the material to add the property to
+     * @param property the explosive property to attach
+     */
+    public static void addExplosive(@NotNull Material material, @NotNull ExplosiveProperty property) {
+        material.setProperty(SuSyPropertyKey.EXPLOSIVE, property);
+    }
+
+    /**
      * Adds density data to a material.
      *
      * @param material the material to add the property to

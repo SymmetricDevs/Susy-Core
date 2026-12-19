@@ -69,6 +69,10 @@ public final class ExplosiveProperty implements IMaterialProperty {
         }
     }
 
+    public static ExplosiveProperty of(double energyDensity, double molarMass, double speed, boolean isSensitive) {
+        return new ExplosiveProperty(energyDensity, molarMass, speed, isSensitive);
+    }
+
     public double getEnergyDensity() {
         return energyDensity;
     }

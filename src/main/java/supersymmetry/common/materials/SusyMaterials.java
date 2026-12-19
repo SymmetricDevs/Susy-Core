@@ -3,6 +3,7 @@ package supersymmetry.common.materials;
 import static supersymmetry.api.unification.material.properties.ElasticityProperty.ofBulkModulusAndShearModulus;
 import static supersymmetry.api.unification.material.properties.SuSyMaterialProperties.addDensity;
 import static supersymmetry.api.unification.material.properties.SuSyMaterialProperties.addElasticity;
+import static supersymmetry.api.unification.material.properties.SuSyMaterialProperties.addExplosive;
 
 import java.lang.reflect.Field;
 import java.util.HashSet;
@@ -20,10 +21,7 @@ import gregtech.api.unification.material.properties.*;
 import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
 import supersymmetry.api.SusyLog;
 import supersymmetry.api.unification.material.info.SuSyMaterialFlags;
-import supersymmetry.api.unification.material.properties.DensityProperty;
-import supersymmetry.api.unification.material.properties.SolidRocketFuelProperty;
-import supersymmetry.api.unification.material.properties.SuSyPropertyKey;
-import supersymmetry.api.unification.material.properties.TanklessFluidPipeProperties;
+import supersymmetry.api.unification.material.properties.*;
 
 public class SusyMaterials {
 
@@ -85,6 +83,9 @@ public class SusyMaterials {
 
     // Fuels
     public static Material LOX;
+
+    // Explosives
+    public static Material Nitroglycerin;
 
     public static void init() {
         SuSyElementMaterials.init();
@@ -215,6 +216,7 @@ public class SusyMaterials {
         }
 
         addDensityProperties();
+        addExplosiveProperties();
         addElasticityProperties();
     }
 
@@ -285,6 +287,13 @@ public class SusyMaterials {
         addDensity(Materials.Yttrium, DensityProperty.of(4.371)); // Y
         addDensity(Materials.Zinc, DensityProperty.of(7.14)); // Zn
         addDensity(Materials.Zirconium, DensityProperty.of(6.446)); // Zr
+
+        // Compounds
+        addDensity(SusyMaterials.Nitroglycerin, DensityProperty.of(1.5931));
+    }
+
+    private static void addExplosiveProperties() {
+        addExplosive(SusyMaterials.Nitroglycerin, ExplosiveProperty.of(1.0, 1.0, 1.0, true)); //Placeholder vals
     }
 
     private static void addElasticityProperties() {
