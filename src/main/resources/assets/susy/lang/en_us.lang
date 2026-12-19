@@ -413,6 +413,7 @@ item.material.oreprefix.electrode=%s Electrode
 item.material.oreprefix.millBall=%s Mill Ball
 item.material.oreprefix.pin=%s Pin
 item.material.oreprefix.target=%s Sputtering Target
+item.material.oreprefix.linerConical=%s Conical Shaped Charge Liner
 
 susy.fluid.supercritical=Supercritical %s
 susy.fluid.impure_slurry=Impure %s Slurry

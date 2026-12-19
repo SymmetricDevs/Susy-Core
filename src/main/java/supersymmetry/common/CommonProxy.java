@@ -224,6 +224,7 @@ public class CommonProxy {
         MetaItems.addOrePrefix(SusyOrePrefix.electrode);
         MetaItems.addOrePrefix(SusyOrePrefix.pin);
         MetaItems.addOrePrefix(SusyOrePrefix.target);
+        MetaItems.addOrePrefix(SusyOrePrefix.linerConical);
 
         Materials.Aluminium.addFlags("continuously_cast");
         SusyGeneratedFluidHandler.init();

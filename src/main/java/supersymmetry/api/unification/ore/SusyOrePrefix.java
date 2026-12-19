@@ -138,6 +138,10 @@ public class SusyOrePrefix {
     public static final OrePrefix target = new OrePrefix("target", GTValues.M, null, SuSyMaterialIconType.target,
             OrePrefix.Flags.ENABLE_UNIFICATION, mat -> mat.hasFlag(SuSyMaterialFlags.GENERATE_SPUTTERING_TARGET));
 
+    // Warfare
+    public static final OrePrefix linerConical = new OrePrefix("linerConical", GTValues.M * 18, null,
+            SuSyMaterialIconType.linerConical, ENABLE_UNIFICATION, mat -> mat.hasProperty(SuSyPropertyKey.ELASTICITY));
+
     static {
         millBall.maxStackSize = 1;
     }
