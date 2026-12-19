@@ -4,6 +4,8 @@ import gregtech.api.unification.material.properties.PropertyKey;
 
 public class SuSyPropertyKey {
 
+    public static final PropertyKey<DensityProperty> DENSITY = new PropertyKey<>("density",
+            DensityProperty.class);
     public static final PropertyKey<ElasticityProperty> ELASTICITY = new PropertyKey<>("elasticity",
             ElasticityProperty.class);
     public static final PropertyKey<FiberProperty> FIBER = new PropertyKey<>("fiber", FiberProperty.class);

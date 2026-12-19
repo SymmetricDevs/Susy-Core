@@ -1,6 +1,7 @@
 package supersymmetry.common.materials;
 
 import static supersymmetry.api.unification.material.properties.ElasticityProperty.ofBulkModulusAndShearModulus;
+import static supersymmetry.api.unification.material.properties.SuSyMaterialProperties.addDensity;
 import static supersymmetry.api.unification.material.properties.SuSyMaterialProperties.addElasticity;
 
 import java.lang.reflect.Field;
@@ -19,6 +20,7 @@ import gregtech.api.unification.material.properties.*;
 import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
 import supersymmetry.api.SusyLog;
 import supersymmetry.api.unification.material.info.SuSyMaterialFlags;
+import supersymmetry.api.unification.material.properties.DensityProperty;
 import supersymmetry.api.unification.material.properties.SolidRocketFuelProperty;
 import supersymmetry.api.unification.material.properties.SuSyPropertyKey;
 import supersymmetry.api.unification.material.properties.TanklessFluidPipeProperties;
@@ -212,7 +214,77 @@ public class SusyMaterials {
             Materials.Agar.setProperty(SuSyPropertyKey.SOLID_ROCKET_FUEL, new SolidRocketFuelProperty(1, 1, 200, 0));
         }
 
+        addDensityProperties();
         addElasticityProperties();
+    }
+
+    /**
+     * Adds density data to pure element materials.
+     */
+    private static void addDensityProperties() {
+        addDensity(Materials.Aluminium, DensityProperty.of(2.699)); // Al
+        addDensity(Materials.Antimony, DensityProperty.of(6.431)); // Sb
+        addDensity(Materials.Argon, DensityProperty.of(1.72)); // Ar
+        addDensity(Materials.Barium, DensityProperty.of(3.369)); // Ba
+        addDensity(Materials.Beryllium, DensityProperty.of(1.883)); // Be
+        addDensity(Materials.Bismuth, DensityProperty.of(9.485)); // Bi
+        addDensity(Materials.Boron, DensityProperty.of(2.483)); // B
+        addDensity(Materials.Bromine, DensityProperty.of(3.995)); // Br
+        addDensity(Materials.Cadmium, DensityProperty.of(8.368)); // Cd
+        addDensity(Materials.Calcium, DensityProperty.of(1.535)); // Ca
+        addDensity(Materials.Cerium, DensityProperty.of(9.124)); // Ce
+        addDensity(Materials.Chrome, DensityProperty.of(6.599)); // Cr
+        addDensity(Materials.Cobalt, DensityProperty.of(9.026)); // Co
+        addDensity(Materials.Copper, DensityProperty.of(9.219)); // Cu
+        addDensity(Materials.Dysprosium, DensityProperty.of(8.431)); // Dy
+        addDensity(Materials.Gallium, DensityProperty.of(6.038)); // Ga
+        addDensity(Materials.Germanium, DensityProperty.of(5.28)); // Ge
+        addDensity(Materials.Gold, DensityProperty.of(19.283)); // Au
+        addDensity(Materials.Hafnium, DensityProperty.of(13.313)); // Hf
+        addDensity(Materials.Holmium, DensityProperty.of(8.732)); // Ho
+        addDensity(Materials.Indium, DensityProperty.of(7.224)); // In
+        addDensity(Materials.Iodine, DensityProperty.of(4.841)); // I
+        addDensity(Materials.Iridium, DensityProperty.of(22.304)); // Ir
+        addDensity(Materials.Iron, DensityProperty.of(7.903)); // Fe
+        addDensity(Materials.Lanthanum, DensityProperty.of(6.139)); // La
+        addDensity(Materials.Lead, DensityProperty.of(11.08)); // Pb
+        addDensity(Materials.Lithium, DensityProperty.of(0.565)); // Li
+        addDensity(Materials.Lutetium, DensityProperty.of(9.786)); // Lu
+        addDensity(Materials.Magnesium, DensityProperty.of(1.802)); // Mg
+        addDensity(Materials.Molybdenum, DensityProperty.of(10.025)); // Mo
+        addDensity(Materials.Neodymium, DensityProperty.of(6.754)); // Nd
+        addDensity(Materials.Neon, DensityProperty.of(1.816)); // Ne
+        //addDensity(Materials.Neptunium, DensityProperty.of(21.732)); // Np
+        addDensity(Materials.Nickel, DensityProperty.of(9.289)); // Ni
+        addDensity(Materials.Niobium, DensityProperty.of(8.45)); // Nb
+        addDensity(Materials.Osmium, DensityProperty.of(22.36)); // Os
+        addDensity(Materials.Palladium, DensityProperty.of(11.759)); // Pd
+        addDensity(Materials.Platinum, DensityProperty.of(21.135)); // Pt
+        addDensity(Materials.Praseodymium, DensityProperty.of(6.276)); // Pr
+        addDensity(Materials.Rhodium, DensityProperty.of(12.398)); // Rh
+        addDensity(Materials.Ruthenium, DensityProperty.of(12.385)); // Ru
+        addDensity(Materials.Samarium, DensityProperty.of(7.387)); // Sm
+        addDensity(Materials.Scandium, DensityProperty.of(2.985)); // Sc
+        addDensity(Materials.Silicon, DensityProperty.of(2.313)); // Si
+        addDensity(Materials.Silver, DensityProperty.of(10.315)); // Ag
+        addDensity(Materials.Sodium, DensityProperty.of(1.033)); // Na
+        addDensity(Materials.Strontium, DensityProperty.of(2.578)); // Sr
+        addDensity(Materials.Tantalum, DensityProperty.of(16.678)); // Ta
+        addDensity(Materials.Technetium, DensityProperty.of(11.418)); // Tc
+        addDensity(Materials.Tellurium, DensityProperty.of(5.875)); // Te
+        addDensity(Materials.Terbium, DensityProperty.of(8.067)); // Tb
+        addDensity(Materials.Thallium, DensityProperty.of(11.348)); // Tl
+        addDensity(Materials.Thorium, DensityProperty.of(11.987)); // Th
+        addDensity(Materials.Thulium, DensityProperty.of(9.289)); // Tm
+        addDensity(Materials.Tin, DensityProperty.of(5.561)); // Sn
+        addDensity(Materials.Titanium, DensityProperty.of(4.67)); // Ti
+        addDensity(Materials.Tungsten, DensityProperty.of(19.161)); // W
+        addDensity(Materials.Uranium235, DensityProperty.of(20.114)); // U
+        addDensity(Materials.Uranium238, DensityProperty.of(20.114)); // U
+        addDensity(Materials.Vanadium, DensityProperty.of(6.378)); // V
+        addDensity(Materials.Yttrium, DensityProperty.of(4.371)); // Y
+        addDensity(Materials.Zinc, DensityProperty.of(7.14)); // Zn
+        addDensity(Materials.Zirconium, DensityProperty.of(6.446)); // Zr
     }
 
     private static void addElasticityProperties() {

@@ -16,6 +16,49 @@ public class SuSyMaterialProperties {
     private static final Set<PropertyKey<?>> baseTypes = new HashSet<>(Arrays.asList(SuSyPropertyKey.FIBER));
 
     /**
+     * Adds density data to a material.
+     *
+     * @param material the material to add the property to
+     * @param density  density in grams per cubic centimeter
+     * @return the newly created density property
+     */
+    public static DensityProperty addDensity(@NotNull Material material, double density) {
+        DensityProperty property = new DensityProperty(density);
+        addDensity(material, property);
+        return property;
+    }
+
+    /**
+     * Adds an existing density property to a material.
+     *
+     * @param material the material to add the property to
+     * @param property the density property to attach
+     */
+    public static void addDensity(@NotNull Material material, @NotNull DensityProperty property) {
+        material.setProperty(SuSyPropertyKey.DENSITY, property);
+    }
+
+    /**
+     * Gets the density property of a material, if present.
+     *
+     * @param material the material to query
+     * @return the material's density property, or {@code null} if it has none
+     */
+    public static @Nullable DensityProperty getDensity(@NotNull Material material) {
+        return material.getProperty(SuSyPropertyKey.DENSITY);
+    }
+
+    /**
+     * Checks whether a material has density data.
+     *
+     * @param material the material to query
+     * @return {@code true} if the material has a density property
+     */
+    public static boolean hasDensity(@NotNull Material material) {
+        return material.hasProperty(SuSyPropertyKey.DENSITY);
+    }
+
+    /**
      * Adds elasticity data to a material.
      *
      * @param material       the material to add the property to
