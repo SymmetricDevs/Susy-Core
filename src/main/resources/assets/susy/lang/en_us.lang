@@ -1201,6 +1201,17 @@ susy.machine.greenhouse.tooltip.1=Each cell is one additional parallel
 susy.machine.greenhouse.tooltip.2=Max parallels: §c6
 recipemap.greenhouse_plant.name=Greenhouse
 
+susy.machine.large_batch_reactor.name=Large Batch Reactor
+susy.machine.large_cstr.name=Large CSTR
+susy.machine.large_fixed_bed_reactor.name=Large Fixed Bed Reactor
+susy.machine.large_trickle_bed_reactor.name=Large Trickle Bed Reactor
+susy.machine.large_bcr.name=Large Bubble Column Reactor
+recipemap.large_batch_reactor.name=Large Batch Reactor
+recipemap.large_cstr.name=Large Continuous Stirred Tank Reactor
+recipemap.large_fixed_bed_reactor.name=Large Fixed Bed Reactor
+recipemap.large_trickle_bed_reactor.name=Large Trickle Bed Reactor
+recipemap.large_bcr.name=Large Bubble Column Reactor
+
 susy.machine.bath_condenser.name=Bath Condenser
 susy.machine.bath_condenser.tooltip=Only works inside a Cryogenic Distillation Tower
 
