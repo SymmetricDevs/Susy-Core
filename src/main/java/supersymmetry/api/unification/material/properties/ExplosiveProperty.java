@@ -1,0 +1,72 @@
+package supersymmetry.api.unification.material.properties;
+
+import gregtech.api.unification.material.properties.IMaterialProperty;
+import gregtech.api.unification.material.properties.MaterialProperties;
+
+/**
+ * Material property describing explosive materials.
+ * Stores energy density, detonation speed and stability.
+ */
+public final class ExplosiveProperty implements IMaterialProperty {
+
+    /**
+     * Energy density, in J/Kg
+     */
+    private final double energyDensity;
+
+    /**
+     * Detonation speed, in m/s.
+     */
+    private final double speed;
+
+    /**
+     * Wether the explosive should be treated as sensitive or not.
+     */
+    private final boolean isSensitive;
+
+    /**
+     * Creates an explosive property from energy density, detonation speed and sensitivity.
+     *
+     * @param energyDensity  Energy density in J/Kg; must be positive.
+     * @param speed  Detonation speed in m/s; must be positive.
+     * @param isSensitive  Wether the explosive should be handled with care.
+     */
+    public ExplosiveProperty(double energyDensity, double speed, boolean isSensitive) {
+        this.energyDensity = energyDensity;
+        this.speed = speed;
+        this.isSensitive = isSensitive;
+    }
+
+    /**
+     * Verifies the property is applicable.
+     *
+     * @param properties the material properties owning this property
+     */
+    @Override
+    public void verifyProperty(MaterialProperties properties) {
+        if (!properties.hasProperty(SuSyPropertyKey.DENSITY)) {
+            throw new IllegalStateException("Material " + properties.getMaterial() +
+                    " must already have a density property to have an explosive property!");
+        }
+        if (!Double.isFinite(energyDensity) || energyDensity <= 0) {
+            throw new IllegalStateException("Material " + properties.getMaterial() +
+                    " must have a finite, positive energy density for its explosive property!");
+        }
+        if (!Double.isFinite(speed) || speed <= 0) {
+            throw new IllegalStateException("Material " + properties.getMaterial() +
+                    " must have a finite, positive speed for its explosive property!");
+        }
+    }
+
+    public double getEnergyDensity() {
+        return energyDensity;
+    }
+
+    public double getSpeed() {
+        return speed;
+    }
+
+    public boolean isSensitive() {
+        return isSensitive;
+    }
+}
