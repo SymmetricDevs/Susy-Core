@@ -536,6 +536,47 @@ public class SuSyRecipeMaps {
             .setProgressBar(GuiTextures.PROGRESS_BAR_ARC_FURNACE, ProgressWidget.MoveType.HORIZONTAL)
             .setSound(GTSoundEvents.FURNACE);
 
+    public static final RecipeMap<CatalystRecipeBuilder> LARGE_TBR = new RecipeMap<>(
+            "large_trickle_bed_reactor", 2, 0, 3, 2, new CatalystRecipeBuilder(), false)
+            .setSlotOverlay(false, false, SusyGuiTextures.CATALYST_PELLET_OVERLAY)
+            .setSlotOverlay(false, true, GuiTextures.MOLECULAR_OVERLAY_3)
+            .setSlotOverlay(true, true, GuiTextures.MOLECULAR_OVERLAY_3)
+            .setSound(GTSoundEvents.CHEMICAL_REACTOR);
+
+    public static final RecipeMap<CatalystRecipeBuilder> LARGE_FBR = new RecipeMap<>(
+            "large_fixed_bed_reactor", 2, 1, 3, 2, new CatalystRecipeBuilder(), false)
+            .setSlotOverlay(false, false, SusyGuiTextures.CATALYST_BED_OVERLAY)
+            .setSlotOverlay(false, true, GuiTextures.MOLECULAR_OVERLAY_3)
+            .setSlotOverlay(true, true, GuiTextures.MOLECULAR_OVERLAY_3)
+            .setSound(GTSoundEvents.CHEMICAL_REACTOR);
+
+    public static final RecipeMap<CatalystRecipeBuilder> LARGE_BR = new RecipeMap<>(
+            "large_batch_reactor", 3, 3,
+            3, 3, new CatalystRecipeBuilder(), false)
+            .setProgressBar(GuiTextures.PROGRESS_BAR_MIXER, ProgressWidget.MoveType.CIRCULAR)
+            .setSlotOverlay(false, false, false, GuiTextures.DUST_OVERLAY)
+            .setSlotOverlay(false, false, true, GuiTextures.DUST_OVERLAY)
+            .setSlotOverlay(false, true, false, GuiTextures.BEAKER_OVERLAY_3)
+            .setSlotOverlay(false, true, true, GuiTextures.BEAKER_OVERLAY_3)
+            .setSlotOverlay(true, false, false, GuiTextures.DUST_OVERLAY)
+            .setSlotOverlay(true, false, true, GuiTextures.DUST_OVERLAY)
+            .setSlotOverlay(true, true, false, GuiTextures.BEAKER_OVERLAY_3)
+            .setSlotOverlay(true, true, true, GuiTextures.BEAKER_OVERLAY_3)
+            .setSound(GTSoundEvents.CHEMICAL_REACTOR);
+
+    public static final RecipeMap<CatalystRecipeBuilder> LARGE_CSTR = new RecipeMap<>(
+            "large_cstr", 2, 0, 4, 2, new CatalystRecipeBuilder(), false)
+            .setSlotOverlay(false, true, false, GuiTextures.MOLECULAR_OVERLAY_3)
+            .setSlotOverlay(false, true, true, GuiTextures.MOLECULAR_OVERLAY_4)
+            .setSlotOverlay(true, true, GuiTextures.VIAL_OVERLAY_2).setSound(GTSoundEvents.CHEMICAL_REACTOR);
+
+    public static final RecipeMap<CatalystRecipeBuilder> LARGE_BCR = new RecipeMap<>(
+            "large_bcr", 1, 1, 3, 2, new CatalystRecipeBuilder(), false)
+            .setSlotOverlay(false, false, SusyGuiTextures.LARGE_REACTOR_ITEM_OVERLAY)
+            .setSlotOverlay(false, true, GuiTextures.MOLECULAR_OVERLAY_3)
+            .setSlotOverlay(true, true, GuiTextures.MOLECULAR_OVERLAY_3)
+            .setSound(GTSoundEvents.CHEMICAL_REACTOR);
+
     static {
         SuSyRecipeMaps.ADVANCED_ARC_FURNACE.onRecipeBuild(recipeBuilder -> {
             for (var fluidInput : recipeBuilder.getFluidInputs()) {
@@ -550,6 +591,41 @@ public class SuSyRecipeMaps {
                 recipeBuilder -> recipeBuilder.fluidInputs(SusyMaterials.RefractoryGunningMixture.getFluid(50)));
 
         MIXER_RECIPES.onRecipeBuild(recipeBuilder -> SuSyRecipeMaps.BLENDER_RECIPES.recipeBuilder()
+                .inputs(recipeBuilder.getInputs().toArray(new GTRecipeInput[0]))
+                .fluidInputs(recipeBuilder.getFluidInputs()).outputs(recipeBuilder.getOutputs())
+                .chancedOutputs(recipeBuilder.getChancedOutputs()).fluidOutputs(recipeBuilder.getFluidOutputs())
+                .chancedFluidOutputs(recipeBuilder.getChancedFluidOutputs()).cleanroom(recipeBuilder.getCleanroom())
+                .duration(recipeBuilder.getDuration()).EUt(recipeBuilder.getEUt()).buildAndRegister());
+
+        TRICKLE_BED_REACTOR_RECIPES.onRecipeBuild(recipeBuilder -> SuSyRecipeMaps.LARGE_TBR.recipeBuilder()
+                .inputs(recipeBuilder.getInputs().toArray(new GTRecipeInput[0]))
+                .fluidInputs(recipeBuilder.getFluidInputs()).outputs(recipeBuilder.getOutputs())
+                .chancedOutputs(recipeBuilder.getChancedOutputs()).fluidOutputs(recipeBuilder.getFluidOutputs())
+                .chancedFluidOutputs(recipeBuilder.getChancedFluidOutputs()).cleanroom(recipeBuilder.getCleanroom())
+                .duration(recipeBuilder.getDuration()).EUt(recipeBuilder.getEUt()).buildAndRegister());
+
+        FIXED_BED_REACTOR_RECIPES.onRecipeBuild(recipeBuilder -> SuSyRecipeMaps.LARGE_FBR.recipeBuilder()
+                .inputs(recipeBuilder.getInputs().toArray(new GTRecipeInput[0]))
+                .fluidInputs(recipeBuilder.getFluidInputs()).outputs(recipeBuilder.getOutputs())
+                .chancedOutputs(recipeBuilder.getChancedOutputs()).fluidOutputs(recipeBuilder.getFluidOutputs())
+                .chancedFluidOutputs(recipeBuilder.getChancedFluidOutputs()).cleanroom(recipeBuilder.getCleanroom())
+                .duration(recipeBuilder.getDuration()).EUt(recipeBuilder.getEUt()).buildAndRegister());
+
+        BATCH_REACTOR_RECIPES.onRecipeBuild(recipeBuilder -> SuSyRecipeMaps.LARGE_BR.recipeBuilder()
+                .inputs(recipeBuilder.getInputs().toArray(new GTRecipeInput[0]))
+                .fluidInputs(recipeBuilder.getFluidInputs()).outputs(recipeBuilder.getOutputs())
+                .chancedOutputs(recipeBuilder.getChancedOutputs()).fluidOutputs(recipeBuilder.getFluidOutputs())
+                .chancedFluidOutputs(recipeBuilder.getChancedFluidOutputs()).cleanroom(recipeBuilder.getCleanroom())
+                .duration(recipeBuilder.getDuration()).EUt(recipeBuilder.getEUt()).buildAndRegister());
+
+        CSTR_RECIPES.onRecipeBuild(recipeBuilder -> SuSyRecipeMaps.LARGE_CSTR.recipeBuilder()
+                .inputs(recipeBuilder.getInputs().toArray(new GTRecipeInput[0]))
+                .fluidInputs(recipeBuilder.getFluidInputs()).outputs(recipeBuilder.getOutputs())
+                .chancedOutputs(recipeBuilder.getChancedOutputs()).fluidOutputs(recipeBuilder.getFluidOutputs())
+                .chancedFluidOutputs(recipeBuilder.getChancedFluidOutputs()).cleanroom(recipeBuilder.getCleanroom())
+                .duration(recipeBuilder.getDuration()).EUt(recipeBuilder.getEUt()).buildAndRegister());
+
+        BUBBLE_COLUMN_REACTOR_RECIPES.onRecipeBuild(recipeBuilder -> SuSyRecipeMaps.LARGE_BCR.recipeBuilder()
                 .inputs(recipeBuilder.getInputs().toArray(new GTRecipeInput[0]))
                 .fluidInputs(recipeBuilder.getFluidInputs()).outputs(recipeBuilder.getOutputs())
                 .chancedOutputs(recipeBuilder.getChancedOutputs()).fluidOutputs(recipeBuilder.getFluidOutputs())
