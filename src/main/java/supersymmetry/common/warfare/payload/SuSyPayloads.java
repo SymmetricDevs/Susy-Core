@@ -1,6 +1,8 @@
 package supersymmetry.common.warfare.payload;
 
+import supersymmetry.api.warfare.payload.PayloadComponentTypeRegistry;
 import supersymmetry.api.warfare.payload.PayloadFactory;
+import supersymmetry.common.warfare.payload.components.ConicalLinerComponentType;
 
 /**
  * Built-in payload content registration.
@@ -21,6 +23,7 @@ public final class SuSyPayloads {
             return;
         }
         PayloadFactory.register(AssembledPayload.TYPE, AssembledPayload::fromNbt);
+        PayloadComponentTypeRegistry.register(ConicalLinerComponentType.INSTANCE);
         registered = true;
     }
 }

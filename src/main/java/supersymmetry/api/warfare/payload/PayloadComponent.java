@@ -4,6 +4,8 @@ import java.util.Objects;
 
 import net.minecraft.nbt.NBTTagCompound;
 
+import org.jspecify.annotations.Nullable;
+
 /**
  * A finished payload component placed in an ordered payload assembly
  * <p>
@@ -52,6 +54,18 @@ public abstract class PayloadComponent {
      */
     public final boolean requiresEnvelope() {
         return volumeSpec.requiresEnvelope();
+    }
+
+    /**
+     * Resolves this component's occupied volume against the selected envelope
+     *
+     * @param envelope selected payload envelope, or {@code null} when the payload has none
+     * @return the resolved occupied volume in cubic metres
+     * @throws IllegalStateException if this component uses a fractional volume and no envelope was
+     *                               supplied
+     */
+    public final double getResolvedVolumeCubicMetres(@Nullable PayloadEnvelope envelope) {
+        return volumeSpec.resolveCubicMetres(envelope);
     }
 
     /**
