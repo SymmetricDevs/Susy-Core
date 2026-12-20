@@ -1,6 +1,5 @@
 package supersymmetry.common.warfare.payload;
 
-import java.util.List;
 import java.util.Objects;
 
 import supersymmetry.api.warfare.payload.Payload;
@@ -76,6 +75,6 @@ public final class PayloadDerivationEngine {
         }
 
         return new PayloadProfile(envelope, envelopeVolume, occupiedVolume, voidVolume, totalMass,
-                context.getDiagnostics(), List.of());
+                context.getDiagnostics());
     }
 }

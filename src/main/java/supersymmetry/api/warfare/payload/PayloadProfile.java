@@ -3,15 +3,13 @@ package supersymmetry.api.warfare.payload;
 import java.util.List;
 import java.util.Objects;
 
-import net.minecraft.util.ResourceLocation;
-
 import org.jspecify.annotations.Nullable;
 
 /**
  * Immutable result of deriving a {@link Payload}.
  * <p>
- * A profile records the resolved volume totals, total component mass, diagnostics, and derived
- * payload kinds. The profile never stores the payload's component instances or any resolved per-component state.
+ * A profile records the resolved volume totals, total component mass, and diagnostics. The
+ * profile never stores the payload's component instances or any resolved per-component state.
  * Lists are exposed as unmodifiable snapshots and diagnostics keep their component indices.
  */
 public final class PayloadProfile {
@@ -22,7 +20,6 @@ public final class PayloadProfile {
     private final double voidVolumeCubicMetres;
     private final double totalMassKilograms;
     private final List<PayloadDiagnostic> diagnostics;
-    private final List<ResourceLocation> kinds;
 
     /**
      * Creates an immutable payload profile.
@@ -38,9 +35,8 @@ public final class PayloadProfile {
      *                                  non-negative
      * @param totalMassKilograms        total component mass in kilograms; finite and non-negative
      * @param diagnostics               validation and derivation diagnostics
-     * @param kinds                     derived payload kind identifiers
-     * @throws NullPointerException     if any list is {@code null} or contains a {@code null}
-     *                                  element
+     * @throws NullPointerException     if {@code diagnostics} is {@code null} or contains a
+     *                                  {@code null} element
      * @throws IllegalArgumentException if a volume or mass is not finite or is negative
      */
     public PayloadProfile(@Nullable PayloadEnvelope envelope,
@@ -48,8 +44,7 @@ public final class PayloadProfile {
                           double occupiedVolumeCubicMetres,
                           double voidVolumeCubicMetres,
                           double totalMassKilograms,
-                          List<PayloadDiagnostic> diagnostics,
-                          List<ResourceLocation> kinds) {
+                          List<PayloadDiagnostic> diagnostics) {
         this.envelope = envelope;
         this.envelopeVolumeCubicMetres = requireFiniteNonNegative(envelopeVolumeCubicMetres,
                 "Envelope volume");
@@ -58,7 +53,6 @@ public final class PayloadProfile {
         this.voidVolumeCubicMetres = requireFiniteNonNegative(voidVolumeCubicMetres, "Void volume");
         this.totalMassKilograms = requireFiniteNonNegative(totalMassKilograms, "Total mass");
         this.diagnostics = List.copyOf(Objects.requireNonNull(diagnostics, "Diagnostics must not be null"));
-        this.kinds = List.copyOf(Objects.requireNonNull(kinds, "Payload kinds must not be null"));
     }
 
     /**
@@ -105,13 +99,6 @@ public final class PayloadProfile {
     }
 
     /**
-     * @return an unmodifiable snapshot of derived payload kind identifiers in derivation order
-     */
-    public List<ResourceLocation> getKinds() {
-        return kinds;
-    }
-
-    /**
      * @return {@code true} if any diagnostic has error severity
      */
     public boolean hasErrors() {
@@ -146,14 +133,13 @@ public final class PayloadProfile {
                 Double.compare(that.voidVolumeCubicMetres, voidVolumeCubicMetres) == 0 &&
                 Double.compare(that.totalMassKilograms, totalMassKilograms) == 0 &&
                 Objects.equals(envelope, that.envelope) &&
-                diagnostics.equals(that.diagnostics) &&
-                kinds.equals(that.kinds);
+                diagnostics.equals(that.diagnostics);
     }
 
     @Override
     public int hashCode() {
         return Objects.hash(envelope, envelopeVolumeCubicMetres, occupiedVolumeCubicMetres,
-                voidVolumeCubicMetres, totalMassKilograms, diagnostics, kinds);
+                voidVolumeCubicMetres, totalMassKilograms, diagnostics);
     }
 
     @Override
@@ -163,7 +149,6 @@ public final class PayloadProfile {
                 ", occupiedVolume=" + occupiedVolumeCubicMetres +
                 ", voidVolume=" + voidVolumeCubicMetres +
                 ", totalMassKilograms=" + totalMassKilograms +
-                ", diagnostics=" + diagnostics.size() +
-                ", kinds=" + kinds + "}";
+                ", diagnostics=" + diagnostics.size() + "}";
     }
 }
