@@ -2840,6 +2840,11 @@ susy.warfare.artillery.unhittable=Target not hittable
 metaitem.shell.artillery.50mm.name=50 mm Artillery Shell
 metaitem.shell.artillery.380mm.name=380 mm Artillery Shell
 
+metaitem.fuze.impact.name=Impact Fuze
+metaitem.fuze.distance.name=Distance Fuze
+metaitem.fuze.altitude.name=Altitude Fuze
+metaitem.fuze.delayed.name=Delayed Fuze
+
 susy.shell.tooltip.invalid_payload=Invalid shell payload
 susy.shell.tooltip.envelope_mismatch=Payload envelope does not match shell size
 susy.shell.tooltip.casing=Casing: %s
