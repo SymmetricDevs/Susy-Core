@@ -4,9 +4,12 @@ import java.util.Objects;
 
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.util.ResourceLocation;
+import net.minecraftforge.common.util.Constants;
 
 import org.jspecify.annotations.Nullable;
 
+import gregtech.api.GregTechAPI;
 import gregtech.api.unification.OreDictUnifier;
 import gregtech.api.unification.material.Material;
 import supersymmetry.api.unification.material.properties.DensityProperty;
@@ -51,8 +54,13 @@ public final class ExplosiveChargeComponent extends PayloadComponent {
     /** Diagnostic code for an explosive property whose detonation speed is not usable. */
     public static final String DIAGNOSTIC_INVALID_DETONATION_SPEED = "invalid_detonation_speed";
 
-    private final String materialKey;
-    private final @Nullable Material material;
+    private String materialKey;
+    private @Nullable Material material;
+
+    ExplosiveChargeComponent(ExplosiveChargeComponentType type) {
+        super(type);
+        this.materialKey = "";
+    }
 
     ExplosiveChargeComponent(ExplosiveChargeComponentType type, VolumeSpec volumeSpec, String materialKey,
                              @Nullable Material material) {
@@ -202,6 +210,26 @@ public final class ExplosiveChargeComponent extends PayloadComponent {
     @Override
     protected void writeComponentData(NBTTagCompound tag) {
         tag.setString(NBT_MATERIAL, materialKey);
+    }
+
+    @Override
+    protected void readComponentData(NBTTagCompound tag) {
+        if (!tag.hasKey(NBT_MATERIAL, Constants.NBT.TAG_STRING)) {
+            throw new IllegalArgumentException("Explosive charge component is missing its material key");
+        }
+        String parsedMaterialKey = tag.getString(NBT_MATERIAL);
+        if (parsedMaterialKey.isEmpty()) {
+            throw new IllegalArgumentException("Explosive charge component material key must not be empty");
+        }
+        try {
+            new ResourceLocation(parsedMaterialKey);
+        } catch (RuntimeException e) {
+            throw new IllegalArgumentException("Invalid explosive charge material key '" +
+                    parsedMaterialKey + "'", e);
+        }
+        Material parsedMaterial = GregTechAPI.materialManager.getMaterial(parsedMaterialKey);
+        this.materialKey = parsedMaterialKey;
+        this.material = parsedMaterial;
     }
 
     @Override

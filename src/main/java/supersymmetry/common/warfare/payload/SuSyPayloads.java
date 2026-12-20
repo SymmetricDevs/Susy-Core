@@ -23,7 +23,7 @@ public final class SuSyPayloads {
         if (registered) {
             return;
         }
-        PayloadFactory.register(AssembledPayload.TYPE, AssembledPayload::fromNbt);
+        PayloadFactory.register(AssembledPayload.TYPE, AssembledPayload::new);
         PayloadComponentTypeRegistry.register(ConicalLinerComponentType.INSTANCE);
         PayloadComponentTypeRegistry.register(ExplosiveChargeComponentType.INSTANCE);
         registered = true;

@@ -3,9 +3,12 @@ package supersymmetry.common.warfare.payload.components;
 import java.util.Objects;
 
 import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.util.ResourceLocation;
+import net.minecraftforge.common.util.Constants;
 
 import org.jspecify.annotations.Nullable;
 
+import gregtech.api.GregTechAPI;
 import gregtech.api.unification.material.Material;
 import supersymmetry.api.unification.material.properties.DensityProperty;
 import supersymmetry.api.unification.material.properties.ElasticityProperty;
@@ -51,8 +54,13 @@ public final class ConicalLinerComponent extends PayloadComponent {
     private static final double TAN_HALF_CONE_ANGLE = Math.tan(Math.toRadians(CONE_ANGLE_DEGREES / 2.0D));
     private static final double CONE_SHAPE_FACTOR = WALL_THICKNESS_RATIO * (2.0D - WALL_THICKNESS_RATIO);
 
-    private final String materialKey;
-    private final @Nullable Material material;
+    private String materialKey;
+    private @Nullable Material material;
+
+    ConicalLinerComponent(ConicalLinerComponentType type) {
+        super(type);
+        this.materialKey = "";
+    }
 
     ConicalLinerComponent(ConicalLinerComponentType type, VolumeSpec volumeSpec, String materialKey,
                           @Nullable Material material) {
@@ -156,6 +164,25 @@ public final class ConicalLinerComponent extends PayloadComponent {
     @Override
     protected void writeComponentData(NBTTagCompound tag) {
         tag.setString(NBT_MATERIAL, materialKey);
+    }
+
+    @Override
+    protected void readComponentData(NBTTagCompound tag) {
+        if (!tag.hasKey(NBT_MATERIAL, Constants.NBT.TAG_STRING)) {
+            throw new IllegalArgumentException("Conical liner component is missing its material key");
+        }
+        String parsedMaterialKey = tag.getString(NBT_MATERIAL);
+        if (parsedMaterialKey.isEmpty()) {
+            throw new IllegalArgumentException("Conical liner component material key must not be empty");
+        }
+        try {
+            new ResourceLocation(parsedMaterialKey);
+        } catch (RuntimeException e) {
+            throw new IllegalArgumentException("Invalid conical liner material key '" + parsedMaterialKey + "'", e);
+        }
+        Material parsedMaterial = GregTechAPI.materialManager.getMaterial(parsedMaterialKey);
+        this.materialKey = parsedMaterialKey;
+        this.material = parsedMaterial;
     }
 
     @Override

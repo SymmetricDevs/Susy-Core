@@ -4,7 +4,6 @@ import java.util.Objects;
 
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.ResourceLocation;
-import net.minecraftforge.common.util.Constants;
 
 /**
  * A registered kind of payload component.
@@ -39,8 +38,8 @@ public abstract class PayloadComponentType<T extends PayloadComponent> {
     }
 
     /**
-     * Reads a component of this type from NBT written by {@link PayloadComponent#writeToNbt()}.
-     * The common type and volume fields are validated before the type-specific data is read.
+     * Reads a component of this type from NBT written by {@link PayloadComponent#serializeNBT()}.
+     * The created component is populated through {@link PayloadComponent#deserializeNBT(NBTTagCompound)}.
      *
      * @param tag component NBT
      * @return the reconstructed component
@@ -50,25 +49,18 @@ public abstract class PayloadComponentType<T extends PayloadComponent> {
      */
     public final T readFromNbt(NBTTagCompound tag) {
         Objects.requireNonNull(tag, "Component NBT must not be null");
-        String storedType = tag.getString(PayloadComponent.NBT_TYPE);
-        if (!id.toString().equals(storedType)) {
-            throw new IllegalArgumentException("Expected component type '" + id + "', got '" + storedType + "'");
-        }
-        if (!tag.hasKey(PayloadComponent.NBT_VOLUME, Constants.NBT.TAG_COMPOUND)) {
-            throw new IllegalArgumentException("Component of type '" + id + "' is missing its volume spec");
-        }
-        VolumeSpec volumeSpec = VolumeSpec.readFromNbt(tag.getCompoundTag(PayloadComponent.NBT_VOLUME));
-        return readComponent(tag, volumeSpec);
+        T component = Objects.requireNonNull(createComponent(), "Component type '" + id +
+                "' returned a null component");
+        component.deserializeNBT(tag);
+        return component;
     }
 
     /**
-     * Reconstructs a component from its NBT with the common fields already validated
+     * Creates an empty component instance of this type for NBT deserialization.
      *
-     * @param tag        component NBT
-     * @param volumeSpec volume spec read from {@code tag}
-     * @return the reconstructed component
+     * @return a new component instance
      */
-    protected abstract T readComponent(NBTTagCompound tag, VolumeSpec volumeSpec);
+    protected abstract T createComponent();
 
     @Override
     public String toString() {

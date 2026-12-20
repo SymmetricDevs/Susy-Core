@@ -2,11 +2,8 @@ package supersymmetry.common.warfare.payload.components;
 
 import java.util.Objects;
 
-import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.ResourceLocation;
-import net.minecraftforge.common.util.Constants;
 
-import gregtech.api.GregTechAPI;
 import gregtech.api.unification.material.Material;
 import supersymmetry.api.warfare.payload.PayloadComponentType;
 import supersymmetry.api.warfare.payload.VolumeSpec;
@@ -45,20 +42,7 @@ public final class ConicalLinerComponentType extends PayloadComponentType<Conica
     }
 
     @Override
-    protected ConicalLinerComponent readComponent(NBTTagCompound tag, VolumeSpec volumeSpec) {
-        if (!tag.hasKey(ConicalLinerComponent.NBT_MATERIAL, Constants.NBT.TAG_STRING)) {
-            throw new IllegalArgumentException("Conical liner component is missing its material key");
-        }
-        String materialKey = tag.getString(ConicalLinerComponent.NBT_MATERIAL);
-        if (materialKey.isEmpty()) {
-            throw new IllegalArgumentException("Conical liner component material key must not be empty");
-        }
-        try {
-            new ResourceLocation(materialKey);
-        } catch (RuntimeException e) {
-            throw new IllegalArgumentException("Invalid conical liner material key '" + materialKey + "'", e);
-        }
-        Material material = GregTechAPI.materialManager.getMaterial(materialKey);
-        return new ConicalLinerComponent(this, volumeSpec, materialKey, material);
+    protected ConicalLinerComponent createComponent() {
+        return new ConicalLinerComponent(this);
     }
 }

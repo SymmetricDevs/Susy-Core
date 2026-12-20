@@ -30,8 +30,13 @@ public final class AssembledPayload extends Payload {
     /** NBT key holding the ordered list of components. */
     public static final String NBT_COMPONENTS = "components";
 
-    private final @Nullable ResourceLocation envelopeId;
-    private final List<PayloadComponent> components;
+    private @Nullable ResourceLocation envelopeId;
+    private List<PayloadComponent> components = new ArrayList<>();
+
+    /**
+     * Creates an empty assembled payload for NBT deserialization.
+     */
+    public AssembledPayload() {}
 
     /**
      * Creates an assembled payload
@@ -43,49 +48,16 @@ public final class AssembledPayload extends Payload {
      */
     public AssembledPayload(@Nullable ResourceLocation envelopeId, List<PayloadComponent> components) {
         this.envelopeId = envelopeId;
-        this.components = List.copyOf(Objects.requireNonNull(components, "Payload components must not be null"));
+        this.components = copyComponents(components);
     }
 
-    /**
-     * Reads an assembled payload from NBT written by {@link Payload#writeToNbt()}.
-     *
-     * @param tag payload NBT
-     * @return the reconstructed payload
-     * @throws NullPointerException     if {@code tag} is {@code null}
-     * @throws IllegalArgumentException if the envelope ID or a component is malformed, unregistered,
-     *                                  or missing required fields
-     */
-    public static AssembledPayload fromNbt(NBTTagCompound tag) {
-        Objects.requireNonNull(tag, "Payload NBT must not be null");
-        ResourceLocation envelopeId = null;
-        if (tag.hasKey(NBT_ENVELOPE, Constants.NBT.TAG_STRING)) {
-            String rawEnvelope = tag.getString(NBT_ENVELOPE);
-            try {
-                envelopeId = new ResourceLocation(rawEnvelope);
-            } catch (RuntimeException e) {
-                throw new IllegalArgumentException("Invalid payload envelope ID '" + rawEnvelope + "'", e);
-            }
-        } else if (tag.hasKey(NBT_ENVELOPE)) {
-            throw new IllegalArgumentException("Payload envelope reference must be a string");
+    private static List<PayloadComponent> copyComponents(List<PayloadComponent> components) {
+        Objects.requireNonNull(components, "Payload components must not be null");
+        List<PayloadComponent> copy = new ArrayList<>(components.size());
+        for (PayloadComponent component : components) {
+            copy.add(Objects.requireNonNull(component, "Payload component must not be null"));
         }
-
-        List<PayloadComponent> components = new ArrayList<>();
-        if (tag.hasKey(NBT_COMPONENTS, Constants.NBT.TAG_LIST)) {
-            NBTTagList componentList = tag.getTagList(NBT_COMPONENTS, Constants.NBT.TAG_COMPOUND);
-            for (int i = 0; i < componentList.tagCount(); i++) {
-                NBTTagCompound componentTag = componentList.getCompoundTagAt(i);
-                try {
-                    components.add(readComponent(componentTag));
-                } catch (RuntimeException e) {
-                    throw new IllegalArgumentException("Invalid payload component at index " + i + ": " +
-                            e.getMessage(), e);
-                }
-            }
-        } else if (tag.hasKey(NBT_COMPONENTS)) {
-            throw new IllegalArgumentException("Payload components must be an NBT list");
-        }
-
-        return new AssembledPayload(envelopeId, components);
+        return copy;
     }
 
     private static PayloadComponent readComponent(NBTTagCompound componentTag) {
@@ -125,8 +97,45 @@ public final class AssembledPayload extends Payload {
         }
         NBTTagList componentList = new NBTTagList();
         for (PayloadComponent component : components) {
-            componentList.appendTag(component.writeToNbt());
+            componentList.appendTag(component.serializeNBT());
         }
         tag.setTag(NBT_COMPONENTS, componentList);
+    }
+
+    @Override
+    protected void readPayloadData(NBTTagCompound tag) {
+        ResourceLocation parsedEnvelopeId = null;
+        if (tag.hasKey(NBT_ENVELOPE, Constants.NBT.TAG_STRING)) {
+            String rawEnvelope = tag.getString(NBT_ENVELOPE);
+            try {
+                parsedEnvelopeId = new ResourceLocation(rawEnvelope);
+            } catch (RuntimeException e) {
+                throw new IllegalArgumentException("Invalid payload envelope ID '" + rawEnvelope + "'", e);
+            }
+        } else if (tag.hasKey(NBT_ENVELOPE)) {
+            throw new IllegalArgumentException("Payload envelope reference must be a string");
+        }
+
+        List<PayloadComponent> parsedComponents = new ArrayList<>();
+        if (tag.hasKey(NBT_COMPONENTS, Constants.NBT.TAG_LIST)) {
+            NBTTagList componentList = (NBTTagList) tag.getTag(NBT_COMPONENTS);
+            if (componentList.tagCount() > 0 && componentList.getTagType() != Constants.NBT.TAG_COMPOUND) {
+                throw new IllegalArgumentException("Payload components list must contain compound entries");
+            }
+            for (int i = 0; i < componentList.tagCount(); i++) {
+                NBTTagCompound componentTag = componentList.getCompoundTagAt(i);
+                try {
+                    parsedComponents.add(readComponent(componentTag));
+                } catch (RuntimeException e) {
+                    throw new IllegalArgumentException("Invalid payload component at index " + i + ": " +
+                            e.getMessage(), e);
+                }
+            }
+        } else if (tag.hasKey(NBT_COMPONENTS)) {
+            throw new IllegalArgumentException("Payload components must be an NBT list");
+        }
+
+        this.envelopeId = parsedEnvelopeId;
+        this.components = parsedComponents;
     }
 }

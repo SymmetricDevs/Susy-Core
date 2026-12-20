@@ -3,13 +3,10 @@ package supersymmetry.common.warfare.payload.components;
 import java.util.Objects;
 
 import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.ResourceLocation;
-import net.minecraftforge.common.util.Constants;
 
 import org.jspecify.annotations.Nullable;
 
-import gregtech.api.GregTechAPI;
 import gregtech.api.unification.OreDictUnifier;
 import gregtech.api.unification.material.Material;
 import gregtech.api.unification.ore.OrePrefix;
@@ -95,20 +92,7 @@ public final class ExplosiveChargeComponentType extends PayloadComponentType<Exp
     }
 
     @Override
-    protected ExplosiveChargeComponent readComponent(NBTTagCompound tag, VolumeSpec volumeSpec) {
-        if (!tag.hasKey(ExplosiveChargeComponent.NBT_MATERIAL, Constants.NBT.TAG_STRING)) {
-            throw new IllegalArgumentException("Explosive charge component is missing its material key");
-        }
-        String materialKey = tag.getString(ExplosiveChargeComponent.NBT_MATERIAL);
-        if (materialKey.isEmpty()) {
-            throw new IllegalArgumentException("Explosive charge component material key must not be empty");
-        }
-        try {
-            new ResourceLocation(materialKey);
-        } catch (RuntimeException e) {
-            throw new IllegalArgumentException("Invalid explosive charge material key '" + materialKey + "'", e);
-        }
-        Material material = GregTechAPI.materialManager.getMaterial(materialKey);
-        return new ExplosiveChargeComponent(this, volumeSpec, materialKey, material);
+    protected ExplosiveChargeComponent createComponent() {
+        return new ExplosiveChargeComponent(this);
     }
 }
