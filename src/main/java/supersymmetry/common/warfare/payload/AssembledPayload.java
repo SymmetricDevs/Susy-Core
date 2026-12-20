@@ -1,5 +1,7 @@
 package supersymmetry.common.warfare.payload;
 
+import static supersymmetry.api.util.SuSyUtility.susyId;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -24,7 +26,7 @@ import supersymmetry.api.warfare.payload.PayloadComponentTypeRegistry;
 public final class AssembledPayload extends Payload {
 
     /** Discriminator of the standard assembled payload. */
-    public static final ResourceLocation TYPE = new ResourceLocation("susy", "assembled");
+    public static final ResourceLocation TYPE = susyId("assembled");
     /** NBT key holding the selected envelope ID; absent when no envelope is selected. */
     public static final String NBT_ENVELOPE = "envelope";
     /** NBT key holding the ordered list of components. */

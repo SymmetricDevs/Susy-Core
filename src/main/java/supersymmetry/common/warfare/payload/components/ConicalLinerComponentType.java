@@ -1,5 +1,7 @@
 package supersymmetry.common.warfare.payload.components;
 
+import static supersymmetry.api.util.SuSyUtility.susyId;
+
 import java.util.Objects;
 
 import net.minecraft.util.ResourceLocation;
@@ -17,7 +19,7 @@ import supersymmetry.api.warfare.payload.VolumeSpec;
 public final class ConicalLinerComponentType extends PayloadComponentType<ConicalLinerComponent> {
 
     /** Stable component type identifier. */
-    public static final ResourceLocation ID = new ResourceLocation("susy", "conical_liner");
+    public static final ResourceLocation ID = susyId("conical_liner");
     /** Default fraction of the envelope cavity occupied by a conical liner. */
     public static final double DEFAULT_VOLUME_FRACTION = 0.2D;
     /** Fixed default sizing for newly created conical liners. */

@@ -1,5 +1,7 @@
 package supersymmetry.common.warfare.payload.components;
 
+import static supersymmetry.api.util.SuSyUtility.susyId;
+
 import java.util.Objects;
 
 import net.minecraft.item.ItemStack;
@@ -25,7 +27,7 @@ import supersymmetry.api.warfare.payload.VolumeSpec;
 public final class ExplosiveChargeComponentType extends PayloadComponentType<ExplosiveChargeComponent> {
 
     /** Stable component type identifier. */
-    public static final ResourceLocation ID = new ResourceLocation("susy", "explosive_charge");
+    public static final ResourceLocation ID = susyId("explosive_charge");
     /** Default fraction of the envelope cavity occupied by an explosive charge. */
     public static final double DEFAULT_VOLUME_FRACTION = 0.2D;
     /** Fixed default sizing for newly created explosive charges. */
