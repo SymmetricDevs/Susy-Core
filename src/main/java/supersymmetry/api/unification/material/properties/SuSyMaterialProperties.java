@@ -16,6 +16,23 @@ public class SuSyMaterialProperties {
     private static final Set<PropertyKey<?>> baseTypes = new HashSet<>(Arrays.asList(SuSyPropertyKey.FIBER));
 
     /**
+     * Creates and attaches an explosive property to a material.
+     *
+     * @param material      the material to add the property to
+     * @param energyDensity energy density in joules per kilogram
+     * @param molarMass     molar mass in grams per mole
+     * @param speed         detonation speed in metres per second
+     * @param isSensitive   whether the explosive should be treated as sensitive
+     * @return the newly created explosive property
+     */
+    public static ExplosiveProperty addExplosive(@NotNull Material material, double energyDensity,
+                                                 double molarMass, double speed, boolean isSensitive) {
+        ExplosiveProperty property = ExplosiveProperty.of(energyDensity, molarMass, speed, isSensitive);
+        addExplosive(material, property);
+        return property;
+    }
+
+    /**
      * Adds an existing explosive property to a material.
      *
      * @param material the material to add the property to
@@ -23,6 +40,26 @@ public class SuSyMaterialProperties {
      */
     public static void addExplosive(@NotNull Material material, @NotNull ExplosiveProperty property) {
         material.setProperty(SuSyPropertyKey.EXPLOSIVE, property);
+    }
+
+    /**
+     * Gets the explosive property of a material, if present.
+     *
+     * @param material the material to query
+     * @return the material's explosive property, or {@code null} if it has none
+     */
+    public static @Nullable ExplosiveProperty getExplosive(@NotNull Material material) {
+        return material.getProperty(SuSyPropertyKey.EXPLOSIVE);
+    }
+
+    /**
+     * Checks whether a material has explosive data.
+     *
+     * @param material the material to query
+     * @return {@code true} if the material has an explosive property
+     */
+    public static boolean hasExplosive(@NotNull Material material) {
+        return material.hasProperty(SuSyPropertyKey.EXPLOSIVE);
     }
 
     /**
@@ -71,9 +108,9 @@ public class SuSyMaterialProperties {
     /**
      * Adds elasticity data to a material.
      *
-     * @param material       the material to add the property to
-     * @param youngsModulus  Young's modulus in GPa
-     * @param poissonsRatio  Poisson's ratio, strictly between -1 and 0.5
+     * @param material      the material to add the property to
+     * @param youngsModulus Young's modulus in GPa
+     * @param poissonsRatio Poisson's ratio, strictly between -1 and 0.5
      * @return the newly created elasticity property
      */
     public static ElasticityProperty addElasticity(@NotNull Material material, double youngsModulus,

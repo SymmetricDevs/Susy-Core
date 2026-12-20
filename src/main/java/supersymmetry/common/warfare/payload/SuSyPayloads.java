@@ -3,11 +3,12 @@ package supersymmetry.common.warfare.payload;
 import supersymmetry.api.warfare.payload.PayloadComponentTypeRegistry;
 import supersymmetry.api.warfare.payload.PayloadFactory;
 import supersymmetry.common.warfare.payload.components.ConicalLinerComponentType;
+import supersymmetry.common.warfare.payload.components.ExplosiveChargeComponentType;
 
 /**
  * Built-in payload content registration.
- * Call {@link #register()} during startup before payloads are read from NBT. Later milestone steps
- * add built-in component types and the initial envelope here and wire the call into mod startup
+ * Calls {@link #register()} during startup before payloads are read from NBT.
+ * Components should be registered here with their appropriate type.
  */
 public final class SuSyPayloads {
 
@@ -24,6 +25,7 @@ public final class SuSyPayloads {
         }
         PayloadFactory.register(AssembledPayload.TYPE, AssembledPayload::fromNbt);
         PayloadComponentTypeRegistry.register(ConicalLinerComponentType.INSTANCE);
+        PayloadComponentTypeRegistry.register(ExplosiveChargeComponentType.INSTANCE);
         registered = true;
     }
 }
