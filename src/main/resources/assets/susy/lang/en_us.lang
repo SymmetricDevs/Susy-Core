@@ -2836,3 +2836,19 @@ susy.warfare.artillery.targetz=Target Z
 susy.warfare.artillery.anglemode=High angle
 susy.warfare.artillery.flight_time=Flight time: %s s
 susy.warfare.artillery.unhittable=Target not hittable
+
+metaitem.shell.artillery.50mm.name=50 mm Artillery Shell
+metaitem.shell.artillery.380mm.name=380 mm Artillery Shell
+
+susy.shell.tooltip.invalid_payload=Invalid shell payload
+susy.shell.tooltip.envelope_mismatch=Payload envelope does not match shell size
+susy.shell.tooltip.casing=Casing: %s
+susy.shell.tooltip.casing_missing=Casing material missing
+susy.shell.tooltip.casing_invalid=Casing material is not registered: %s
+susy.shell.tooltip.casing_invalid_density=Casing material has no usable density
+susy.shell.tooltip.volume=Volume used: %s / %s L (%s L void)
+susy.shell.tooltip.mass=Total mass: %s kg
+susy.shell.tooltip.component=%s. %s
+susy.shell.tooltip.component.conical_liner=Conical liner: %s (%s L, %s kg)
+susy.shell.tooltip.component.explosive_charge=Explosive charge: %s (%s L, %s kg)
+susy.shell.tooltip.diagnostic=- %s

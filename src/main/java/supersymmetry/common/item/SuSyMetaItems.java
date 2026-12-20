@@ -36,6 +36,8 @@ import supersymmetry.common.blocks.SuSyBlocks;
 import supersymmetry.common.item.armor.SuSyMetaArmor;
 import supersymmetry.common.item.behavior.*;
 import supersymmetry.common.item.behavior.ElectrodeDurabilityManager;
+import supersymmetry.common.warfare.ammunition.PayloadShellBehaviour;
+import supersymmetry.common.warfare.payload.SuSyPayloads;
 
 public class SuSyMetaItems {
 
@@ -65,6 +67,8 @@ public class SuSyMetaItems {
     public static MetaValueItem ENTITY_PROMOTER;
     public static MetaValueItem HYPER_DEFOLIANT;
     public static MetaValueItem SKYWATCH_CHIP;
+    public static MetaValueItem ARTILLERY_SHELL_50MM;
+    public static MetaValueItem ARTILLERY_SHELL_380MM;
 
     public static MetaValueItem DATA_CARD;
     public static MetaValueItem DATA_CARD_ACTIVE;
@@ -218,6 +222,10 @@ public class SuSyMetaItems {
                 .addComponents(new HyperDefoliantBehavior());
         SKYWATCH_CHIP = metaItem.addItem(30, "skywatch_chip").setMaxStackSize(1)
                 .addComponents(SkywatchChipBehaviour.INSTANCE);
+        ARTILLERY_SHELL_50MM = metaItem.addItem(31, "shell.artillery.50mm").setMaxStackSize(64)
+                .addComponents(new PayloadShellBehaviour(SuSyPayloads.ARTILLERY_SHELL_50MM));
+        ARTILLERY_SHELL_380MM = metaItem.addItem(32, "shell.artillery.380mm").setMaxStackSize(1)
+                .addComponents(new PayloadShellBehaviour(SuSyPayloads.ARTILLERY_SHELL_380MM));
     }
 
     private static void addExtraBehaviours() {
