@@ -69,6 +69,17 @@ public abstract class PayloadComponent {
     }
 
     /**
+     * Computes this component's mass from its material or item-defined properties and its
+     * resolved occupied volume.
+     *
+     * @param envelope selected payload envelope, or {@code null} when none is needed
+     * @return component mass in kilograms
+     * @throws IllegalStateException if required material properties are unavailable or if a
+     *                               fractional volume has no envelope
+     */
+    public abstract double getMassKilograms(@Nullable PayloadEnvelope envelope);
+
+    /**
      * Serializes this component, including its type discriminator and volume spec, to a new NBT
      * compound.
      *

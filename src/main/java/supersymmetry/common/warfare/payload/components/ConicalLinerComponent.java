@@ -147,6 +147,7 @@ public final class ConicalLinerComponent extends PayloadComponent {
      * @throws IllegalStateException if the material is unregistered or lacks density, or if a
      *                               fractional volume has no envelope
      */
+    @Override
     public double getMassKilograms(@Nullable PayloadEnvelope envelope) {
         return SusyUnits.massKilograms(getDensityGramsPerCubicCentimetre(),
                 getResolvedVolumeCubicMetres(envelope));
