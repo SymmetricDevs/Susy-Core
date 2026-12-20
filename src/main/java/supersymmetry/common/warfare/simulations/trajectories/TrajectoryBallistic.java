@@ -33,8 +33,6 @@ import supersymmetry.api.warfare.simulation.trajectory.ITrajectory;
  */
 public class TrajectoryBallistic implements ITrajectory {
 
-    private static final double TICKS_PER_SECOND = 20.0;
-    private static final double SECONDS_PER_TICK = 1.0 / TICKS_PER_SECOND;
     /** Position of the projectile, in metres, at {@link #startTime}. */
     protected Vec3d initialPos;
     /** Velocity of the projectile, in metres per second, at {@link #startTime}. */
@@ -97,18 +95,6 @@ public class TrajectoryBallistic implements ITrajectory {
     private void cacheParameters() {
         this.gravity = new Vec3d(0.0, -g, 0.0);
         this.finalVel = getVelocityAtTime(endTime);
-    }
-
-    /**
-     * Converts a global simulation time to the number of seconds elapsed since {@link #startTime}.
-     *
-     * @param time
-     *             the global simulation time, in ticks (twentieths of a second)
-     * @return the elapsed time in seconds, which may be negative if {@code time} precedes the
-     *         start of the trajectory
-     */
-    private double elapsedSeconds(long time) {
-        return (time - startTime) * SECONDS_PER_TICK;
     }
 
     /**

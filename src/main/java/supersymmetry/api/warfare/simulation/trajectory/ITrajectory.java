@@ -6,6 +6,9 @@ import net.minecraftforge.common.util.INBTSerializable;
 
 public interface ITrajectory extends INBTSerializable<NBTTagCompound> {
 
+    double TICKS_PER_SECOND = 20.0;
+    double SECONDS_PER_TICK = 1.0 / TICKS_PER_SECOND;
+
     public Vec3d getPosAtTime(long time);
 
     public Vec3d getVelocityAtTime(long time);
@@ -36,6 +39,18 @@ public interface ITrajectory extends INBTSerializable<NBTTagCompound> {
     default NBTTagCompound serializeNBT()
     {
         return this.writeToNBT(new NBTTagCompound());
+    }
+
+    /**
+     * Converts a global simulation time to the number of seconds elapsed since {@link #getInitialTime()}.
+     *
+     * @param time
+     *             the global simulation time, in ticks (twentieths of a second)
+     * @return the elapsed time in seconds, which may be negative if {@code time} precedes the
+     *         start of the trajectory
+     */
+    default double elapsedSeconds(long time) {
+        return (time - getInitialTime()) * SECONDS_PER_TICK;
     }
 
 }
