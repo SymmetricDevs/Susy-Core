@@ -4,9 +4,16 @@ import static supersymmetry.api.util.SuSyUtility.susyId;
 
 import java.util.Objects;
 
+import net.minecraft.item.ItemStack;
 import net.minecraft.util.ResourceLocation;
 
+import org.jspecify.annotations.Nullable;
+
+import gregtech.api.unification.OreDictUnifier;
 import gregtech.api.unification.material.Material;
+import gregtech.api.unification.ore.OrePrefix;
+import gregtech.api.unification.stack.UnificationEntry;
+import supersymmetry.api.unification.ore.SusyOrePrefix;
 import supersymmetry.api.warfare.payload.PayloadComponentType;
 import supersymmetry.api.warfare.payload.VolumeSpec;
 
@@ -32,6 +39,13 @@ public final class ConicalLinerComponentType extends PayloadComponentType<Conica
     }
 
     /**
+     * @return the ore prefix whose finished items represent conical liners
+     */
+    public OrePrefix getOrePrefix() {
+        return SusyOrePrefix.linerConical;
+    }
+
+    /**
      * Creates a conical liner with this type's fixed shape and default envelope-fraction sizing.
      *
      * @param material liner material
@@ -41,6 +55,40 @@ public final class ConicalLinerComponentType extends PayloadComponentType<Conica
     public ConicalLinerComponent create(Material material) {
         Objects.requireNonNull(material, "Liner material must not be null");
         return new ConicalLinerComponent(this, DEFAULT_VOLUME_SPEC, material.getRegistryName(), material);
+    }
+
+    /**
+     * Resolves the material of a finished conical liner item.
+     *
+     * @param itemStack finished conical liner item stack, or {@code null}
+     * @return the liner material, or {@code null} if the stack is not a conical liner item
+     */
+    public static @Nullable Material getMaterial(@Nullable ItemStack itemStack) {
+        if (itemStack == null || itemStack.isEmpty()) {
+            return null;
+        }
+        UnificationEntry entry = OreDictUnifier.getUnificationEntry(itemStack);
+        if (entry == null || entry.orePrefix != SusyOrePrefix.linerConical) {
+            return null;
+        }
+        return entry.material;
+    }
+
+    /**
+     * Creates a conical liner from a finished conical liner item stack.
+     *
+     * @param itemStack finished conical liner item stack
+     * @return the new conical liner component
+     * @throws NullPointerException     if {@code itemStack} is {@code null}
+     * @throws IllegalArgumentException if the stack is not a conical liner item
+     */
+    public ConicalLinerComponent create(ItemStack itemStack) {
+        Objects.requireNonNull(itemStack, "Liner item stack must not be null");
+        Material material = getMaterial(itemStack);
+        if (material == null) {
+            throw new IllegalArgumentException("Item stack is not a conical liner component");
+        }
+        return create(material);
     }
 
     @Override

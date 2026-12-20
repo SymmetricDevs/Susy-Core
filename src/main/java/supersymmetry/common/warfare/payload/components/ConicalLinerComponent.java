@@ -2,6 +2,7 @@ package supersymmetry.common.warfare.payload.components;
 
 import java.util.Objects;
 
+import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.common.util.Constants;
@@ -9,10 +10,12 @@ import net.minecraftforge.common.util.Constants;
 import org.jspecify.annotations.Nullable;
 
 import gregtech.api.GregTechAPI;
+import gregtech.api.unification.OreDictUnifier;
 import gregtech.api.unification.material.Material;
 import supersymmetry.api.unification.material.properties.DensityProperty;
 import supersymmetry.api.unification.material.properties.ElasticityProperty;
 import supersymmetry.api.unification.material.properties.SuSyMaterialProperties;
+import supersymmetry.api.unification.ore.SusyOrePrefix;
 import supersymmetry.api.util.SusyUnits;
 import supersymmetry.api.warfare.payload.PayloadComponent;
 import supersymmetry.api.warfare.payload.PayloadEnvelope;
@@ -85,6 +88,23 @@ public final class ConicalLinerComponent extends PayloadComponent {
      */
     public String getMaterialKey() {
         return materialKey;
+    }
+
+    /**
+     * Returns a fresh finished item stack for this liner's material.
+     *
+     * @return a conical liner item stack corresponding to this component's material
+     * @throws IllegalStateException if the material is unregistered or has no registered liner
+     *                               item
+     */
+    public ItemStack getItemStack() {
+        Material material = requireMaterial();
+        ItemStack stack = OreDictUnifier.get(SusyOrePrefix.linerConical, material);
+        if (stack.isEmpty()) {
+            throw new IllegalStateException("Liner material '" + materialKey +
+                    "' has no registered conical liner item");
+        }
+        return stack;
     }
 
     /**
