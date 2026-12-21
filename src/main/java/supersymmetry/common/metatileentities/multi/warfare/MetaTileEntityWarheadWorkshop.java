@@ -28,7 +28,6 @@ import supersymmetry.api.warfare.payload.PayloadEnvelopeRegistry;
 import supersymmetry.api.warfare.payload.PayloadEnvelopeType;
 import supersymmetry.common.warfare.payload.SuSyPayloads;
 
-import java.util.function.DoubleConsumer;
 import java.util.function.IntConsumer;
 
 import static supersymmetry.common.warfare.payload.SuSyPayloads.ARTILLERY_SHELL_50MM;
@@ -41,6 +40,7 @@ public class MetaTileEntityWarheadWorkshop extends MultiblockWithDisplayBase {
     protected NotifiableItemStackHandler designInventory;
     protected NotifiableItemStackHandler fuzeInventory;
     protected NotifiableItemStackHandler blueprintInventory;
+    protected NotifiableItemStackHandler blueprintStorageInventory;
 
     public MetaTileEntityWarheadWorkshop(ResourceLocation metaTileEntityId) {
         super(metaTileEntityId);
@@ -50,6 +50,7 @@ public class MetaTileEntityWarheadWorkshop extends MultiblockWithDisplayBase {
         this.designInventory = new NotifiableItemStackHandler(this, 5, this, false);
         this.fuzeInventory = new NotifiableItemStackHandler(this, 1, this, false);
         this.blueprintInventory = new NotifiableItemStackHandler(this, 1, this, false);
+        this.blueprintStorageInventory = new NotifiableItemStackHandler(this, 16, this, false);
     }
 
     @Override
@@ -95,6 +96,9 @@ public class MetaTileEntityWarheadWorkshop extends MultiblockWithDisplayBase {
         // Item slots for design
         addDesignSlotGroup(builder, this.designInventory);
 
+        // Item slots for blueprint storage
+        addBlueprintStorageGroup(builder, this.blueprintStorageInventory);
+
         // Item slot for fuze
         builder.widget(new SlotWidget(
                 this.fuzeInventory,
@@ -121,10 +125,13 @@ public class MetaTileEntityWarheadWorkshop extends MultiblockWithDisplayBase {
 
         // Button to program the blueprint
         builder.widget(new ClickButtonWidget(
-                156, 74, 10, 10,
+                158, 74, 10, 10,
                 "",
                 this::makeBlueprint
         ).setTooltipText("Encode design on blueprint"));
+
+        // Selector widgets are placed after buttons and slots so they stay on top of them in the UI.
+        // Otherwise, it would be impossible to pick options that end up on top of slots.
 
         // Selector Widget for envelope type
         builder.widget(new SelectorWidget(
@@ -135,7 +142,7 @@ public class MetaTileEntityWarheadWorkshop extends MultiblockWithDisplayBase {
                         (v)-> {this.selectedEnvelopeType = PayloadEnvelopeRegistry.getEnvelopeTypeByName(v);}
                 ));
 
-        // Selector Widget for the caliber
+        // Selector Widget for the size
         builder.widget(new SelectorWidget(
                 120, 20, 60, 20,
                 PayloadEnvelopeRegistry.getEnvelopeNames(selectedEnvelopeType),
@@ -163,11 +170,28 @@ public class MetaTileEntityWarheadWorkshop extends MultiblockWithDisplayBase {
 
         for (int i = 0; i < itemsSlotsCount; i++) {
             int x = startInputsX + 18 * i;
-            addDesignSlot(builder, x, startInputsY, i, itemHandler);
+            addSlot(builder, x, startInputsY, i, itemHandler);
         }
     }
 
-    protected void addDesignSlot(ModularUI.Builder builder, int x, int y, int slotIndex, IItemHandlerModifiable itemHandler) {
+    protected void addBlueprintStorageGroup(ModularUI.Builder builder, IItemHandlerModifiable itemHandler) {
+        int slotsPerRow = 8;
+        int nColumns = 2;
+
+        int startInputsX = 10;
+        int startInputsY = 80;
+
+        int slot = 0;
+
+        for (int i = 0; i < nColumns; i++) {
+            for (int j = 0; j < slotsPerRow; j++) {
+                addSlot(builder, startInputsX + 18 * j, startInputsY + 18 * i, slot, itemHandler);
+                slot++;
+            }
+        }
+    }
+
+    protected void addSlot(ModularUI.Builder builder, int x, int y, int slotIndex, IItemHandlerModifiable itemHandler) {
             builder.widget(new SlotWidget(itemHandler, slotIndex, x, y, true, true).setBackgroundTexture(GuiTextures.SLOT));
     }
 
