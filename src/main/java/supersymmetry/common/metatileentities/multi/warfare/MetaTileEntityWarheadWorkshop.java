@@ -3,6 +3,8 @@ package supersymmetry.common.metatileentities.multi.warfare;
 import gregtech.api.capability.impl.NotifiableItemStackHandler;
 import gregtech.api.gui.GuiTextures;
 import gregtech.api.gui.ModularUI;
+import gregtech.api.gui.Widget;
+import gregtech.api.gui.widgets.ClickButtonWidget;
 import gregtech.api.gui.widgets.SlotWidget;
 import gregtech.api.gui.widgets.TextFieldWidget2;
 import gregtech.api.metatileentity.MetaTileEntity;
@@ -97,13 +99,13 @@ public class MetaTileEntityWarheadWorkshop extends MultiblockWithDisplayBase {
         builder.widget(new SlotWidget(
                 this.fuzeInventory,
                 0,
-                150, 50,
+                170, 50,
                 true, true
         ).setBackgroundTexture(GuiTextures.SLOT));
 
         // Value slot for fuze
         builder.widget(new TextFieldWidget2(
-                120, 50, 30, 18,
+                145, 55, 25, 18,
                 () -> String.valueOf(fuzeValue),
                 value -> setFuzeValue(value, v -> fuzeValue = v))
                 .setAllowedChars(TextFieldWidget2.NATURAL_NUMS)
@@ -113,9 +115,16 @@ public class MetaTileEntityWarheadWorkshop extends MultiblockWithDisplayBase {
         builder.widget(new SlotWidget(
                 this.blueprintInventory,
                 0,
-                150, 70,
+                170, 70,
                 true, true
         ).setBackgroundTexture(GuiTextures.SLOT));
+
+        // Button to program the blueprint
+        builder.widget(new ClickButtonWidget(
+                156, 74, 10, 10,
+                "",
+                this::makeBlueprint
+        ).setTooltipText("Encode design on blueprint"));
 
         // Selector Widget for envelope type
         builder.widget(new SelectorWidget(
@@ -136,6 +145,14 @@ public class MetaTileEntityWarheadWorkshop extends MultiblockWithDisplayBase {
                 ));
 
         return builder;
+    }
+
+    private void makeBlueprint(Widget.ClickData clickData) {
+        if (clickData.isShiftClick) {
+            // Encode on blueprint and move to blueprint storage if space is available
+        } else {
+            // Encode on blueprint but leave it in the slot
+        }
     }
 
     protected void addDesignSlotGroup(ModularUI.Builder builder, IItemHandlerModifiable itemHandler) {
