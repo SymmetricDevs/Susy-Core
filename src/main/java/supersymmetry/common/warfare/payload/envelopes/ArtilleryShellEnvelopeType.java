@@ -36,7 +36,7 @@ public final class ArtilleryShellEnvelopeType extends PayloadEnvelopeType {
      */
     public ArtilleryShellEnvelopeType(ResourceLocation id) {
         super(id, REFERENCE_CALIBER_MILLIMETRES, REFERENCE_CAVITY_VOLUME_CUBIC_METRES,
-                BASE_CASING_PLATE_COUNT, CASING_WALL_VOLUME_FRACTION,name);
+                BASE_CASING_PLATE_COUNT, CASING_WALL_VOLUME_FRACTION, name);
     }
 
     @Override

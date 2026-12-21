@@ -72,6 +72,12 @@ public class SuSyMetaItems {
 
     public static MetaValueItem ARTILLERY_SHELL_50MM;
     public static MetaValueItem ARTILLERY_SHELL_380MM;
+
+    public static MetaValueItem BOMB_SHELL_100MM;
+    public static MetaValueItem BOMB_SHELL_200MM;
+    public static MetaValueItem BOMB_SHELL_400MM;
+    public static MetaValueItem BOMB_SHELL_1000MM;
+
     public static MetaValueItem IMPACT_FUZE;
     public static MetaValueItem DISTANCE_FUZE;
     public static MetaValueItem ALTITUDE_FUZE;
@@ -232,15 +238,20 @@ public class SuSyMetaItems {
 
         WARHEAD_BLUEPRINT = metaItem.addItem(31, "blueprint.warhead");
 
-        ARTILLERY_SHELL_50MM = metaItem.addItem(32, "shell.artillery.50mm").setMaxStackSize(64)
+        IMPACT_FUZE = metaItem.addItem(32, "fuze.impact").setMaxStackSize(64);
+        DISTANCE_FUZE = metaItem.addItem(33, "fuze.distance").setMaxStackSize(64);
+        ALTITUDE_FUZE = metaItem.addItem(34, "fuze.altitude").setMaxStackSize(64);
+        DELAYED_FUZE = metaItem.addItem(35, "fuze.delayed").setMaxStackSize(64);
+
+        ARTILLERY_SHELL_50MM = metaItem.addItem(36, "shell.artillery.50mm").setMaxStackSize(64)
                 .addComponents(new PayloadShellBehaviour(SuSyPayloads.ARTILLERY_SHELL_50MM));
-        ARTILLERY_SHELL_380MM = metaItem.addItem(33, "shell.artillery.380mm").setMaxStackSize(1)
+        ARTILLERY_SHELL_380MM = metaItem.addItem(37, "shell.artillery.380mm").setMaxStackSize(1)
                 .addComponents(new PayloadShellBehaviour(SuSyPayloads.ARTILLERY_SHELL_380MM));
 
-        IMPACT_FUZE = metaItem.addItem(34, "fuze.impact").setMaxStackSize(64);
-        DISTANCE_FUZE = metaItem.addItem(35, "fuze.distance").setMaxStackSize(64);
-        ALTITUDE_FUZE = metaItem.addItem(36, "fuze.altitude").setMaxStackSize(64);
-        DELAYED_FUZE = metaItem.addItem(37, "fuze.delayed").setMaxStackSize(64);
+        BOMB_SHELL_100MM = metaItem.addItem(38, "shell.bomb.100mm").setMaxStackSize(32).addComponents(new PayloadShellBehaviour(SuSyPayloads.BOMB_SHELL_100MM));
+        BOMB_SHELL_200MM = metaItem.addItem(39, "shell.bomb.200mm").setMaxStackSize(16).addComponents(new PayloadShellBehaviour(SuSyPayloads.BOMB_SHELL_200MM));
+        BOMB_SHELL_400MM = metaItem.addItem(40, "shell.bomb.400mm").setMaxStackSize(8).addComponents(new PayloadShellBehaviour(SuSyPayloads.BOMB_SHELL_400MM));
+        BOMB_SHELL_1000MM = metaItem.addItem(41, "shell.bomb.1000mm").setMaxStackSize(1).addComponents(new PayloadShellBehaviour(SuSyPayloads.BOMB_SHELL_1000MM));
     }
 
     private static void addExtraBehaviours() {

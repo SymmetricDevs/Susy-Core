@@ -11,6 +11,7 @@ import supersymmetry.api.warfare.payload.PayloadFactory;
 import supersymmetry.common.warfare.payload.components.ConicalLinerComponentType;
 import supersymmetry.common.warfare.payload.components.ExplosiveChargeComponentType;
 import supersymmetry.common.warfare.payload.envelopes.ArtilleryShellEnvelopeType;
+import supersymmetry.common.warfare.payload.envelopes.BombShellEnvelopeType;
 
 /**
  * Built-in payload content registration.
@@ -20,12 +21,19 @@ import supersymmetry.common.warfare.payload.envelopes.ArtilleryShellEnvelopeType
  */
 public final class SuSyPayloads {
 
-    /** Stable identifier of the built-in artillery shell envelope type. */
+    /** Stable identifiers for envelope types. */
     public static final ResourceLocation ARTILLERY_SHELL_TYPE = susyId("artillery_shell");
-    /** Stable identifier of the built-in 50 mm artillery shell envelope. */
+    public static final ResourceLocation BOMB_SHELL_TYPE = susyId("bomb_shell");
+
+    /** Stable identifiers for artillery shell size classes. */
     public static final ResourceLocation ARTILLERY_SHELL_50MM = susyId("artillery_shell_50mm");
-    /** Stable identifier of the built-in 380 mm artillery shell envelope. */
     public static final ResourceLocation ARTILLERY_SHELL_380MM = susyId("artillery_shell_380mm");
+
+    /** Stable identifiers for artillery shell size classes. */
+    public static final ResourceLocation BOMB_SHELL_100MM = susyId("bomb_shell_100mm");
+    public static final ResourceLocation BOMB_SHELL_200MM = susyId("bomb_shell_200mm");
+    public static final ResourceLocation BOMB_SHELL_400MM = susyId("bomb_shell_400mm");
+    public static final ResourceLocation BOMB_SHELL_1000MM = susyId("bomb_shell_800mm");
 
     private static boolean registered;
 
@@ -46,13 +54,22 @@ public final class SuSyPayloads {
         // Payload envelope types registration
         PayloadEnvelopeType artilleryShell = PayloadEnvelopeRegistry.registerType(
                 new ArtilleryShellEnvelopeType(ARTILLERY_SHELL_TYPE));
+        PayloadEnvelopeType bombShell = PayloadEnvelopeRegistry.registerType(
+                new BombShellEnvelopeType(BOMB_SHELL_TYPE));
 
         // Payload envelope base size classes registration
         PayloadEnvelopeRegistry.registerEnvelope(artilleryShell, ARTILLERY_SHELL_50MM,
                 ArtilleryShellEnvelopeType.REFERENCE_CALIBER_MILLIMETRES, "50 mm");
+        PayloadEnvelopeRegistry.registerEnvelope(bombShell, BOMB_SHELL_100MM,
+                BombShellEnvelopeType.REFERENCE_DIAMETER_MILLIMETRES, "100 mm");
 
         // Artillery envelopes registration
         PayloadEnvelopeRegistry.registerEnvelope(artilleryShell, ARTILLERY_SHELL_380MM, 380.0D, "380 mm");
+
+        // Bomb envelopes registration
+        PayloadEnvelopeRegistry.registerEnvelope(bombShell, BOMB_SHELL_200MM, 200.0D, "200 mm");
+        PayloadEnvelopeRegistry.registerEnvelope(bombShell, BOMB_SHELL_400MM, 400.0D, "400 mm");
+        PayloadEnvelopeRegistry.registerEnvelope(bombShell, BOMB_SHELL_1000MM, 1000.0D, "1000 mm");
 
         PayloadFactory.freeze();
         PayloadComponentTypeRegistry.freeze();
