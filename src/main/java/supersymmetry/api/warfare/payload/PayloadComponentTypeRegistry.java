@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
+import net.minecraft.item.ItemStack;
 import net.minecraft.util.ResourceLocation;
 
 import org.jspecify.annotations.Nullable;
@@ -72,6 +73,28 @@ public final class PayloadComponentTypeRegistry {
             throw new IllegalArgumentException("Unknown payload component type '" + id + "'");
         }
         return type;
+    }
+
+    /**
+     * Attempts to resolve a finished component item stack to a payload component by trying the
+     * registered component types in registration order.
+     *
+     * @param itemStack finished component item stack
+     * @return the created component, or {@code null} if no registered type accepts the stack
+     * @throws NullPointerException if {@code itemStack} is {@code null}
+     */
+    public static synchronized @Nullable PayloadComponent createFromItemStack(ItemStack itemStack) {
+        Objects.requireNonNull(itemStack, "Component item stack must not be null");
+        if (itemStack.isEmpty()) {
+            return null;
+        }
+        for (PayloadComponentType<?> type : TYPES.values()) {
+            PayloadComponent component = type.createFromItemStack(itemStack);
+            if (component != null) {
+                return component;
+            }
+        }
+        return null;
     }
 
     /**

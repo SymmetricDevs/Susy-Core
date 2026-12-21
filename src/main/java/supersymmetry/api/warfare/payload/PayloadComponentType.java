@@ -2,8 +2,11 @@ package supersymmetry.api.warfare.payload;
 
 import java.util.Objects;
 
+import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.ResourceLocation;
+
+import org.jspecify.annotations.Nullable;
 
 /**
  * A registered kind of payload component.
@@ -54,6 +57,14 @@ public abstract class PayloadComponentType<T extends PayloadComponent> {
         component.deserializeNBT(tag);
         return component;
     }
+
+    /**
+     * Attempts to create a component of this type from a finished component item stack.
+     *
+     * @param itemStack finished component item stack, or {@code null}
+     * @return the new component, or {@code null} if the stack does not represent this type
+     */
+    public abstract @Nullable T createFromItemStack(@Nullable ItemStack itemStack);
 
     /**
      * Creates an empty component instance of this type for NBT deserialization.

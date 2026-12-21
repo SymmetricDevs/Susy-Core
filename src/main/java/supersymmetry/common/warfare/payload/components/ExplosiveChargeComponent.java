@@ -65,7 +65,7 @@ public final class ExplosiveChargeComponent extends PayloadComponent {
     ExplosiveChargeComponent(ExplosiveChargeComponentType type, VolumeSpec volumeSpec, String materialKey,
                              @Nullable Material material) {
         super(type, volumeSpec);
-        this.materialKey = requireNonEmpty(materialKey, "Charge material key");
+        this.materialKey = requireNonEmpty(materialKey);
         if (material != null && !this.materialKey.equals(material.getRegistryName())) {
             throw new IllegalArgumentException("Charge material '" + material.getRegistryName() +
                     "' does not match stored material key '" + this.materialKey + "'");
@@ -285,10 +285,10 @@ public final class ExplosiveChargeComponent extends PayloadComponent {
         return explosive;
     }
 
-    private static String requireNonEmpty(String value, String description) {
-        Objects.requireNonNull(value, description + " must not be null");
+    private static String requireNonEmpty(String value) {
+        Objects.requireNonNull(value, "Charge material key must not be null");
         if (value.isEmpty()) {
-            throw new IllegalArgumentException(description + " must not be empty");
+            throw new IllegalArgumentException("Charge material key must not be empty");
         }
         return value;
     }

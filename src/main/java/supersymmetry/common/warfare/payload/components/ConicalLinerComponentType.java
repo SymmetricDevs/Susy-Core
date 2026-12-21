@@ -82,6 +82,20 @@ public final class ConicalLinerComponentType extends PayloadComponentType<Conica
      * @throws NullPointerException     if {@code itemStack} is {@code null}
      * @throws IllegalArgumentException if the stack is not a conical liner item
      */
+    @Override
+    public @Nullable ConicalLinerComponent createFromItemStack(@Nullable ItemStack itemStack) {
+        Material material = getMaterial(itemStack);
+        return material == null ? null : create(material);
+    }
+
+    /**
+     * Creates a conical liner from a finished conical liner item stack.
+     *
+     * @param itemStack finished conical liner item stack
+     * @return the new conical liner component
+     * @throws NullPointerException     if {@code itemStack} is {@code null}
+     * @throws IllegalArgumentException if the stack is not a conical liner item
+     */
     public ConicalLinerComponent create(ItemStack itemStack) {
         Objects.requireNonNull(itemStack, "Liner item stack must not be null");
         Material material = getMaterial(itemStack);

@@ -84,6 +84,20 @@ public final class ExplosiveChargeComponentType extends PayloadComponentType<Exp
      * @throws NullPointerException     if {@code itemStack} is {@code null}
      * @throws IllegalArgumentException if the stack is not an explosive charge item
      */
+    @Override
+    public @Nullable ExplosiveChargeComponent createFromItemStack(@Nullable ItemStack itemStack) {
+        Material material = getMaterial(itemStack);
+        return material == null ? null : create(material);
+    }
+
+    /**
+     * Creates an explosive charge from a finished explosive charge item stack.
+     *
+     * @param itemStack finished explosive charge item stack
+     * @return the new explosive charge component
+     * @throws NullPointerException     if {@code itemStack} is {@code null}
+     * @throws IllegalArgumentException if the stack is not an explosive charge item
+     */
     public ExplosiveChargeComponent create(ItemStack itemStack) {
         Objects.requireNonNull(itemStack, "Charge item stack must not be null");
         Material material = getMaterial(itemStack);
