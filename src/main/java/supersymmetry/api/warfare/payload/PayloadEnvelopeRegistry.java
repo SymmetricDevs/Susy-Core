@@ -71,8 +71,8 @@ public final class PayloadEnvelopeRegistry {
      *                                  envelope definition is invalid
      */
     public static synchronized PayloadEnvelope registerEnvelope(PayloadEnvelopeType type, ResourceLocation id,
-                                                                double sizeClassValue) {
-        return registerEnvelope(new PayloadEnvelope(id, type, sizeClassValue));
+                                                                double sizeClassValue, String name) {
+        return registerEnvelope(new PayloadEnvelope(id, type, sizeClassValue, name));
     }
 
     /**
@@ -224,6 +224,40 @@ public final class PayloadEnvelopeRegistry {
             }
         }
         frozen = true;
+    }
+
+    public static List<String> getEnvelopeNames(PayloadEnvelopeType type) {
+        return getEnvelopes(type)
+                .stream()
+                .map(PayloadEnvelope::getName)
+                .toList();
+    }
+
+    public static List<String> getEnvelopeTypeNames() {
+        return getTypes()
+                .stream()
+                .map(PayloadEnvelopeType::getName)
+                .toList();
+    }
+
+    @Nullable
+    public static PayloadEnvelope getEnvelopeByName(PayloadEnvelopeType type, String name) {
+        for (PayloadEnvelope envelope: getEnvelopes(type)) {
+            if (envelope.getName().equals(name)) {
+                return envelope;
+            }
+        }
+        return null;
+    }
+
+    @Nullable
+    public static PayloadEnvelopeType getEnvelopeTypeByName(String name) {
+        for (PayloadEnvelopeType type: getTypes()) {
+            if (type.getName().equals(name)) {
+                return type;
+            }
+        }
+        return null;
     }
 
     /**

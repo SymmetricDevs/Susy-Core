@@ -49,10 +49,10 @@ public final class SuSyPayloads {
 
         // Payload envelope base size classes registration
         PayloadEnvelopeRegistry.registerEnvelope(artilleryShell, ARTILLERY_SHELL_50MM,
-                ArtilleryShellEnvelopeType.REFERENCE_CALIBER_MILLIMETRES);
+                ArtilleryShellEnvelopeType.REFERENCE_CALIBER_MILLIMETRES, "50 mm");
 
         // Artillery envelopes registration
-        PayloadEnvelopeRegistry.registerEnvelope(artilleryShell, ARTILLERY_SHELL_380MM, 380.0D);
+        PayloadEnvelopeRegistry.registerEnvelope(artilleryShell, ARTILLERY_SHELL_380MM, 380.0D, "380 mm");
 
         PayloadFactory.freeze();
         PayloadComponentTypeRegistry.freeze();

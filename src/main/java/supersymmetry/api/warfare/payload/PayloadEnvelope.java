@@ -25,6 +25,7 @@ public final class PayloadEnvelope {
     private final double casingWallVolumeCubicMetres;
     private final int casingPlateCount;
     private final int fractionalComponentItemMultiplier;
+    private final String name;
 
     /**
      * Creates an envelope definition. Registration is handled separately by
@@ -38,7 +39,7 @@ public final class PayloadEnvelope {
      * @throws IllegalArgumentException if the size-class value is invalid, below the type's
      *                                  reference value, or produces an out-of-range derived value
      */
-    public PayloadEnvelope(ResourceLocation id, PayloadEnvelopeType type, double sizeClassValue) {
+    public PayloadEnvelope(ResourceLocation id, PayloadEnvelopeType type, double sizeClassValue, String name) {
         this.id = Objects.requireNonNull(id, "Payload envelope id must not be null");
         this.type = Objects.requireNonNull(type, "Payload envelope type must not be null");
         if (!Double.isFinite(sizeClassValue) || sizeClassValue <= 0.0D) {
@@ -55,6 +56,7 @@ public final class PayloadEnvelope {
         this.casingWallVolumeCubicMetres = type.casingWallVolumeForCavity(volumeCubicMetres);
         this.casingPlateCount = type.casingPlateCountForSizeClass(sizeClassValue);
         this.fractionalComponentItemMultiplier = type.fractionalComponentItemMultiplierForSizeClass(sizeClassValue);
+        this.name = name;
     }
 
     /**
@@ -105,6 +107,10 @@ public final class PayloadEnvelope {
      */
     public int getFractionalComponentItemMultiplier() {
         return fractionalComponentItemMultiplier;
+    }
+
+    public String getName() {
+        return this.name;
     }
 
     @Override

@@ -26,6 +26,7 @@ public final class ArtilleryShellEnvelopeType extends PayloadEnvelopeType {
     public static final int BASE_CASING_PLATE_COUNT = 1;
     /** Casing wall volume as a fraction of cavity volume for the built-in artillery shell type. */
     public static final double CASING_WALL_VOLUME_FRACTION = 0.02D;
+    public static final String name = "Artillery Shell";
 
     /**
      * Creates an artillery shell envelope type using the built-in reference values.
@@ -35,7 +36,7 @@ public final class ArtilleryShellEnvelopeType extends PayloadEnvelopeType {
      */
     public ArtilleryShellEnvelopeType(ResourceLocation id) {
         super(id, REFERENCE_CALIBER_MILLIMETRES, REFERENCE_CAVITY_VOLUME_CUBIC_METRES,
-                BASE_CASING_PLATE_COUNT, CASING_WALL_VOLUME_FRACTION);
+                BASE_CASING_PLATE_COUNT, CASING_WALL_VOLUME_FRACTION,name);
     }
 
     @Override

@@ -25,6 +25,7 @@ public abstract class PayloadEnvelopeType {
     private final double referenceCavityVolumeCubicMetres;
     private final int baseCasingPlateCount;
     private final double casingWallVolumeFraction;
+    private final String name;
 
     /**
      * Creates an envelope type definition.
@@ -41,7 +42,7 @@ public abstract class PayloadEnvelopeType {
      */
     protected PayloadEnvelopeType(ResourceLocation id, double referenceSizeClassValue,
                                   double referenceCavityVolumeCubicMetres, int baseCasingPlateCount,
-                                  double casingWallVolumeFraction) {
+                                  double casingWallVolumeFraction, String name) {
         this.id = Objects.requireNonNull(id, "Payload envelope type id must not be null");
         if (!Double.isFinite(referenceSizeClassValue) || referenceSizeClassValue <= 0.0D) {
             throw new IllegalArgumentException("Reference size class value must be finite and positive, got " +
@@ -64,6 +65,7 @@ public abstract class PayloadEnvelopeType {
         this.referenceCavityVolumeCubicMetres = referenceCavityVolumeCubicMetres;
         this.baseCasingPlateCount = baseCasingPlateCount;
         this.casingWallVolumeFraction = casingWallVolumeFraction;
+        this.name = name;
     }
 
     /**
@@ -187,6 +189,10 @@ public abstract class PayloadEnvelopeType {
      */
     protected static int ceilCount(double value) {
         return Math.max(1, (int) Math.ceil(value));
+    }
+
+    public String getName() {
+        return name;
     }
 
     @Override

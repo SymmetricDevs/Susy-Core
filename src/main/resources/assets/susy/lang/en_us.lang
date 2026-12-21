@@ -2845,6 +2845,8 @@ metaitem.fuze.distance.name=Distance Fuze
 metaitem.fuze.altitude.name=Altitude Fuze
 metaitem.fuze.delayed.name=Delayed Fuze
 
+susy.machine.warhead_workshop.name=Warhead Workshop
+
 susy.shell.tooltip.invalid_payload=Invalid shell payload
 susy.shell.tooltip.envelope_mismatch=Payload envelope does not match shell size
 susy.shell.tooltip.casing=Casing: %s
