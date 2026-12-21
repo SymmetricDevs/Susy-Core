@@ -1,6 +1,10 @@
 package supersymmetry.common.metatileentities.multi.warfare;
 
+import gregtech.api.capability.impl.NotifiableItemStackHandler;
+import gregtech.api.gui.GuiTextures;
 import gregtech.api.gui.ModularUI;
+import gregtech.api.gui.widgets.SlotWidget;
+import gregtech.api.gui.widgets.TextFieldWidget2;
 import gregtech.api.metatileentity.MetaTileEntity;
 import gregtech.api.metatileentity.interfaces.IGregTechTileEntity;
 import gregtech.api.metatileentity.multiblock.IMultiblockPart;
@@ -15,23 +19,35 @@ import gregtech.common.blocks.MetaBlocks;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.util.ResourceLocation;
+import net.minecraftforge.items.IItemHandlerModifiable;
 import org.jetbrains.annotations.NotNull;
 import supersymmetry.api.warfare.payload.PayloadEnvelope;
 import supersymmetry.api.warfare.payload.PayloadEnvelopeRegistry;
 import supersymmetry.api.warfare.payload.PayloadEnvelopeType;
 import supersymmetry.common.warfare.payload.SuSyPayloads;
 
+import java.util.function.DoubleConsumer;
+import java.util.function.IntConsumer;
+
 import static supersymmetry.common.warfare.payload.SuSyPayloads.ARTILLERY_SHELL_50MM;
 
 public class MetaTileEntityWarheadWorkshop extends MultiblockWithDisplayBase {
 
+    private int fuzeValue;
     private PayloadEnvelopeType selectedEnvelopeType;
     private PayloadEnvelope selectedEnvelope;
+    protected NotifiableItemStackHandler designInventory;
+    protected NotifiableItemStackHandler fuzeInventory;
+    protected NotifiableItemStackHandler blueprintInventory;
 
     public MetaTileEntityWarheadWorkshop(ResourceLocation metaTileEntityId) {
         super(metaTileEntityId);
+        this.fuzeValue = 0;
         this.selectedEnvelopeType = PayloadEnvelopeRegistry.getType(SuSyPayloads.ARTILLERY_SHELL_TYPE);
         this.selectedEnvelope = PayloadEnvelopeRegistry.get(ARTILLERY_SHELL_50MM);
+        this.designInventory = new NotifiableItemStackHandler(this, 5, this, false);
+        this.fuzeInventory = new NotifiableItemStackHandler(this, 1, this, false);
+        this.blueprintInventory = new NotifiableItemStackHandler(this, 1, this, false);
     }
 
     @Override
@@ -56,32 +72,6 @@ public class MetaTileEntityWarheadWorkshop extends MultiblockWithDisplayBase {
     }
 
     @Override
-    protected ModularUI.Builder createUITemplate(EntityPlayer entityPlayer) {
-        return super.createUITemplate(entityPlayer)
-                // Selector Widget for envelope type
-                .widget(new SelectorWidget(
-                        10, 20, 100, 20,
-                        PayloadEnvelopeRegistry.getEnvelopeTypeNames(),
-                        0x555555,
-                        () -> this.selectedEnvelopeType.getName(),
-                        true
-                ).setOnChanged((v)-> {
-                            this.selectedEnvelopeType = PayloadEnvelopeRegistry.getEnvelopeTypeByName(v);
-                        })
-                )
-                // Selector Widget for the caliber
-                .widget(new SelectorWidget(
-                        120, 20, 60, 20,
-                        PayloadEnvelopeRegistry.getEnvelopeNames(selectedEnvelopeType),
-                        0x555555,
-                        () -> this.selectedEnvelope.getName(),
-                       true
-                ).setOnChanged((v)-> {
-                    this.selectedEnvelope = PayloadEnvelopeRegistry.getEnvelopeByName(selectedEnvelopeType, v);
-                }));
-    }
-
-    @Override
     public ICubeRenderer getBaseTexture(IMultiblockPart iMultiblockPart) {
         return Textures.SOLID_STEEL_CASING;
     }
@@ -94,5 +84,82 @@ public class MetaTileEntityWarheadWorkshop extends MultiblockWithDisplayBase {
     @Override
     public boolean hasMaintenanceMechanics() {
         return false;
+    }
+
+    @Override
+    protected ModularUI.Builder createUITemplate(EntityPlayer entityPlayer) {
+        ModularUI.Builder builder = super.createUITemplate(entityPlayer);
+
+        // Item slots for design
+        addDesignSlotGroup(builder, this.designInventory);
+
+        // Item slot for fuze
+        builder.widget(new SlotWidget(
+                this.fuzeInventory,
+                0,
+                150, 50,
+                true, true
+        ).setBackgroundTexture(GuiTextures.SLOT));
+
+        // Value slot for fuze
+        builder.widget(new TextFieldWidget2(
+                120, 50, 30, 18,
+                () -> String.valueOf(fuzeValue),
+                value -> setFuzeValue(value, v -> fuzeValue = v))
+                .setAllowedChars(TextFieldWidget2.NATURAL_NUMS)
+                .setMaxLength(3));
+
+        // Item slot for blueprint programming
+        builder.widget(new SlotWidget(
+                this.blueprintInventory,
+                0,
+                150, 70,
+                true, true
+        ).setBackgroundTexture(GuiTextures.SLOT));
+
+        // Selector Widget for envelope type
+        builder.widget(new SelectorWidget(
+                10, 20, 100, 20,
+                PayloadEnvelopeRegistry.getEnvelopeTypeNames(),
+                0x555555, () -> this.selectedEnvelopeType.getName(), true)
+                .setOnChanged(
+                        (v)-> {this.selectedEnvelopeType = PayloadEnvelopeRegistry.getEnvelopeTypeByName(v);}
+                ));
+
+        // Selector Widget for the caliber
+        builder.widget(new SelectorWidget(
+                120, 20, 60, 20,
+                PayloadEnvelopeRegistry.getEnvelopeNames(selectedEnvelopeType),
+                0x555555, () -> this.selectedEnvelope.getName(), true)
+                .setOnChanged(
+                        (v)-> {this.selectedEnvelope = PayloadEnvelopeRegistry.getEnvelopeByName(selectedEnvelopeType, v);}
+                ));
+
+        return builder;
+    }
+
+    protected void addDesignSlotGroup(ModularUI.Builder builder, IItemHandlerModifiable itemHandler) {
+        int itemsSlotsCount = itemHandler.getSlots();
+
+        int startInputsX = 10;
+        int startInputsY = 50;
+
+        for (int i = 0; i < itemsSlotsCount; i++) {
+            int x = startInputsX + 18 * i;
+            addDesignSlot(builder, x, startInputsY, i, itemHandler);
+        }
+    }
+
+    protected void addDesignSlot(ModularUI.Builder builder, int x, int y, int slotIndex, IItemHandlerModifiable itemHandler) {
+            builder.widget(new SlotWidget(itemHandler, slotIndex, x, y, true, true).setBackgroundTexture(GuiTextures.SLOT));
+    }
+
+    private void setFuzeValue(String value, IntConsumer setter) {
+        if (value.isEmpty()) {
+            return;
+        }
+        try {
+            setter.accept(Integer.parseInt(value));
+        } catch (NumberFormatException ignored) {}
     }
 }
