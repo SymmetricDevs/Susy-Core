@@ -9,8 +9,9 @@ import supersymmetry.api.warfare.payload.PayloadEnvelopeType;
  * <p>
  * Size classes are identified by caliber in millimetres. Relative to the reference caliber, cavity
  * volume and fractional component item quantity scale with the cube of the caliber ratio, while
- * casing plate cost scales with the square of the caliber ratio. Integer results are rounded to the
- * nearest integer with a minimum of 1.
+ * casing plate cost scales with the square of the caliber ratio. Casing plate counts are rounded
+ * to the nearest integer; fractional component item quantities are rounded up. Both have a
+ * minimum of 1.
  * The reference values are fixed for this built-in artillery type (50 mm reference caliber,
  * 0.00025 m^3 reference cavity, 1 base casing plate and 2% casing wall fraction). Different
  * artillery families can use another subtype with their own reference values.
@@ -51,12 +52,12 @@ public final class ArtilleryShellEnvelopeType extends PayloadEnvelopeType {
     @Override
     public int casingPlateCountForSizeClass(double caliberMillimetres) {
         double ratio = sizeRatioToReference(caliberMillimetres);
-        return roundCount(getBaseCasingPlateCount() * ratio * ratio, "Casing plate count");
+        return roundCount(getBaseCasingPlateCount() * ratio * ratio);
     }
 
     @Override
     public int fractionalComponentItemMultiplierForSizeClass(double caliberMillimetres) {
         double ratio = sizeRatioToReference(caliberMillimetres);
-        return roundCount(ratio * ratio * ratio, "Fractional component item multiplier");
+        return ceilCount(ratio * ratio * ratio);
     }
 }

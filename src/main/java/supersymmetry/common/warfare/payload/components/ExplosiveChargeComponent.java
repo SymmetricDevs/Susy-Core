@@ -94,6 +94,7 @@ public final class ExplosiveChargeComponent extends PayloadComponent {
      * @throws IllegalStateException if the material is unregistered or has no registered charge
      *                               item
      */
+    @Override
     public ItemStack getItemStack() {
         Material material = requireMaterial();
         ItemStack stack = OreDictUnifier.get(SusyOrePrefix.chargeExplosive, material);

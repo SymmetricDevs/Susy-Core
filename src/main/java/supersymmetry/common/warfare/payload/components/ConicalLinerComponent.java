@@ -97,6 +97,7 @@ public final class ConicalLinerComponent extends PayloadComponent {
      * @throws IllegalStateException if the material is unregistered or has no registered liner
      *                               item
      */
+    @Override
     public ItemStack getItemStack() {
         Material material = requireMaterial();
         ItemStack stack = OreDictUnifier.get(SusyOrePrefix.linerConical, material);

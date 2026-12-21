@@ -126,7 +126,7 @@ public abstract class PayloadEnvelopeType {
      * according to this type's scaling rules.
      *
      * @param sizeClassValue size-class value in the type's own size unit
-     * @return the rounded item multiplier, at least 1
+     * @return the rounded-up item multiplier, at least 1
      * @throws IllegalArgumentException if the size-class value is invalid or the result is out of
      *                                  range
      */
@@ -172,16 +172,21 @@ public abstract class PayloadEnvelopeType {
     /**
      * Rounds a derived count to the nearest integer with a minimum of 1.
      *
-     * @param value       derived count before rounding
-     * @param description description used in the exception message
+     * @param value derived count before rounding
      * @return the rounded count, at least 1
-     * @throws IllegalArgumentException if the value is not finite or does not fit in an int
      */
-    protected static int roundCount(double value, String description) {
-        if (!Double.isFinite(value) || value > Integer.MAX_VALUE) {
-            throw new IllegalArgumentException(description + " is out of range: " + value);
-        }
+    protected static int roundCount(double value) {
         return Math.max(1, (int) Math.round(value));
+    }
+
+    /**
+     * Rounds a derived count up to the nearest integer with a minimum of 1.
+     *
+     * @param value derived count before rounding
+     * @return the rounded count, at least 1
+     */
+    protected static int ceilCount(double value) {
+        return Math.max(1, (int) Math.ceil(value));
     }
 
     @Override

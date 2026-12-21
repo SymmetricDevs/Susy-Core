@@ -2,6 +2,7 @@ package supersymmetry.api.warfare.payload;
 
 import java.util.Objects;
 
+import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraftforge.common.util.Constants;
 import net.minecraftforge.common.util.INBTSerializable;
@@ -81,6 +82,41 @@ public abstract class PayloadComponent implements INBTSerializable<NBTTagCompoun
      */
     public final double getResolvedVolumeCubicMetres(@Nullable PayloadEnvelope envelope) {
         return volumeSpec.resolveCubicMetres(envelope);
+    }
+
+    /**
+     * Returns a fresh finished item stack for this component's material or item definition.
+     *
+     * @return the item stack consumed per component item
+     * @throws IllegalStateException if the component cannot resolve its associated item
+     */
+    public abstract ItemStack getItemStack();
+
+    /**
+     * Computes how many items one design slot of this component consumes for the supplied
+     * envelope.
+     * <p>
+     * Fixed-volume components always consume one item. Fractional components consume items in
+     * proportion to their volume relative to their volume in the envelope type's reference
+     * envelope, rounded up to the nearest whole item with a minimum of one. Thus the reference
+     * envelope consumes one item per component slot.
+     *
+     * @param envelope selected payload envelope, or {@code null} when none was selected
+     * @return the item quantity consumed by this component slot, at least one
+     * @throws IllegalStateException    if this component is fractional and no envelope was supplied
+     */
+    public int getItemCost(@Nullable PayloadEnvelope envelope) {
+        if (!requiresEnvelope()) {
+            return 1;
+        }
+        if (envelope == null) {
+            throw new IllegalStateException("A fractional component item cost requires a payload envelope");
+        }
+        double baseVolume = volumeSpec.getValue() *
+                envelope.getType().getReferenceCavityVolumeCubicMetres();
+        double ratio = getResolvedVolumeCubicMetres(envelope) / baseVolume;
+        double cost = Math.ceil(ratio);
+        return Math.max(1, (int) cost);
     }
 
     /**
