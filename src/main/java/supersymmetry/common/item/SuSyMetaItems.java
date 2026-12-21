@@ -68,6 +68,8 @@ public class SuSyMetaItems {
     public static MetaValueItem HYPER_DEFOLIANT;
     public static MetaValueItem SKYWATCH_CHIP;
 
+    public static MetaValueItem WARHEAD_BLUEPRINT;
+
     public static MetaValueItem ARTILLERY_SHELL_50MM;
     public static MetaValueItem ARTILLERY_SHELL_380MM;
     public static MetaValueItem IMPACT_FUZE;
@@ -228,15 +230,17 @@ public class SuSyMetaItems {
         SKYWATCH_CHIP = metaItem.addItem(30, "skywatch_chip").setMaxStackSize(1)
                 .addComponents(SkywatchChipBehaviour.INSTANCE);
 
-        ARTILLERY_SHELL_50MM = metaItem.addItem(31, "shell.artillery.50mm").setMaxStackSize(64)
+        WARHEAD_BLUEPRINT = metaItem.addItem(31, "blueprint.warhead");
+
+        ARTILLERY_SHELL_50MM = metaItem.addItem(32, "shell.artillery.50mm").setMaxStackSize(64)
                 .addComponents(new PayloadShellBehaviour(SuSyPayloads.ARTILLERY_SHELL_50MM));
-        ARTILLERY_SHELL_380MM = metaItem.addItem(32, "shell.artillery.380mm").setMaxStackSize(1)
+        ARTILLERY_SHELL_380MM = metaItem.addItem(33, "shell.artillery.380mm").setMaxStackSize(1)
                 .addComponents(new PayloadShellBehaviour(SuSyPayloads.ARTILLERY_SHELL_380MM));
 
-        IMPACT_FUZE = metaItem.addItem(33, "fuze.impact").setMaxStackSize(64);
-        DISTANCE_FUZE = metaItem.addItem(34, "fuze.distance").setMaxStackSize(64);
-        ALTITUDE_FUZE = metaItem.addItem(35, "fuze.altitude").setMaxStackSize(64);
-        DELAYED_FUZE = metaItem.addItem(36, "fuze.delayed").setMaxStackSize(64);
+        IMPACT_FUZE = metaItem.addItem(34, "fuze.impact").setMaxStackSize(64);
+        DISTANCE_FUZE = metaItem.addItem(35, "fuze.distance").setMaxStackSize(64);
+        ALTITUDE_FUZE = metaItem.addItem(36, "fuze.altitude").setMaxStackSize(64);
+        DELAYED_FUZE = metaItem.addItem(37, "fuze.delayed").setMaxStackSize(64);
     }
 
     private static void addExtraBehaviours() {
