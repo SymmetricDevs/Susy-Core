@@ -363,5 +363,23 @@
         "stream": false
       }
     ]
+  },
+  "advanced_smg.fire": {
+    "category": "player",
+    "sounds": [
+      {
+        "name": "susy:guns/advanced_smg.fire",
+        "stream": false
+      }
+    ]
+  },
+  "advanced_smg.equip": {
+    "category": "player",
+    "sounds": [
+      {
+        "name": "susy:guns/advanced_smg.equip",
+        "stream": false
+      }
+    ]
   }
 }
