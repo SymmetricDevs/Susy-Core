@@ -22,6 +22,7 @@ import supersymmetry.api.warfare.payload.PayloadEnvelope;
 import supersymmetry.api.warfare.payload.PayloadProfile;
 import supersymmetry.common.warfare.payload.PayloadDerivationEngine;
 import supersymmetry.common.warfare.payload.components.ConicalLinerComponent;
+import supersymmetry.common.warfare.payload.components.EmptySpaceComponent;
 import supersymmetry.common.warfare.payload.components.ExplosiveChargeComponent;
 
 /**
@@ -118,6 +119,9 @@ public final class PayloadShellBehaviour implements IItemBehaviour {
     }
 
     private static String formatComponent(PayloadComponent component, @Nullable PayloadEnvelope envelope) {
+        if (component instanceof EmptySpaceComponent) {
+            return I18n.format("susy.shell.tooltip.component.empty_space");
+        }
         if (component instanceof ConicalLinerComponent liner) {
             return I18n.format("susy.shell.tooltip.component.conical_liner",
                     materialName(liner.getMaterial(), liner.getMaterialKey()),

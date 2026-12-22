@@ -1,12 +1,12 @@
 package supersymmetry.common.metatileentities.multi.warfare;
 
-import gregtech.api.capability.impl.NotifiableItemStackHandler;
 import gregtech.api.gui.GuiTextures;
 import gregtech.api.gui.ModularUI;
 import gregtech.api.gui.Widget;
 import gregtech.api.gui.widgets.ClickButtonWidget;
 import gregtech.api.gui.widgets.SlotWidget;
 import gregtech.api.gui.widgets.TextFieldWidget2;
+import gregtech.api.items.itemhandlers.GTItemStackHandler;
 import gregtech.api.metatileentity.MetaTileEntity;
 import gregtech.api.metatileentity.interfaces.IGregTechTileEntity;
 import gregtech.api.metatileentity.multiblock.IMultiblockPart;
@@ -14,27 +14,58 @@ import gregtech.api.metatileentity.multiblock.MultiblockWithDisplayBase;
 import gregtech.api.pattern.BlockPattern;
 import gregtech.api.pattern.FactoryBlockPattern;
 import gregtech.api.terminal.gui.widgets.SelectorWidget;
+import gregtech.api.unification.OreDictUnifier;
+import gregtech.api.unification.material.Material;
+import gregtech.api.unification.ore.OrePrefix;
+import gregtech.api.unification.stack.UnificationEntry;
 import gregtech.client.renderer.ICubeRenderer;
 import gregtech.client.renderer.texture.Textures;
 import gregtech.common.blocks.BlockMetalCasing;
 import gregtech.common.blocks.MetaBlocks;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.util.NonNullList;
 import net.minecraft.util.ResourceLocation;
+import net.minecraft.util.text.TextComponentTranslation;
+import net.minecraftforge.common.util.Constants;
 import net.minecraftforge.items.IItemHandlerModifiable;
 import org.jetbrains.annotations.NotNull;
+import org.jspecify.annotations.Nullable;
+import supersymmetry.api.warfare.payload.PayloadComponent;
+import supersymmetry.api.warfare.payload.PayloadComponentTypeRegistry;
+import supersymmetry.api.warfare.payload.PayloadDiagnostic;
 import supersymmetry.api.warfare.payload.PayloadEnvelope;
 import supersymmetry.api.warfare.payload.PayloadEnvelopeRegistry;
 import supersymmetry.api.warfare.payload.PayloadEnvelopeType;
+import supersymmetry.api.warfare.payload.PayloadProfile;
+import supersymmetry.common.item.SuSyMetaItems;
+import supersymmetry.common.warfare.ammunition.ShellItemData;
+import supersymmetry.common.warfare.ammunition.WarheadBlueprintData;
+import supersymmetry.common.warfare.payload.AssembledPayload;
+import supersymmetry.common.warfare.payload.PayloadDerivationEngine;
 import supersymmetry.common.warfare.payload.SuSyPayloads;
+import supersymmetry.common.warfare.payload.components.EmptySpaceComponentType;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.function.IntConsumer;
+import java.util.function.Predicate;
 
 import static supersymmetry.common.warfare.payload.SuSyPayloads.ARTILLERY_SHELL_50MM;
 
 public class MetaTileEntityWarheadWorkshop extends MultiblockWithDisplayBase {
+
+    private static final String NBT_DESIGN_INVENTORY = "DesignInventory";
+    private static final String NBT_FUZE_INVENTORY = "FuzeInventory";
+    private static final String NBT_BLUEPRINT_INVENTORY = "BlueprintInventory";
+    private static final String NBT_CASING_INVENTORY = "CasingInventory";
+    private static final String NBT_BLUEPRINT_STORAGE_INVENTORY = "BlueprintStorageInventory";
+    private static final String NBT_ENVELOPE_TYPE = "SelectedEnvelopeType";
+    private static final String NBT_ENVELOPE = "SelectedEnvelope";
+    private static final String NBT_FUZE_VALUE = "FuzeValue";
 
     private int fuzeValue;
     private PayloadEnvelopeType selectedEnvelopeType;
@@ -44,10 +75,11 @@ public class MetaTileEntityWarheadWorkshop extends MultiblockWithDisplayBase {
      * with, so this list is updated in place whenever the envelope type changes.
      */
     private final List<String> envelopeSizeNames = new ArrayList<>();
-    protected NotifiableItemStackHandler designInventory;
-    protected NotifiableItemStackHandler fuzeInventory;
-    protected NotifiableItemStackHandler blueprintInventory;
-    protected NotifiableItemStackHandler blueprintStorageInventory;
+    protected GTItemStackHandler designInventory;
+    protected GTItemStackHandler fuzeInventory;
+    protected GTItemStackHandler blueprintInventory;
+    protected GTItemStackHandler casingInventory;
+    protected GTItemStackHandler blueprintStorageInventory;
 
     public MetaTileEntityWarheadWorkshop(ResourceLocation metaTileEntityId) {
         super(metaTileEntityId);
@@ -55,10 +87,16 @@ public class MetaTileEntityWarheadWorkshop extends MultiblockWithDisplayBase {
         this.selectedEnvelopeType = PayloadEnvelopeRegistry.getType(SuSyPayloads.ARTILLERY_SHELL_TYPE);
         this.selectedEnvelope = PayloadEnvelopeRegistry.get(ARTILLERY_SHELL_50MM);
         refreshEnvelopeSizeNames();
-        this.designInventory = new NotifiableItemStackHandler(this, 5, this, false);
-        this.fuzeInventory = new NotifiableItemStackHandler(this, 1, this, false);
-        this.blueprintInventory = new NotifiableItemStackHandler(this, 1, this, false);
-        this.blueprintStorageInventory = new NotifiableItemStackHandler(this, 16, this, false);
+        this.designInventory = new ValidatedItemStackHandler(this, 5, 1,
+                MetaTileEntityWarheadWorkshop::isPayloadComponentItem);
+        this.fuzeInventory = new ValidatedItemStackHandler(this, 1, 1,
+                MetaTileEntityWarheadWorkshop::isFuzeItem);
+        this.blueprintInventory = new ValidatedItemStackHandler(this, 1, 1,
+                MetaTileEntityWarheadWorkshop::isWarheadBlueprintItem);
+        this.casingInventory = new ValidatedItemStackHandler(this, 1, 1,
+                MetaTileEntityWarheadWorkshop::isCasingPlateItem);
+        this.blueprintStorageInventory = new ValidatedItemStackHandler(this, 16, 1,
+                MetaTileEntityWarheadWorkshop::isWarheadBlueprintItem);
     }
 
     @Override
@@ -113,7 +151,8 @@ public class MetaTileEntityWarheadWorkshop extends MultiblockWithDisplayBase {
                 0,
                 170, 50,
                 true, true
-        ).setBackgroundTexture(GuiTextures.SLOT));
+        ).setBackgroundTexture(GuiTextures.SLOT)
+                .setTooltipText("susy.warhead_workshop.slot.fuze"));
 
         // Value slot for fuze
         builder.widget(new TextFieldWidget2(
@@ -129,14 +168,24 @@ public class MetaTileEntityWarheadWorkshop extends MultiblockWithDisplayBase {
                 0,
                 170, 70,
                 true, true
-        ).setBackgroundTexture(GuiTextures.SLOT));
+        ).setBackgroundTexture(GuiTextures.SLOT)
+                .setTooltipText("susy.warhead_workshop.slot.blueprint"));
+
+        // Item slot for the casing plate template
+        builder.widget(new SlotWidget(
+                this.casingInventory,
+                0,
+                170, 90,
+                true, true
+        ).setBackgroundTexture(GuiTextures.SLOT)
+                .setTooltipText("susy.warhead_workshop.slot.casing"));
 
         // Button to program the blueprint
         builder.widget(new ClickButtonWidget(
                 158, 74, 10, 10,
                 "",
-                this::makeBlueprint
-        ).setTooltipText("Encode design on blueprint"));
+                clickData -> makeBlueprint(clickData, entityPlayer)
+        ).setTooltipText("susy.warhead_workshop.button.encode"));
 
         // Selector widgets are placed after buttons and slots so they stay on top of them in the UI.
         // Otherwise, it would be impossible to pick options that end up on top of slots.
@@ -194,12 +243,144 @@ public class MetaTileEntityWarheadWorkshop extends MultiblockWithDisplayBase {
         }
     }
 
-    private void makeBlueprint(Widget.ClickData clickData) {
-        if (clickData.isShiftClick) {
-            // Encode on blueprint and move to blueprint storage if space is available
-        } else {
-            // Encode on blueprint but leave it in the slot
+    private void makeBlueprint(Widget.ClickData clickData, EntityPlayer player) {
+        ItemStack blueprintStack = this.blueprintInventory.getStackInSlot(0);
+        if (blueprintStack.isEmpty() || !isWarheadBlueprintItem(blueprintStack)) {
+            sendStatus(player, "susy.warhead_workshop.blueprint.missing");
+            return;
         }
+        if (this.selectedEnvelope == null) {
+            sendStatus(player, "susy.warhead_workshop.blueprint.missing_envelope");
+            return;
+        }
+
+        AssembledPayload payload;
+        try {
+            payload = buildDesignPayload();
+        } catch (IllegalArgumentException e) {
+            sendStatus(player, "susy.warhead_workshop.blueprint.invalid_component", e.getMessage());
+            return;
+        }
+
+        PayloadProfile profile = PayloadDerivationEngine.derive(payload);
+        if (profile.hasErrors()) {
+            String firstError = "";
+            for (PayloadDiagnostic diagnostic : profile.getDiagnostics()) {
+                if (diagnostic.isError()) {
+                    firstError = diagnostic.getMessage();
+                    break;
+                }
+            }
+            sendStatus(player, "susy.warhead_workshop.blueprint.invalid_design", firstError);
+            return;
+        }
+
+        Material casing = getCasingMaterial(this.casingInventory.getStackInSlot(0));
+        if (casing == null) {
+            sendStatus(player, "susy.warhead_workshop.blueprint.missing_casing");
+            return;
+        }
+        try {
+            ShellItemData.getCasingMassKilograms(this.selectedEnvelope, casing);
+        } catch (IllegalStateException e) {
+            sendStatus(player, "susy.warhead_workshop.blueprint.invalid_casing");
+            return;
+        }
+
+        ItemStack fuze = this.fuzeInventory.getStackInSlot(0).copy();
+        String blueprintName = this.selectedEnvelopeType.getName() + " " +
+                this.selectedEnvelope.getName() + " Blueprint";
+        WarheadBlueprintData.write(blueprintStack, blueprintName, payload, fuze, this.fuzeValue, casing);
+        // Re-setting the stack makes the item handler notify listeners and marks the machine dirty.
+        this.blueprintInventory.setStackInSlot(0, blueprintStack);
+
+        if (clickData.isShiftClick) {
+            moveBlueprintToStorage();
+        }
+        sendStatus(player, "susy.warhead_workshop.blueprint.created");
+    }
+
+    private AssembledPayload buildDesignPayload() {
+        if (this.selectedEnvelope == null) {
+            throw new IllegalArgumentException("No payload envelope is selected");
+        }
+        List<PayloadComponent> components = new ArrayList<>(this.designInventory.getSlots());
+        for (int slot = 0; slot < this.designInventory.getSlots(); slot++) {
+            ItemStack stack = this.designInventory.getStackInSlot(slot);
+            if (stack.isEmpty()) {
+                components.add(EmptySpaceComponentType.INSTANCE.create());
+                continue;
+            }
+            PayloadComponent component;
+            try {
+                component = PayloadComponentTypeRegistry.createFromItemStack(stack);
+            } catch (RuntimeException e) {
+                throw new IllegalArgumentException("Design slot " + (slot + 1) + " is not a valid component");
+            }
+            if (component == null) {
+                throw new IllegalArgumentException("Design slot " + (slot + 1) + " is not a valid component");
+            }
+            components.add(component);
+        }
+        return new AssembledPayload(this.selectedEnvelope.getId(), components);
+    }
+
+    private void moveBlueprintToStorage() {
+        ItemStack blueprintStack = this.blueprintInventory.getStackInSlot(0);
+        if (blueprintStack.isEmpty()) {
+            return;
+        }
+        for (int slot = 0; slot < this.blueprintStorageInventory.getSlots(); slot++) {
+            if (this.blueprintStorageInventory.getStackInSlot(slot).isEmpty()) {
+                this.blueprintStorageInventory.setStackInSlot(slot, blueprintStack);
+                this.blueprintInventory.setStackInSlot(0, ItemStack.EMPTY);
+                return;
+            }
+        }
+    }
+
+    private static @Nullable Material getCasingMaterial(ItemStack stack) {
+        if (stack.isEmpty()) {
+            return null;
+        }
+        UnificationEntry entry = OreDictUnifier.getUnificationEntry(stack);
+        if (entry == null || entry.orePrefix != OrePrefix.plate || entry.material == null) {
+            return null;
+        }
+        return entry.material;
+    }
+
+    private static boolean isPayloadComponentItem(ItemStack stack) {
+        if (stack.isEmpty()) {
+            return false;
+        }
+        try {
+            return PayloadComponentTypeRegistry.createFromItemStack(stack) != null;
+        } catch (RuntimeException e) {
+            return false;
+        }
+    }
+
+    private static boolean isFuzeItem(ItemStack stack) {
+        if (stack.isEmpty()) {
+            return false;
+        }
+        return SuSyMetaItems.IMPACT_FUZE.getStackForm().isItemEqual(stack) ||
+                SuSyMetaItems.DISTANCE_FUZE.getStackForm().isItemEqual(stack) ||
+                SuSyMetaItems.ALTITUDE_FUZE.getStackForm().isItemEqual(stack) ||
+                SuSyMetaItems.DELAYED_FUZE.getStackForm().isItemEqual(stack);
+    }
+
+    private static boolean isWarheadBlueprintItem(ItemStack stack) {
+        return !stack.isEmpty() && SuSyMetaItems.WARHEAD_BLUEPRINT.getStackForm().isItemEqual(stack);
+    }
+
+    private static boolean isCasingPlateItem(ItemStack stack) {
+        return getCasingMaterial(stack) != null;
+    }
+
+    private static void sendStatus(EntityPlayer player, String translationKey, Object... args) {
+        player.sendStatusMessage(new TextComponentTranslation(translationKey, args), true);
     }
 
     protected void addDesignSlotGroup(ModularUI.Builder builder, IItemHandlerModifiable itemHandler) {
@@ -210,7 +391,7 @@ public class MetaTileEntityWarheadWorkshop extends MultiblockWithDisplayBase {
 
         for (int i = 0; i < itemsSlotsCount; i++) {
             int x = startInputsX + 18 * i;
-            addSlot(builder, x, startInputsY, i, itemHandler);
+            addSlot(builder, x, startInputsY, i, itemHandler, "susy.warhead_workshop.slot.design");
         }
     }
 
@@ -225,14 +406,21 @@ public class MetaTileEntityWarheadWorkshop extends MultiblockWithDisplayBase {
 
         for (int i = 0; i < nColumns; i++) {
             for (int j = 0; j < slotsPerRow; j++) {
-                addSlot(builder, startInputsX + 18 * j, startInputsY + 18 * i, slot, itemHandler);
+                addSlot(builder, startInputsX + 18 * j, startInputsY + 18 * i, slot, itemHandler,
+                        "susy.warhead_workshop.slot.blueprint_storage");
                 slot++;
             }
         }
     }
 
-    protected void addSlot(ModularUI.Builder builder, int x, int y, int slotIndex, IItemHandlerModifiable itemHandler) {
-            builder.widget(new SlotWidget(itemHandler, slotIndex, x, y, true, true).setBackgroundTexture(GuiTextures.SLOT));
+    protected void addSlot(ModularUI.Builder builder, int x, int y, int slotIndex,
+                           IItemHandlerModifiable itemHandler, String tooltip) {
+        SlotWidget widget = new SlotWidget(itemHandler, slotIndex, x, y, true, true)
+                .setBackgroundTexture(GuiTextures.SLOT);
+        if (tooltip != null) {
+            widget.setTooltipText(tooltip);
+        }
+        builder.widget(widget);
     }
 
     private void setFuzeValue(String value, IntConsumer setter) {
@@ -242,5 +430,139 @@ public class MetaTileEntityWarheadWorkshop extends MultiblockWithDisplayBase {
         try {
             setter.accept(Integer.parseInt(value));
         } catch (NumberFormatException ignored) {}
+    }
+
+    @Override
+    public NBTTagCompound writeToNBT(NBTTagCompound data) {
+        super.writeToNBT(data);
+        data.setTag(NBT_DESIGN_INVENTORY, this.designInventory.serializeNBT());
+        data.setTag(NBT_FUZE_INVENTORY, this.fuzeInventory.serializeNBT());
+        data.setTag(NBT_BLUEPRINT_INVENTORY, this.blueprintInventory.serializeNBT());
+        data.setTag(NBT_CASING_INVENTORY, this.casingInventory.serializeNBT());
+        data.setTag(NBT_BLUEPRINT_STORAGE_INVENTORY, this.blueprintStorageInventory.serializeNBT());
+        if (this.selectedEnvelopeType != null) {
+            data.setString(NBT_ENVELOPE_TYPE, this.selectedEnvelopeType.getId().toString());
+        }
+        if (this.selectedEnvelope != null) {
+            data.setString(NBT_ENVELOPE, this.selectedEnvelope.getId().toString());
+        }
+        data.setInteger(NBT_FUZE_VALUE, Math.max(0, this.fuzeValue));
+        return data;
+    }
+
+    @Override
+    public void readFromNBT(NBTTagCompound data) {
+        super.readFromNBT(data);
+        if (data.hasKey(NBT_DESIGN_INVENTORY, Constants.NBT.TAG_COMPOUND)) {
+            this.designInventory.deserializeNBT(data.getCompoundTag(NBT_DESIGN_INVENTORY));
+        }
+        if (data.hasKey(NBT_FUZE_INVENTORY, Constants.NBT.TAG_COMPOUND)) {
+            this.fuzeInventory.deserializeNBT(data.getCompoundTag(NBT_FUZE_INVENTORY));
+        }
+        if (data.hasKey(NBT_BLUEPRINT_INVENTORY, Constants.NBT.TAG_COMPOUND)) {
+            this.blueprintInventory.deserializeNBT(data.getCompoundTag(NBT_BLUEPRINT_INVENTORY));
+        }
+        if (data.hasKey(NBT_CASING_INVENTORY, Constants.NBT.TAG_COMPOUND)) {
+            this.casingInventory.deserializeNBT(data.getCompoundTag(NBT_CASING_INVENTORY));
+        }
+        if (data.hasKey(NBT_BLUEPRINT_STORAGE_INVENTORY, Constants.NBT.TAG_COMPOUND)) {
+            this.blueprintStorageInventory.deserializeNBT(data.getCompoundTag(NBT_BLUEPRINT_STORAGE_INVENTORY));
+        }
+
+        PayloadEnvelopeType storedType = null;
+        if (data.hasKey(NBT_ENVELOPE_TYPE, Constants.NBT.TAG_STRING)) {
+            storedType = parseEnvelopeType(data.getString(NBT_ENVELOPE_TYPE));
+        }
+        if (storedType != null) {
+            this.selectedEnvelopeType = storedType;
+        }
+
+        PayloadEnvelope storedEnvelope = null;
+        if (data.hasKey(NBT_ENVELOPE, Constants.NBT.TAG_STRING)) {
+            storedEnvelope = parseEnvelope(data.getString(NBT_ENVELOPE));
+        }
+        if (storedEnvelope != null && storedEnvelope.getType() == this.selectedEnvelopeType) {
+            this.selectedEnvelope = storedEnvelope;
+        } else if (this.selectedEnvelopeType != null) {
+            List<PayloadEnvelope> envelopes = PayloadEnvelopeRegistry.getEnvelopes(this.selectedEnvelopeType);
+            this.selectedEnvelope = envelopes.isEmpty() ? null : envelopes.getFirst();
+        } else {
+            this.selectedEnvelope = null;
+        }
+        refreshEnvelopeSizeNames();
+        this.fuzeValue = Math.max(0, data.getInteger(NBT_FUZE_VALUE));
+    }
+
+    @Override
+    public void clearMachineInventory(NonNullList<ItemStack> itemBuffer) {
+        super.clearMachineInventory(itemBuffer);
+        clearInventory(itemBuffer, this.designInventory);
+        clearInventory(itemBuffer, this.fuzeInventory);
+        clearInventory(itemBuffer, this.blueprintInventory);
+        clearInventory(itemBuffer, this.casingInventory);
+        clearInventory(itemBuffer, this.blueprintStorageInventory);
+    }
+
+    private static @Nullable PayloadEnvelopeType parseEnvelopeType(String rawId) {
+        if (rawId.isEmpty()) {
+            return null;
+        }
+        try {
+            return PayloadEnvelopeRegistry.getType(new ResourceLocation(rawId));
+        } catch (RuntimeException e) {
+            return null;
+        }
+    }
+
+    private static @Nullable PayloadEnvelope parseEnvelope(String rawId) {
+        if (rawId.isEmpty()) {
+            return null;
+        }
+        try {
+            return PayloadEnvelopeRegistry.get(new ResourceLocation(rawId));
+        } catch (RuntimeException e) {
+            return null;
+        }
+    }
+
+    /**
+     * Item handler for the workbench's internal template and storage slots. It accepts only the
+     * items allowed by its predicate and limits each slot to a single template item. The handler
+     * stays internal to the machine's GUI; it is not an automation import or export inventory.
+     */
+    protected static final class ValidatedItemStackHandler extends GTItemStackHandler {
+
+        private final int slotLimit;
+        private final Predicate<ItemStack> validator;
+
+        ValidatedItemStackHandler(MetaTileEntity metaTileEntity, int slots, int slotLimit,
+                                  Predicate<ItemStack> validator) {
+            super(metaTileEntity, slots);
+            this.slotLimit = slotLimit;
+            this.validator = Objects.requireNonNull(validator, "Item stack validator must not be null");
+        }
+
+        @Override
+        public boolean isItemValid(int slot, @NotNull ItemStack stack) {
+            return !stack.isEmpty() && validator.test(stack);
+        }
+
+        @Override
+        public int getSlotLimit(int slot) {
+            return slotLimit;
+        }
+
+        @Override
+        public int getStackLimit(int slot, @NotNull ItemStack stack) {
+            return Math.min(slotLimit, super.getStackLimit(slot, stack));
+        }
+
+        @Override
+        public void setStackInSlot(int slot, @NotNull ItemStack stack) {
+            if (!stack.isEmpty() && !validator.test(stack)) {
+                return;
+            }
+            super.setStackInSlot(slot, stack);
+        }
     }
 }

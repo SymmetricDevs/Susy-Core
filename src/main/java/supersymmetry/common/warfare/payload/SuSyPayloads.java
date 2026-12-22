@@ -9,6 +9,7 @@ import supersymmetry.api.warfare.payload.PayloadEnvelopeRegistry;
 import supersymmetry.api.warfare.payload.PayloadEnvelopeType;
 import supersymmetry.api.warfare.payload.PayloadFactory;
 import supersymmetry.common.warfare.payload.components.ConicalLinerComponentType;
+import supersymmetry.common.warfare.payload.components.EmptySpaceComponentType;
 import supersymmetry.common.warfare.payload.components.ExplosiveChargeComponentType;
 import supersymmetry.common.warfare.payload.envelopes.ArtilleryShellEnvelopeType;
 import supersymmetry.common.warfare.payload.envelopes.BombShellEnvelopeType;
@@ -33,7 +34,7 @@ public final class SuSyPayloads {
     public static final ResourceLocation BOMB_SHELL_100MM = susyId("bomb_shell_100mm");
     public static final ResourceLocation BOMB_SHELL_200MM = susyId("bomb_shell_200mm");
     public static final ResourceLocation BOMB_SHELL_400MM = susyId("bomb_shell_400mm");
-    public static final ResourceLocation BOMB_SHELL_1000MM = susyId("bomb_shell_800mm");
+    public static final ResourceLocation BOMB_SHELL_1000MM = susyId("bomb_shell_1000mm");
 
     private static boolean registered;
 
@@ -50,6 +51,7 @@ public final class SuSyPayloads {
         PayloadFactory.register(AssembledPayload.TYPE, AssembledPayload::new);
         PayloadComponentTypeRegistry.register(ConicalLinerComponentType.INSTANCE);
         PayloadComponentTypeRegistry.register(ExplosiveChargeComponentType.INSTANCE);
+        PayloadComponentTypeRegistry.register(EmptySpaceComponentType.INSTANCE);
 
         // Payload envelope types registration
         PayloadEnvelopeType artilleryShell = PayloadEnvelopeRegistry.registerType(

@@ -38,7 +38,12 @@ public final class PayloadCostCalculator {
         List<PayloadComponent> components = payload.getComponents();
         List<PayloadCostEntry> entries = new ArrayList<>(components.size());
         for (PayloadComponent component : components) {
-            entries.add(new PayloadCostEntry(component.getItemStack(), component.getItemCost(envelope)));
+            int count = component.getItemCost(envelope);
+            if (count <= 0) {
+                // Empty cavity components have no item cost and must not produce a cost entry.
+                continue;
+            }
+            entries.add(new PayloadCostEntry(component.getItemStack(), count));
         }
         return List.copyOf(entries);
     }

@@ -2846,6 +2846,19 @@ metaitem.fuze.altitude.name=Altitude Fuze
 metaitem.fuze.delayed.name=Delayed Fuze
 
 susy.machine.warhead_workshop.name=Warhead Workshop
+susy.warhead_workshop.slot.design=Design component slot
+susy.warhead_workshop.slot.blueprint_storage=Blueprint storage slot
+susy.warhead_workshop.slot.fuze=Fuze slot
+susy.warhead_workshop.slot.blueprint=Blueprint to encode
+susy.warhead_workshop.slot.casing=Casing plate material
+susy.warhead_workshop.button.encode=Encode design on blueprint
+susy.warhead_workshop.blueprint.missing=Place a warhead blueprint in the blueprint slot
+susy.warhead_workshop.blueprint.missing_envelope=Select a payload envelope
+susy.warhead_workshop.blueprint.invalid_component=Invalid design component: %s
+susy.warhead_workshop.blueprint.invalid_design=Invalid payload design: %s
+susy.warhead_workshop.blueprint.missing_casing=Place a casing plate in the casing slot
+susy.warhead_workshop.blueprint.invalid_casing=Casing material has no usable density
+susy.warhead_workshop.blueprint.created=Blueprint encoded
 
 susy.shell.tooltip.invalid_payload=Invalid shell payload
 susy.shell.tooltip.envelope_mismatch=Payload envelope does not match shell size
@@ -2858,4 +2871,5 @@ susy.shell.tooltip.mass=Total mass: %s kg
 susy.shell.tooltip.component=%s. %s
 susy.shell.tooltip.component.conical_liner=Conical liner: %s (%s L, %s kg)
 susy.shell.tooltip.component.explosive_charge=Explosive charge: %s (%s L, %s kg)
+susy.shell.tooltip.component.empty_space=Empty cavity
 susy.shell.tooltip.diagnostic=- %s
