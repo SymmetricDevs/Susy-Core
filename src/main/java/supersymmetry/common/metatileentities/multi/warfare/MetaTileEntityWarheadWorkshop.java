@@ -1,5 +1,6 @@
 package supersymmetry.common.metatileentities.multi.warfare;
 
+import gregtech.api.GregTechAPI;
 import gregtech.api.gui.GuiTextures;
 import gregtech.api.gui.ModularUI;
 import gregtech.api.gui.Widget;
@@ -18,6 +19,7 @@ import gregtech.api.pattern.FactoryBlockPattern;
 import gregtech.api.pattern.TraceabilityPredicate;
 import gregtech.api.recipes.ingredients.GTRecipeInput;
 import gregtech.api.recipes.ingredients.GTRecipeItemInput;
+import gregtech.api.recipes.ingredients.GTRecipeOreInput;
 import gregtech.api.terminal.gui.widgets.SelectorWidget;
 import gregtech.api.unification.OreDictUnifier;
 import gregtech.api.unification.material.Material;
@@ -549,17 +551,40 @@ public class MetaTileEntityWarheadWorkshop extends RecipeMapMultiblockController
         }
     }
 
+    private ItemStack getSelectedBlueprint() {
+        return this.blueprintStorageInventory.getStackInSlot(0);
+    }
+
+    /**
+     * Computes the cost of the items from the selected blueprint
+     * @return List containing the inputs of the recipe
+     */
     @Override
     public List<GTRecipeInput> getRecipeInputs() {
         try {
-            Payload payload = WarheadBlueprintData.readPayload(this.blueprintStorageInventory.getStackInSlot(0));
+            Payload payload = WarheadBlueprintData.readPayload(getSelectedBlueprint());
             List<GTRecipeInput> inputs = new ArrayList<GTRecipeInput>();
+
+            // First we add all the component ingredients and costs
             for (PayloadComponent component : payload.getComponents()) {
                 ItemStack inputStack = component.getItemStack();
                 if (inputStack == ItemStack.EMPTY) continue;
                 inputStack.setCount(component.getItemCost(payload.getEnvelope()));
                 inputs.add(new GTRecipeItemInput(inputStack));
             }
+
+            // Then the casing material cost
+            inputs.add(new GTRecipeOreInput(
+                    OrePrefix.plate,
+                    GregTechAPI.materialManager.getMaterial(WarheadBlueprintData.getCasingMaterialKey(getSelectedBlueprint())),
+                    payload.getEnvelope().getCasingPlateCount()
+            ));
+
+            // If the blueprint has a fuze, we add it
+            if (WarheadBlueprintData.getFuze(this.blueprintStorageInventory.getStackInSlot(0)) != null) {
+                inputs.add(new GTRecipeItemInput(WarheadBlueprintData.getFuze(getSelectedBlueprint())));
+            }
+
             return inputs;
         } catch (IllegalArgumentException e) {
             return new ArrayList<GTRecipeInput>() {};
