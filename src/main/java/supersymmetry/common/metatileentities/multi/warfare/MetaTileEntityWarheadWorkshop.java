@@ -10,9 +10,11 @@ import gregtech.api.items.itemhandlers.GTItemStackHandler;
 import gregtech.api.metatileentity.MetaTileEntity;
 import gregtech.api.metatileentity.interfaces.IGregTechTileEntity;
 import gregtech.api.metatileentity.multiblock.IMultiblockPart;
+import gregtech.api.metatileentity.multiblock.MultiblockAbility;
 import gregtech.api.metatileentity.multiblock.MultiblockWithDisplayBase;
 import gregtech.api.pattern.BlockPattern;
 import gregtech.api.pattern.FactoryBlockPattern;
+import gregtech.api.pattern.TraceabilityPredicate;
 import gregtech.api.terminal.gui.widgets.SelectorWidget;
 import gregtech.api.unification.OreDictUnifier;
 import gregtech.api.unification.material.Material;
@@ -32,6 +34,7 @@ import net.minecraft.util.text.TextComponentTranslation;
 import net.minecraftforge.common.util.Constants;
 import net.minecraftforge.items.IItemHandlerModifiable;
 import org.jetbrains.annotations.NotNull;
+import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 import supersymmetry.api.warfare.payload.PayloadComponent;
 import supersymmetry.api.warfare.payload.PayloadComponentTypeRegistry;
@@ -40,6 +43,7 @@ import supersymmetry.api.warfare.payload.PayloadEnvelope;
 import supersymmetry.api.warfare.payload.PayloadEnvelopeRegistry;
 import supersymmetry.api.warfare.payload.PayloadEnvelopeType;
 import supersymmetry.api.warfare.payload.PayloadProfile;
+import supersymmetry.client.renderer.textures.SusyTextures;
 import supersymmetry.common.item.SuSyMetaItems;
 import supersymmetry.common.warfare.ammunition.ShellItemData;
 import supersymmetry.common.warfare.ammunition.WarheadBlueprintData;
@@ -108,12 +112,24 @@ public class MetaTileEntityWarheadWorkshop extends MultiblockWithDisplayBase {
     @Override
     protected @NotNull BlockPattern createStructurePattern() {
         return FactoryBlockPattern.start()
-                .aisle("CCC", "CCC", "CCC")
-                .aisle("CCC", "CCC", "CCC")
-                .aisle("CSC", "CCC", "CCC")
+                .aisle("ICCCC", "ICCCC", "ICCCC")
+                .aisle("ICCCC", "ICCCO", "ICCCC")
+                .aisle("ICCCC", "ICSCC", "ICCCC")
                 .where('C', states(getCasingState()))
                 .where('S', selfPredicate())
+                .where('I', states(getCasingState()).or(inputAbility()))
+                .where('O', states(getCasingState()).or(outputAbility()))
                 .build();
+    }
+
+    public TraceabilityPredicate inputAbility() {
+        return autoAbilities(false, false).
+                or(abilities(MultiblockAbility.IMPORT_ITEMS).setMaxGlobalLimited(9));
+    }
+
+    public TraceabilityPredicate outputAbility() {
+        return autoAbilities(false, false).
+                or(abilities(MultiblockAbility.EXPORT_ITEMS).setMaxGlobalLimited(1));
     }
 
     private static IBlockState getCasingState() {
@@ -123,6 +139,12 @@ public class MetaTileEntityWarheadWorkshop extends MultiblockWithDisplayBase {
     @Override
     public ICubeRenderer getBaseTexture(IMultiblockPart iMultiblockPart) {
         return Textures.SOLID_STEEL_CASING;
+    }
+
+    @NonNull
+    @Override
+    protected ICubeRenderer getFrontOverlay() {
+        return SusyTextures.AFS_OVERLAY;
     }
 
     @Override
