@@ -2873,3 +2873,6 @@ susy.shell.tooltip.component.conical_liner=Conical liner: %s (%s L, %s kg)
 susy.shell.tooltip.component.explosive_charge=Explosive charge: %s (%s L, %s kg)
 susy.shell.tooltip.component.empty_space=Empty cavity
 susy.shell.tooltip.diagnostic=- %s
+
+susy.blueprint.tooltip.invalid_blueprint=Invalid blueprint
+susy.blueprint.tooltip.shell_type=Type: %s %s

@@ -112,6 +112,7 @@ public final class PayloadEnvelope {
         return fractionalComponentItemMultiplier;
     }
 
+    @NotNull
     public String getName() {
         return this.name;
     }

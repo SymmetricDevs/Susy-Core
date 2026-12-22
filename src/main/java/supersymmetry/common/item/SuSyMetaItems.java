@@ -37,6 +37,7 @@ import supersymmetry.common.item.armor.SuSyMetaArmor;
 import supersymmetry.common.item.behavior.*;
 import supersymmetry.common.item.behavior.ElectrodeDurabilityManager;
 import supersymmetry.common.warfare.ammunition.PayloadShellBehaviour;
+import supersymmetry.common.warfare.ammunition.WarheadBlueprintBehaviour;
 import supersymmetry.common.warfare.payload.SuSyPayloads;
 
 public class SuSyMetaItems {
@@ -236,7 +237,7 @@ public class SuSyMetaItems {
         SKYWATCH_CHIP = metaItem.addItem(30, "skywatch_chip").setMaxStackSize(1)
                 .addComponents(SkywatchChipBehaviour.INSTANCE);
 
-        WARHEAD_BLUEPRINT = metaItem.addItem(31, "blueprint.warhead");
+        WARHEAD_BLUEPRINT = metaItem.addItem(31, "blueprint.warhead").addComponents(new WarheadBlueprintBehaviour());
 
         IMPACT_FUZE = metaItem.addItem(32, "fuze.impact").setMaxStackSize(64);
         DISTANCE_FUZE = metaItem.addItem(33, "fuze.distance").setMaxStackSize(64);
