@@ -28,6 +28,8 @@ import supersymmetry.api.warfare.payload.PayloadEnvelopeRegistry;
 import supersymmetry.api.warfare.payload.PayloadEnvelopeType;
 import supersymmetry.common.warfare.payload.SuSyPayloads;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.function.IntConsumer;
 
 import static supersymmetry.common.warfare.payload.SuSyPayloads.ARTILLERY_SHELL_50MM;
@@ -37,6 +39,11 @@ public class MetaTileEntityWarheadWorkshop extends MultiblockWithDisplayBase {
     private int fuzeValue;
     private PayloadEnvelopeType selectedEnvelopeType;
     private PayloadEnvelope selectedEnvelope;
+    /**
+     * Live list backing the size selector. The selector keeps the list reference it was built
+     * with, so this list is updated in place whenever the envelope type changes.
+     */
+    private final List<String> envelopeSizeNames = new ArrayList<>();
     protected NotifiableItemStackHandler designInventory;
     protected NotifiableItemStackHandler fuzeInventory;
     protected NotifiableItemStackHandler blueprintInventory;
@@ -47,6 +54,7 @@ public class MetaTileEntityWarheadWorkshop extends MultiblockWithDisplayBase {
         this.fuzeValue = 0;
         this.selectedEnvelopeType = PayloadEnvelopeRegistry.getType(SuSyPayloads.ARTILLERY_SHELL_TYPE);
         this.selectedEnvelope = PayloadEnvelopeRegistry.get(ARTILLERY_SHELL_50MM);
+        refreshEnvelopeSizeNames();
         this.designInventory = new NotifiableItemStackHandler(this, 5, this, false);
         this.fuzeInventory = new NotifiableItemStackHandler(this, 1, this, false);
         this.blueprintInventory = new NotifiableItemStackHandler(this, 1, this, false);
@@ -137,21 +145,53 @@ public class MetaTileEntityWarheadWorkshop extends MultiblockWithDisplayBase {
         builder.widget(new SelectorWidget(
                 10, 20, 100, 20,
                 PayloadEnvelopeRegistry.getEnvelopeTypeNames(),
-                0x555555, () -> this.selectedEnvelopeType.getName(), true)
-                .setOnChanged(
-                        (v)-> {this.selectedEnvelopeType = PayloadEnvelopeRegistry.getEnvelopeTypeByName(v);}
-                ));
+                0x555555,
+                () -> this.selectedEnvelopeType == null ? "" : this.selectedEnvelopeType.getName(),
+                true)
+                .setOnChanged(value -> selectEnvelopeType(PayloadEnvelopeRegistry.getEnvelopeTypeByName(value))));
 
-        // Selector Widget for the size
+        // Selector Widget for the size. It is backed by the live envelopeSizeNames list, so its
+        // options follow the currently selected envelope type instead of staying fixed.
         builder.widget(new SelectorWidget(
                 120, 20, 60, 20,
-                PayloadEnvelopeRegistry.getEnvelopeNames(selectedEnvelopeType),
-                0x555555, () -> this.selectedEnvelope.getName(), true)
-                .setOnChanged(
-                        (v)-> {this.selectedEnvelope = PayloadEnvelopeRegistry.getEnvelopeByName(selectedEnvelopeType, v);}
-                ));
+                envelopeSizeNames,
+                0x555555,
+                () -> this.selectedEnvelope == null ? "" : this.selectedEnvelope.getName(),
+                true)
+                .setOnChanged(this::selectEnvelopeSize));
 
         return builder;
+    }
+
+    /**
+     * Switches the selected envelope type and refreshes the size selector options. The first size
+     * class of the new type is selected so the size selector always shows a valid value.
+     */
+    private void selectEnvelopeType(PayloadEnvelopeType type) {
+        if (type == null || type == this.selectedEnvelopeType) {
+            return;
+        }
+        this.selectedEnvelopeType = type;
+        List<PayloadEnvelope> envelopes = PayloadEnvelopeRegistry.getEnvelopes(type);
+        this.selectedEnvelope = envelopes.isEmpty() ? null : envelopes.getFirst();
+        refreshEnvelopeSizeNames();
+    }
+
+    private void selectEnvelopeSize(String name) {
+        if (selectedEnvelopeType == null) {
+            return;
+        }
+        PayloadEnvelope envelope = PayloadEnvelopeRegistry.getEnvelopeByName(selectedEnvelopeType, name);
+        if (envelope != null) {
+            this.selectedEnvelope = envelope;
+        }
+    }
+
+    private void refreshEnvelopeSizeNames() {
+        envelopeSizeNames.clear();
+        if (selectedEnvelopeType != null) {
+            envelopeSizeNames.addAll(PayloadEnvelopeRegistry.getEnvelopeNames(selectedEnvelopeType));
+        }
     }
 
     private void makeBlueprint(Widget.ClickData clickData) {
