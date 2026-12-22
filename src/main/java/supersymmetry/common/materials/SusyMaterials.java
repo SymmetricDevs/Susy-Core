@@ -293,7 +293,7 @@ public class SusyMaterials {
     }
 
     private static void addExplosiveProperties() {
-        addExplosive(SusyMaterials.Nitroglycerin, ExplosiveProperty.of(1.0, 1.0, 1.0, true)); //Placeholder vals
+        addExplosive(SusyMaterials.Nitroglycerin, ExplosiveProperty.of(6_200_000.0, 227.085, 7820, true));
     }
 
     private static void addElasticityProperties() {
