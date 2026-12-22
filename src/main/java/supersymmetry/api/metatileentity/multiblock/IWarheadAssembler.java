@@ -14,4 +14,6 @@ public interface IWarheadAssembler {
 
     int getDuration();
 
+    boolean shouldLookForRecipe();
+
 }

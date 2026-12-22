@@ -34,7 +34,7 @@ public class WarheadWorkshopRecipeLogic extends MultiblockRecipeLogic {
     @Override
     protected @Nullable Recipe findRecipe(long maxVoltage, IItemHandlerModifiable inputs,
                                           IMultipleTankHandler fluidInputs) {
-        return getRecipe();
+        return assembler.shouldLookForRecipe() ? getRecipe() : null;
     }
 
 }
