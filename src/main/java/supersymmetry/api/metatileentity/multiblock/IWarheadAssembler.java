@@ -11,4 +11,6 @@ public interface IWarheadAssembler {
 
     MetaValueItem getOutput();
 
+    int getDuration();
+
 }

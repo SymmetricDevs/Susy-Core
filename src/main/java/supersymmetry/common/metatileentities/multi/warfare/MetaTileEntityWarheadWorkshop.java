@@ -571,6 +571,11 @@ public class MetaTileEntityWarheadWorkshop extends RecipeMapMultiblockController
         return SuSyMetaItems.ARTILLERY_SHELL_380MM;
     }
 
+    @Override
+    public int getDuration() {
+        return 20;
+    }
+
     /**
      * Item handler for the workbench's internal template and storage slots. It accepts only the
      * items allowed by its predicate and limits each slot to a single template item. The handler
