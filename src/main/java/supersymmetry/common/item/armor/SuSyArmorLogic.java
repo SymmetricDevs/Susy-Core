@@ -1,9 +1,10 @@
 package supersymmetry.common.item.armor;
 
-import gregtech.api.items.armor.ArmorMetaItem;
-import gregtech.api.items.armor.IArmorLogic;
-import gregtech.api.items.metaitem.MetaItem;
-import gregtech.api.items.metaitem.stats.IItemDurabilityManager;
+import static supersymmetry.api.util.SuSyUtility.susyId;
+
+import java.util.ArrayList;
+import java.util.List;
+
 import net.minecraft.client.model.ModelBiped;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
@@ -13,23 +14,22 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.DamageSource;
 import net.minecraft.util.ResourceLocation;
-import net.minecraft.world.World;
 import net.minecraftforge.common.ISpecialArmor;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
+
 import org.jetbrains.annotations.Nullable;
+
+import gregtech.api.items.armor.ArmorMetaItem;
+import gregtech.api.items.armor.IArmorLogic;
+import gregtech.api.items.metaitem.stats.IItemDurabilityManager;
 import supersymmetry.Supersymmetry;
 import supersymmetry.api.items.IBreathingArmorLogic;
 import supersymmetry.api.util.SuSyBulletDamageSource;
 import supersymmetry.client.renderer.handler.ITextureRegistrar;
-
-import java.util.ArrayList;
-import java.util.List;
-
-import static supersymmetry.api.util.SuSyUtility.susyId;
 
 @Mod.EventBusSubscriber(modid = Supersymmetry.MODID)
 public class SuSyArmorLogic implements IBreathingArmorLogic, IItemDurabilityManager, ITextureRegistrar {
@@ -65,10 +65,10 @@ public class SuSyArmorLogic implements IBreathingArmorLogic, IItemDurabilityMana
     @Override
     public String getArmorTexture(ItemStack stack, Entity entity, EntityEquipmentSlot slot, String type) {
         return switch (SLOT) {
-            case HEAD -> "susy:textures/armor/" + name +"_helmet.png";
-            case CHEST -> "susy:textures/armor/" + name +"_chestplate.png";
-            case LEGS -> "susy:textures/armor/" + name +"_leggings.png";
-            case FEET -> "susy:textures/armor/" + name +"_boots.png";
+            case HEAD -> "susy:textures/armor/" + name + "_helmet.png";
+            case CHEST -> "susy:textures/armor/" + name + "_chestplate.png";
+            case LEGS -> "susy:textures/armor/" + name + "_leggings.png";
+            case FEET -> "susy:textures/armor/" + name + "_boots.png";
             default -> null;
         };
     }
@@ -97,9 +97,7 @@ public class SuSyArmorLogic implements IBreathingArmorLogic, IItemDurabilityMana
     }
 
     @Override
-    public void addInformation(ItemStack stack, List<String> tooltips) {
-
-    }
+    public void addInformation(ItemStack stack, List<String> tooltips) {}
 
     @Override
     public double getDurabilityForDisplay(ItemStack itemStack) {
@@ -169,8 +167,8 @@ public class SuSyArmorLogic implements IBreathingArmorLogic, IItemDurabilityMana
         wearFullyPenetratedArmor(event, target, source);
     }
 
-    /// mob version of {@link ISpecialArmor.ArmorProperties getProperties}; the same damage scaling but no durability damage
-    /// to prevent cheese
+    /// mob version of {@link ISpecialArmor.ArmorProperties getProperties}; the same damage scaling but no durability
+    /// damage to prevent cheese
     private static void applyMobProtection(LivingHurtEvent event, EntityLivingBase target, DamageSource source) {
         double damage = event.getAmount();
         if (damage <= 0) return;
@@ -219,7 +217,8 @@ public class SuSyArmorLogic implements IBreathingArmorLogic, IItemDurabilityMana
         if (armor == null) return;
         if (penetrationFraction(armor, penetration) < 1.0) return;
 
-        armor.changeDurability(stack, (int) (-BASE_DURABILITY_DAMAGE_FROM_FULL_PENETRATION * penetration / armor.getMaxPenetration()));
+        armor.changeDurability(stack,
+                (int) (-BASE_DURABILITY_DAMAGE_FROM_FULL_PENETRATION * penetration / armor.getMaxPenetration()));
         if (stack.getCount() <= 0) {
             // Forge only clears the slot for damage absorbed in applyArmor, so it has to be done here
             target.setItemStackToSlot(slot, ItemStack.EMPTY);
@@ -238,6 +237,4 @@ public class SuSyArmorLogic implements IBreathingArmorLogic, IItemDurabilityMana
     private static boolean isMelee(DamageSource source) {
         return "player".equals(source.getDamageType()) || "mob".equals(source.getDamageType());
     }
-
 }
-

@@ -4,7 +4,6 @@ import java.util.*;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.I18n;
-import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.player.EntityPlayer;
@@ -480,7 +479,8 @@ public class SuSyGunBehavior implements IItemBehaviour, IItemDurabilityManager, 
     }
 
     /// Fires a single bullet from the specified position
-    public void fire(World world, EntityLivingBase shooter, Vec3d firePos, double yaw, double pitch, SuSyAmmoType ammoType,
+    public void fire(World world, EntityLivingBase shooter, Vec3d firePos, double yaw, double pitch,
+                     SuSyAmmoType ammoType,
                      float damage) {
         if (world.isRemote) return;
         Vec3d currentPos = firePos;
@@ -525,9 +525,11 @@ public class SuSyGunBehavior implements IItemBehaviour, IItemDurabilityManager, 
                             RayTraceResult finalRTR = world.rayTraceBlocks(oldPos, entityRTR.hitVec);
                             if (finalRTR == null) {
                                 ammoType.onEntityHit(world, potentialHitEntity, entityRTR.hitVec);
-                                double penetration = getPenetrationFromDistance(this.getPenetration() * ammoType.penetrationMultiplier, i);
+                                double penetration = getPenetrationFromDistance(
+                                        this.getPenetration() * ammoType.penetrationMultiplier, i);
                                 EntityEquipmentSlot hitBodyPart = getHitBodyPart(potentialHitEntity, entityRTR.hitVec);
-                                float hitDamage = damage * (float) ammoType.damageMultiplier * damageMultiplierFromBodypart(hitBodyPart);
+                                float hitDamage = damage * (float) ammoType.damageMultiplier *
+                                        damageMultiplierFromBodypart(hitBodyPart);
                                 // TODO distance falloff for damage
                                 potentialHitEntity.attackEntityFrom(new SuSyBulletDamageSource("bullet",
                                         penetration, ammoType, shooter, hitBodyPart), hitDamage);

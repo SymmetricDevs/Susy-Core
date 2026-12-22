@@ -44,22 +44,26 @@ public class SuSyAttachmentBehaviour implements IItemBehaviour {
     private final boolean underbarrelLauncher;
     @Getter
     private final boolean suppressed;
+    /// in grams
+    @Getter
+    private final double mass;
 
-    public SuSyAttachmentBehaviour(AttachmentSlot slot, AttachmentStats.Modifiers modifiers) {
-        this(slot, modifiers, AttachmentStats.Modifiers.NONE);
+    public SuSyAttachmentBehaviour(AttachmentSlot slot, AttachmentStats.Modifiers modifiers, double mass) {
+        this(slot, modifiers, AttachmentStats.Modifiers.NONE, mass);
     }
 
     public SuSyAttachmentBehaviour(AttachmentSlot slot, AttachmentStats.Modifiers modifiers,
-                                   AttachmentStats.Modifiers deployedModifiers) {
+                                   AttachmentStats.Modifiers deployedModifiers, double mass) {
         this(EnumSet.of(Objects.requireNonNull(slot, "slot")), slot, modifiers, deployedModifiers, ReticleType.NONE,
-                AttachmentMountType.defaultFor(slot), EMPTY_ZOOM_LEVELS, VisionMode.NONE, false, false, false);
+                AttachmentMountType.defaultFor(slot), EMPTY_ZOOM_LEVELS, VisionMode.NONE, false, false, false, mass);
     }
 
     private SuSyAttachmentBehaviour(Set<AttachmentSlot> slots, AttachmentSlot primarySlot,
                                     AttachmentStats.Modifiers modifiers,
                                     AttachmentStats.Modifiers deployedModifiers, ReticleType reticle,
                                     AttachmentMountType mountType, float[] zoomLevels, VisionMode visionMode,
-                                    boolean laserEmitter, boolean underbarrelLauncher, boolean suppressed) {
+                                    boolean laserEmitter, boolean underbarrelLauncher, boolean suppressed,
+                                    double mass) {
         if (slots == null || slots.isEmpty()) {
             throw new IllegalArgumentException("attachment needs at least one slot");
         }
@@ -88,6 +92,7 @@ public class SuSyAttachmentBehaviour implements IItemBehaviour {
         this.laserEmitter = laserEmitter;
         this.underbarrelLauncher = underbarrelLauncher;
         this.suppressed = suppressed;
+        this.mass = mass;
     }
 
     public static Builder builder(AttachmentSlot... slots) {
@@ -97,6 +102,7 @@ public class SuSyAttachmentBehaviour implements IItemBehaviour {
     public enum ReticleType {
         NONE,
         RED_DOT,
+        HOLOGRAPHIC,
         SCOPE
     }
 
@@ -209,7 +215,7 @@ public class SuSyAttachmentBehaviour implements IItemBehaviour {
         if (includeZoom) {
             addMultiplier(lines, "zoom", modifiers.getZoomMultiplier());
         }
-        addMultiplier(lines, "reload_time", modifiers.getReloadTimeMultiplier());
+        addMultiplier(lines, "reload_time", modifiers.getEquipTimeMultiplier());
     }
 
     private static void addMultiplier(List<String> lines, String stat, float multiplier) {
@@ -245,6 +251,7 @@ public class SuSyAttachmentBehaviour implements IItemBehaviour {
         private boolean laserEmitter;
         private boolean underbarrelLauncher;
         private boolean suppressed;
+        private double mass = 0;
 
         private Builder(AttachmentSlot... slots) {
             if (slots == null || slots.length == 0) {
@@ -272,8 +279,8 @@ public class SuSyAttachmentBehaviour implements IItemBehaviour {
         }
 
         public Builder modifiers(float damage, float spread, float recoil, float aimTime, float zoom,
-                                 float reloadTime) {
-            return modifiers(new AttachmentStats.Modifiers(damage, spread, recoil, aimTime, zoom, reloadTime));
+                                 float equipTime) {
+            return modifiers(new AttachmentStats.Modifiers(damage, spread, recoil, aimTime, zoom, equipTime));
         }
 
         public Builder deployedModifiers(AttachmentStats.Modifiers deployedModifiers) {
@@ -316,9 +323,14 @@ public class SuSyAttachmentBehaviour implements IItemBehaviour {
             return this;
         }
 
+        public Builder setMass(double mass) {
+            this.mass = mass;
+            return this;
+        }
+
         public SuSyAttachmentBehaviour build() {
             return new SuSyAttachmentBehaviour(slots, primarySlot, modifiers, deployedModifiers, reticle, mountType,
-                    zoomLevels, visionMode, laserEmitter, underbarrelLauncher, suppressed);
+                    zoomLevels, visionMode, laserEmitter, underbarrelLauncher, suppressed, mass);
         }
     }
 }

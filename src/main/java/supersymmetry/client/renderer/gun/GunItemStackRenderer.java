@@ -170,40 +170,48 @@ public final class GunItemStackRenderer extends TileEntityItemStackRenderer impl
     }
 
     public static void registerAttachments() {
-        registerAttachment(SuSyMetaItems.REFLEX, "red_dot",
+        registerAttachment(SuSyMetaItems.SCOPE_3X, "scope_3x",
+                AttachmentRender.hiding(REAR_SIGHT_BONE, FRONT_SIGHT_BONE));
+        registerAttachment(SuSyMetaItems.SCOPE_1_6X, "scope_1_6x",
+                AttachmentRender.hiding(REAR_SIGHT_BONE, FRONT_SIGHT_BONE));
+        registerAttachment(SuSyMetaItems.SCOPE_3_9X, "scope_3_9x",
+                AttachmentRender.hiding(REAR_SIGHT_BONE, FRONT_SIGHT_BONE));
+        registerAttachment(SuSyMetaItems.SCOPE_4_12X, "scope_4_12x",
+                AttachmentRender.hiding(REAR_SIGHT_BONE, FRONT_SIGHT_BONE));
+        registerAttachment(SuSyMetaItems.PRISM_SIGHT_4X, "prism_sight_4x",
+                AttachmentRender.hiding(REAR_SIGHT_BONE, FRONT_SIGHT_BONE));
+        registerAttachment(SuSyMetaItems.MINI_REFLEX_SIGHT, "mini_reflex_sight",
                 AttachmentRender.hiding(REAR_SIGHT_BONE));
-        registerAttachment(SuSyMetaItems.SCOPE_2X, "scope",
+        registerAttachment(SuSyMetaItems.REFLEX_SIGHT, "reflex_sight",
+                AttachmentRender.hiding(REAR_SIGHT_BONE));
+        registerAttachment(SuSyMetaItems.HOLOGRAPHIC_SIGHT, "holographic_sight",
+                AttachmentRender.hiding(REAR_SIGHT_BONE));
+        registerAttachment(SuSyMetaItems.BASIC_LASER_SIGHT, "basic_laser_sight");
+        registerAttachment(SuSyMetaItems.IR_LASER_SIGHT, "ir_laser_sight");
+        registerAttachment(SuSyMetaItems.THERMAL_SCOPE, "thermal_scope",
                 AttachmentRender.hiding(REAR_SIGHT_BONE, FRONT_SIGHT_BONE));
-        // reuse existing geo models until dedicated attachment models are added
-        registerAttachment(SuSyMetaItems.SCOPE_4X, "scope",
+        registerAttachment(SuSyMetaItems.BASIC_NIGHT_VISION_SCOPE, "basic_night_vision_scope",
                 AttachmentRender.hiding(REAR_SIGHT_BONE, FRONT_SIGHT_BONE));
-        registerAttachment(SuSyMetaItems.SCOPE_8X, "scope",
+        registerAttachment(SuSyMetaItems.IMPROVED_NIGHT_VISION_SCOPE, "improved_night_vision_scope",
                 AttachmentRender.hiding(REAR_SIGHT_BONE, FRONT_SIGHT_BONE));
-        registerAttachment(SuSyMetaItems.SCOPE_1_4X, "scope",
+        registerAttachment(SuSyMetaItems.ADVANCED_NIGHT_VISION_SCOPE, "advanced_night_vision_scope",
                 AttachmentRender.hiding(REAR_SIGHT_BONE, FRONT_SIGHT_BONE));
-        registerAttachment(SuSyMetaItems.SCOPE_2_8X, "scope",
-                AttachmentRender.hiding(REAR_SIGHT_BONE, FRONT_SIGHT_BONE));
-        registerAttachment(SuSyMetaItems.SCOPE_4_12X, "scope",
-                AttachmentRender.hiding(REAR_SIGHT_BONE, FRONT_SIGHT_BONE));
-        registerAttachment(SuSyMetaItems.THERMAL_SCOPE, "scope",
-                AttachmentRender.hiding(REAR_SIGHT_BONE, FRONT_SIGHT_BONE));
-        registerAttachment(SuSyMetaItems.BASIC_NIGHT_VISION_SCOPE, "scope",
-                AttachmentRender.hiding(REAR_SIGHT_BONE, FRONT_SIGHT_BONE));
-        registerAttachment(SuSyMetaItems.ADVANCED_NIGHT_VISION_SCOPE, "scope",
-                AttachmentRender.hiding(REAR_SIGHT_BONE, FRONT_SIGHT_BONE));
-        registerAttachment(SuSyMetaItems.ELITE_NIGHT_VISION_SCOPE, "scope",
-                AttachmentRender.hiding(REAR_SIGHT_BONE, FRONT_SIGHT_BONE));
-        registerAttachment(SuSyMetaItems.HOLDING_GRIP, "vertical_grip",
+        registerAttachment(SuSyMetaItems.ANGLED_FOREGRIP, "angled_foregrip");
+        registerAttachment(SuSyMetaItems.VERTICAL_FOREGRIP, "vertical_foregrip",
                 AttachmentRender.NONE.withLeftArm(LEFT_ARM_GRIP_MARKER));
-        registerAttachment(SuSyMetaItems.SUPPRESSOR, "suppressor");
-        registerAttachment(SuSyMetaItems.LASER_SIGHT, "laser_sight");
-        registerAttachment(SuSyMetaItems.TELESCOPIC_STOCK, "heavy_stock",
-                AttachmentRender.hiding(STOCK_BONE));
-        registerAttachment(SuSyMetaItems.FOLDING_STOCK, "heavy_stock",
-                AttachmentRender.hiding(STOCK_BONE));
-        registerAttachment(SuSyMetaItems.PRECISION_STOCK, "heavy_stock",
-                AttachmentRender.hiding(STOCK_BONE));
         registerAttachment(SuSyMetaItems.BIPOD, "bipod");
+        registerAttachment(SuSyMetaItems.SUPPRESSOR, "suppressor");
+        registerAttachment(SuSyMetaItems.MUZZLE_BRAKE, "muzzle_brake");
+        registerAttachment(SuSyMetaItems.MUZZLE_COMPENSATOR, "muzzle_compensator");
+        registerAttachment(SuSyMetaItems.SHOTGUN_CHOKE, "shotgun_choke");
+        registerAttachment(SuSyMetaItems.UNDERBARREL_GRENADE_LAUNCHER, "underbarrel_grenade_launcher");
+        // registerAttachment(SuSyMetaItems.UNDERBARREL_SHOTGUN, "underbarrel_shotgun");
+        registerAttachment(SuSyMetaItems.LIGHT_STOCK, "light_stock",
+                AttachmentRender.hiding(STOCK_BONE));
+        registerAttachment(SuSyMetaItems.MEDIUM_STOCK, "medium_stock",
+                AttachmentRender.hiding(STOCK_BONE));
+        registerAttachment(SuSyMetaItems.HEAVY_STOCK, "heavy_stock",
+                AttachmentRender.hiding(STOCK_BONE));
     }
 
     public static void registerAttachment(MetaValueItem item, String name) {
@@ -471,19 +479,11 @@ public final class GunItemStackRenderer extends TileEntityItemStackRenderer impl
         if (attModel.bonesByName.containsKey(OPTIC_GLASS_BONE)) {
             Framebuffer fb = Minecraft.getMinecraft().getFramebuffer();
             if (fb != null && fb.isStencilEnabled()) {
-                RenderUtil.useStencil(() -> drawGeoModel(attModel, model, attStack, partialTicks), () -> {
-                    if (attModel.hasLocatorOrBone(RETICLE_LOCATOR)) {
-                        Vector3f reticle = attModel.locatorPosition(RETICLE_LOCATOR);
-                        SuSyAttachmentBehaviour behavior = SuSyAttachmentBehaviour.getAttachmentBehaviour(attStack);
-                        SuSyAttachmentBehaviour.ReticleType reticleType = behavior != null ? behavior.getReticle() :
-                                SuSyAttachmentBehaviour.ReticleType.NONE;
-                        if (reticle != null && reticleType != SuSyAttachmentBehaviour.ReticleType.NONE) {
-                            renderReticle(reticle, reticleType);
-                        }
-                    }
-                }, true);
+                RenderUtil.useStencil(() -> drawGeoModel(attModel, model, attStack, partialTicks),
+                        () -> drawOpticReticle(attModel, attStack), true);
             } else {
                 drawGeoModel(attModel, model, attStack, partialTicks);
+                drawOpticReticle(attModel, attStack);
             }
         }
 
@@ -507,10 +507,24 @@ public final class GunItemStackRenderer extends TileEntityItemStackRenderer impl
         attModel.setBoneHidden(OPTIC_FRONT_GLASS_BONE, false);
     }
 
+    private static void drawOpticReticle(GunModel attModel, ItemStack attStack) {
+        if (!attModel.hasLocatorOrBone(RETICLE_LOCATOR)) {
+            return;
+        }
+        Vector3f reticle = attModel.locatorPosition(RETICLE_LOCATOR);
+        SuSyAttachmentBehaviour behavior = SuSyAttachmentBehaviour.getAttachmentBehaviour(attStack);
+        SuSyAttachmentBehaviour.ReticleType reticleType = behavior != null ? behavior.getReticle() :
+                SuSyAttachmentBehaviour.ReticleType.NONE;
+        if (reticle != null && reticleType != SuSyAttachmentBehaviour.ReticleType.NONE) {
+            renderReticle(reticle, reticleType);
+        }
+    }
+
     private static void renderReticle(Vector3f c, SuSyAttachmentBehaviour.ReticleType reticleType) {
         if (reticleType == SuSyAttachmentBehaviour.ReticleType.NONE) {
             return;
         }
+        GlStateManager.disableCull();
         RenderUtil.useLightMap(240f, 240f, () -> {
             GlStateManager.disableTexture2D();
             GlStateManager.disableLighting();
@@ -525,6 +539,7 @@ public final class GunItemStackRenderer extends TileEntityItemStackRenderer impl
             float y = c.y;
             float z = c.z;
 
+            // FIXME: make this use textures and add more reticles (holographic, stadiametric, etc)
             if (reticleType == SuSyAttachmentBehaviour.ReticleType.SCOPE) {
                 float thin = 0.0007f;
                 float thick = 0.0016f;

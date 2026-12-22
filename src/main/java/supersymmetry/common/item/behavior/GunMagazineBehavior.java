@@ -70,7 +70,8 @@ public class GunMagazineBehavior implements IItemBehaviour, IItemDurabilityManag
                             if (metaItem1.getBehaviours(checkedItem)
                                     .getFirst() instanceof GunMagazineBehavior magBehavior &&
                                     checkedItem.hasTagCompound()) {
-                                if (magBehavior.getMaxCapacity() <= maxMagSize && magBehavior.getMaxCapacity() >= minMagSize &&
+                                if (magBehavior.getMaxCapacity() <= maxMagSize &&
+                                        magBehavior.getMaxCapacity() >= minMagSize &&
                                         checkedItem.getTagCompound().hasKey(NBT_CALIBER) &&
                                         checkedItem.getTagCompound().hasKey(NBT_AMMO) &&
                                         checkedItem.getTagCompound().hasKey(NBT_AMMO_TYPE)) {

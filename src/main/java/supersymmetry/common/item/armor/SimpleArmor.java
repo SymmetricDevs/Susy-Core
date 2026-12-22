@@ -1,6 +1,10 @@
 package supersymmetry.common.item.armor;
 
-import lombok.Getter;
+import static supersymmetry.api.util.SuSyUtility.susyId;
+
+import java.util.Collections;
+import java.util.List;
+
 import net.minecraft.client.model.ModelBiped;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.entity.Entity;
@@ -10,22 +14,19 @@ import net.minecraft.inventory.EntityEquipmentSlot;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.DamageSource;
 import net.minecraft.util.ResourceLocation;
-import net.minecraft.world.World;
 import net.minecraftforge.common.ISpecialArmor;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
+
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
+
+import lombok.Getter;
 import software.bernie.geckolib3.core.manager.AnimationData;
 import software.bernie.geckolib3.core.manager.AnimationFactory;
 import supersymmetry.api.items.IGeoMetaArmor;
 import supersymmetry.api.util.SuSyBulletDamageSource;
 import supersymmetry.client.renderer.handler.GeoMetaArmorRenderer;
-
-import java.util.Collections;
-import java.util.List;
-
-import static supersymmetry.api.util.SuSyUtility.susyId;
 
 public class SimpleArmor extends SuSyArmorLogic implements IGeoMetaArmor {
 
@@ -95,7 +96,6 @@ public class SimpleArmor extends SuSyArmorLogic implements IGeoMetaArmor {
     public ISpecialArmor.ArmorProperties getProperties(EntityLivingBase player, @NotNull ItemStack armor,
                                                        DamageSource source, double damage,
                                                        EntityEquipmentSlot equipmentSlot) {
-
         ISpecialArmor.ArmorProperties prop = new ISpecialArmor.ArmorProperties(0, 0.0, 0);
         if (source.isUnblockable()) return prop;
         prop.Armor = getAbsorption(armor) * relativeAbsorption * 20;
@@ -149,5 +149,4 @@ public class SimpleArmor extends SuSyArmorLogic implements IGeoMetaArmor {
             default -> 0.0F;
         };
     }
-
 }

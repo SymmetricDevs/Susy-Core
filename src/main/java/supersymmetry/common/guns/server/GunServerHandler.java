@@ -325,8 +325,7 @@ public final class GunServerHandler {
         float length = GunClipLengths.of(stack, GunAnimation.GunAnimationNames.RELOAD);
         // guns without a reload animation fall back to the set reloadTicks
         long baseDuration = length > 0f ? (long) Math.ceil(length) : gun.getReloadTicks();
-        float reloadMult = SuSyAttachmentData.getModifiers(stack, false, gun).getReloadTimeMultiplier();
-        long duration = baseDuration <= 0 ? 0 : Math.max(1L, Math.round(baseDuration * reloadMult));
+        long duration = baseDuration <= 0 ? 0 : Math.max(1L, Math.round(baseDuration));
         if (duration <= 0) {
             gun.reload(player, stack, mag);
             return;
@@ -351,7 +350,7 @@ public final class GunServerHandler {
         // FIXME: real unload animations
         float length = GunClipLengths.of(stack, GunAnimation.GunAnimationNames.RELOAD);
         long baseDuration = length > 0f ? (long) Math.ceil(length) / 2 : gun.getReloadTicks() / 2;
-        float reloadMult = SuSyAttachmentData.getModifiers(stack, false, gun).getReloadTimeMultiplier();
+        float reloadMult = SuSyAttachmentData.getModifiers(stack, false, gun).getEquipTimeMultiplier();
         long duration = baseDuration <= 0 ? 0 : Math.max(1L, Math.round(baseDuration * reloadMult));
         if (duration <= 0) {
             gun.unload(player, stack);

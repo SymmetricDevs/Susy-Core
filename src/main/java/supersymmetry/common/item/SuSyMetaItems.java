@@ -8,7 +8,6 @@ import static supersymmetry.common.metatileentities.storage.MetaTileEntityLocked
 
 import java.util.Arrays;
 import java.util.Collections;
-import java.util.Objects;
 
 import net.minecraft.client.resources.I18n;
 import net.minecraft.item.EnumDyeColor;
@@ -139,33 +138,43 @@ public class SuSyMetaItems {
     public static MetaValueItem MAGAZINE_50;
     public static MetaValueItem BELT_200;
 
-    // 300-323: gun attachments
-    public static MetaValueItem REFLEX;
-    public static MetaValueItem SCOPE_2X;
-    public static MetaValueItem HOLDING_GRIP;
-    public static MetaValueItem SUPPRESSOR;
-    public static MetaValueItem LASER_SIGHT;
-    public static MetaValueItem TELESCOPIC_STOCK;
-    public static MetaValueItem BIPOD;
-    public static MetaValueItem SCOPE_4X;
-    public static MetaValueItem SCOPE_8X;
-    public static MetaValueItem SCOPE_1_4X;
-    public static MetaValueItem SCOPE_2_8X;
-    public static MetaValueItem SCOPE_4_12X;
+    // 300-350: gun attachments
+    public static MetaValueItem SCOPE_3X; // PU scope (MV)
+    public static MetaValueItem SCOPE_1_6X; // SIG Sauer TANGO6T (HV)
+    public static MetaValueItem SCOPE_3_9X; // M21/M40 scope (Adjustable Ranging Telescope) (EV)
+    public static MetaValueItem SCOPE_4_12X; // Vortex Diamondback, Eotech Vudu (IV)
+
+    public static MetaValueItem PRISM_SIGHT_4X; // Trijicon ACOG, ELCAN SpecterDR
+
+    public static MetaValueItem MINI_REFLEX_SIGHT; // mini red-dot (Trijicon SRO/RMR)
+    public static MetaValueItem REFLEX_SIGHT; // red-dot (Aimpoint CompM2/M4, Aimpoint T1/T2, Coyote Optic, Aimpoint
+                                              // SRS)
+    public static MetaValueItem HOLOGRAPHIC_SIGHT; // Vortex UH 1, Eotech 553, Eotech E-XPS3
+
+    public static MetaValueItem BASIC_LASER_SIGHT; // iMatronic LS45
+    public static MetaValueItem IR_LASER_SIGHT; // AN/PEQ 6
+
     public static MetaValueItem THERMAL_SCOPE;
+
     public static MetaValueItem BASIC_NIGHT_VISION_SCOPE;
+    public static MetaValueItem IMPROVED_NIGHT_VISION_SCOPE;
     public static MetaValueItem ADVANCED_NIGHT_VISION_SCOPE;
-    public static MetaValueItem ELITE_NIGHT_VISION_SCOPE;
-    public static MetaValueItem MAGAZINE_HOLDER_1;
-    public static MetaValueItem MAGAZINE_HOLDER_2;
-    public static MetaValueItem MAGAZINE_HOLDER_3;
-    public static MetaValueItem GRENADE_LAUNCHER;
+
+    public static MetaValueItem ANGLED_FOREGRIP;
+    public static MetaValueItem VERTICAL_FOREGRIP;
+    public static MetaValueItem BIPOD;
+
+    public static MetaValueItem SUPPRESSOR;
     public static MetaValueItem MUZZLE_BRAKE;
-    public static MetaValueItem COMPENSATOR;
-    public static MetaValueItem COMBO_DEVICE;
+    public static MetaValueItem MUZZLE_COMPENSATOR;
     public static MetaValueItem SHOTGUN_CHOKE;
-    public static MetaValueItem FOLDING_STOCK;
-    public static MetaValueItem PRECISION_STOCK;
+
+    public static MetaValueItem UNDERBARREL_GRENADE_LAUNCHER; // M203, M320
+    public static MetaValueItem UNDERBARREL_SHOTGUN; // M26 MASS, Masterkey
+
+    public static MetaValueItem LIGHT_STOCK;
+    public static MetaValueItem MEDIUM_STOCK;
+    public static MetaValueItem HEAVY_STOCK;
 
     public static ArmorMetaItem<?>.ArmorMetaValueItem SIMPLE_GAS_MASK;
     public static ArmorMetaItem<?>.ArmorMetaValueItem GAS_MASK;
@@ -347,106 +356,119 @@ public class SuSyMetaItems {
                         .setRecoil(0.4f).aimTime(7).setPenetration(2).attachments().build());
         BASIC_PISTOL = metaItem.addItem(106, "basic_pistol").setMaxStackSize(1)
                 .addComponents(gun(250, 9, 6f, 5, CALIBER_11x24)
-                        .attachments(SIDEARM_SLOTS).aimTime(4).modes(SEMI_AUTO).magazine(10, 10,5)
+                        .attachments().aimTime(4).modes(SEMI_AUTO).magazine(10, 10, 5)
                         .setRecoil(0.1f).setPenetration(6).build());
         BOLT_ACTION_RIFLE = metaItem.addItem(107, "bolt_action_rifle").setMaxStackSize(1)
                 .addComponents(gun(850, 1, 12f, 37, CALIBER_7_5x55)
-                        .magazine(5, 5,104).setReloadMode(GunReloadMode.STRIPPER_CLIP).setRecoil(0.4f).modes(BOLT_ACTION)
+                        .magazine(5, 5, 104).setReloadMode(GunReloadMode.STRIPPER_CLIP).setRecoil(0.4f)
+                        .modes(BOLT_ACTION)
                         .aimTime(11).setPenetration(18).attachments(AttachmentSlot.TOP)
                         .mount(AttachmentSlot.TOP, AttachmentMountType.SCOPE_MOUNT).build());
         PUMP_SHOTGUN = metaItem.addItem(108, "pump_shotgun").setMaxStackSize(1)
                 .addComponents(gun(350, 25, 20f, 12, CALIBER_18_SHOTGUN)
-                        .magazine(5, 5,200).setReloadMode(GunReloadMode.INTEGRAL_MAGAZINE).setRecoil(0.35f)
-                        .aimTime(5).modes(BOLT_ACTION).setPenetration(3).attachments(AttachmentSlot.TOP, AttachmentSlot.MUZZLE)
-                        .mount(AttachmentSlot.TOP, AttachmentMountType.SCOPE_MOUNT)
+                        .magazine(5, 5, 200).setReloadMode(GunReloadMode.INTEGRAL_MAGAZINE).setRecoil(0.35f)
+                        .aimTime(5).modes(BOLT_ACTION).setPenetration(3).attachments(AttachmentSlot.MUZZLE)
                         .mount(AttachmentSlot.MUZZLE, AttachmentMountType.SHOTGUN_MUZZLE).build());
         IMPROVED_PISTOL = metaItem.addItem(109, "improved_pistol").setMaxStackSize(1)
                 .addComponents(gun(270, 6, 6.5f, 4, CALIBER_11x24)
-                        .modes(SEMI_AUTO).aimTime(4).attachments(SIDEARM_SLOTS).magazine(10, 15, 100)
+                        .modes(SEMI_AUTO).aimTime(4).attachments(AttachmentSlot.MUZZLE)
+                        .mount(AttachmentSlot.MUZZLE, AttachmentMountType.THREADED_MUZZLE).magazine(10, 15, 100)
                         .setRecoil(0.09f).setPenetration(6.5).build());
         SEMI_AUTO_RIFLE = metaItem.addItem(110, "semi_auto_rifle").setMaxStackSize(1)
                 .addComponents(gun(850, 1, 12f, 7, CALIBER_7_5x55)
-                        .modes(SEMI_AUTO).setRecoil(0.32f).magazine(5, 10, 59).aimTime(9).setPenetration(18).attachments(AttachmentSlot.TOP)
-                        .mount(AttachmentSlot.TOP, AttachmentMountType.SCOPE_MOUNT).build());
+                        .modes(SEMI_AUTO).setRecoil(0.32f).magazine(5, 10, 59).aimTime(9).setPenetration(18)
+                        .attachments(AttachmentSlot.TOP).mount(AttachmentSlot.TOP, AttachmentMountType.SCOPE_MOUNT)
+                        .build());
         BASIC_SMG = metaItem.addItem(111, "basic_smg").setMaxStackSize(1)
                 .addComponents(gun(350, 6, 5f, 2, CALIBER_11x24)
-                        .modes(FULL_AUTO, SEMI_AUTO).setRecoil(0.1f).aimTime(9).magazine(30,50, 100)
-                        .setPenetration(7).attachments(AttachmentSlot.TOP)
-                        .mount(AttachmentSlot.TOP, AttachmentMountType.SCOPE_MOUNT).build());
+                        .modes(FULL_AUTO, SEMI_AUTO).setRecoil(0.1f).aimTime(9).magazine(30, 50, 100)
+                        .setPenetration(7).build());
         ADVANCED_PISTOL = metaItem.addItem(112, "advanced_pistol").setMaxStackSize(1)
                 .addComponents(gun(300, 4, 7f, 4, CALIBER_5_7x30)
                         .magazine(10, 30, 60).setRecoil(0.05f).aimTime(3).attachments(SIDEARM_SLOTS)
                         .modes(SEMI_AUTO).setPenetration(10).build());
         AUTOMATIC_BATTLE_RIFLE = metaItem.addItem(113, "automatic_battle_rifle").setMaxStackSize(1)
-                .addComponents(gun(850, 1.5, 12f, 2, CALIBER_7_5x55)
+                .addComponents(gun(850, 1.5, 12f, 2, CALIBER_7_5x55).attachments(ASSAULT_RIFLE_SLOTS)
                         .modes(FULL_AUTO, SEMI_AUTO).magazine(15, 30, 100).setRecoil(0.35f).aimTime(11)
                         .setPenetration(18).build());
         SEMI_AUTO_SHOTGUN = metaItem.addItem(114, "semi_auto_shotgun").setMaxStackSize(1)
                 .addComponents(gun(350, 25, 22f, 6, CALIBER_18_SHOTGUN)
-                        .modes(SEMI_AUTO).setRecoil(0.3f).magazine(5, 15, 100).aimTime(5).setPenetration(3).mount(AttachmentSlot.MUZZLE, AttachmentMountType.SHOTGUN_MUZZLE,
-                                AttachmentMountType.THREADED_MUZZLE).build());
+                        .modes(SEMI_AUTO).setRecoil(0.3f).magazine(5, 15, 100).aimTime(5).setPenetration(3)
+                        .attachments(AttachmentSlot.MUZZLE, AttachmentSlot.TOP)
+                        .mount(AttachmentSlot.MUZZLE, AttachmentMountType.SHOTGUN_MUZZLE).build());
         ADVANCED_SMG = metaItem.addItem(115, "advanced_smg").setMaxStackSize(1)
                 .addComponents(gun(400, 4, 7f, 2, CALIBER_11x24).aimTime(5)
                         .modes(FULL_AUTO, SEMI_AUTO, BURST).magazine(30, 50, 65).burst(3, 2)
-                        .setPenetration(8).setRecoil(0.06f).build());
+                        .setPenetration(8).setRecoil(0.06f).attachments(ASSAULT_RIFLE_SLOTS).build());
         BASIC_ASSAULT_RIFLE = metaItem.addItem(116, "basic_assault_rifle").setMaxStackSize(1)
                 .addComponents(gun(700, 3, 9f, 2, CALIBER_5_5x45)
                         .modes(FULL_AUTO, SEMI_AUTO).setRecoil(0.15f).magazine(20, 50, 65).aimTime(7)
-                        .setPenetration(12).build());
+                        .setPenetration(12).attachments(ASSAULT_RIFLE_SLOTS).build());
         BASIC_SNIPER_RIFLE = metaItem.addItem(117, "basic_sniper_rifle").setMaxStackSize(1)
                 .addComponents(gun(900, 0.3, 30f, 40, CALIBER_8_6x70)
-                        .modes(BOLT_ACTION).setRecoil(0.4f).magazine(5, 5, 100).aimTime(14).setPenetration(30).build());
+                        .modes(BOLT_ACTION).setRecoil(0.4f).magazine(5, 5, 100).aimTime(14)
+                        .attachments(SNIPER_RIFLE_SLOTS).setPenetration(30).build());
         HEAVY_PISTOL = metaItem.addItem(118, "heavy_pistol").setMaxStackSize(1)
                 .addComponents(gun(500, 3, 12f, 5, CALIBER_13x30).aimTime(6)
                         .modes(SEMI_AUTO).setRecoil(0.4f).magazine(10, 15, 100).attachments(SIDEARM_SLOTS)
                         .setPenetration(12).build());
         BASIC_DMR = metaItem.addItem(119, "basic_dmr").setMaxStackSize(1)
                 .addComponents(gun(850, 0.7, 22f, 15, CALIBER_7_5x55).aimTime(11)
-                        .modes(SEMI_AUTO).setRecoil(0.4f).magazine(10, 20, 100).setPenetration(20).build());
+                        .modes(SEMI_AUTO).setRecoil(0.4f).magazine(10, 20, 100).setPenetration(20)
+                        .attachments(SNIPER_RIFLE_SLOTS).build());
         AUTO_SHOTGUN = metaItem.addItem(120, "auto_shotgun").setMaxStackSize(1)
                 .addComponents(gun(370, 25, 24f, 5, CALIBER_18_SHOTGUN)
-                        .modes(FULL_AUTO).setRecoil(0.3f).magazine(10, 20, 100).aimTime(7).setPenetration(3).mount(AttachmentSlot.MUZZLE, AttachmentMountType.SHOTGUN_MUZZLE,
-                                AttachmentMountType.THREADED_MUZZLE).build());
+                        .modes(FULL_AUTO).setRecoil(0.3f).magazine(10, 20, 100).aimTime(7).setPenetration(3)
+                        .attachments(SIDEARM_SLOTS).mount(AttachmentSlot.MUZZLE, AttachmentMountType.SHOTGUN_MUZZLE)
+                        .build());
         IMPROVED_ASSAULT_RIFLE = metaItem.addItem(121, "improved_assault_rifle").setMaxStackSize(1)
                 .addComponents(gun(900, 2, 10f, 2, CALIBER_5_5x45).aimTime(6)
                         .modes(FULL_AUTO, SEMI_AUTO, BURST).magazine(20, 50, 60).burst(3, 3)
-                        .setRecoil(0.12f).setPenetration(13.5).build());
+                        .attachments(ASSAULT_RIFLE_SLOTS).setRecoil(0.12f).setPenetration(13.5).build());
         IMPROVED_SNIPER_RIFLE = metaItem.addItem(122, "improved_sniper_rifle").setMaxStackSize(1)
                 .addComponents(gun(900, 0.2, 35f, 40, CALIBER_8_6x70).aimTime(13)
-                        .setRecoil(0.45f).magazine(5, 10, 100).modes(BOLT_ACTION).setPenetration(32).build());
+                        .setRecoil(0.45f).magazine(5, 10, 100).modes(BOLT_ACTION).setPenetration(32)
+                        .attachments(SNIPER_RIFLE_SLOTS).build());
         BASIC_ANTI_MATERIEL_RIFLE = metaItem.addItem(123, "basic_anti_materiel_rifle").setMaxStackSize(1)
                 .addComponents(gun(850, 1, 50f, 20, CALIBER_13x100).aimTime(20)
-                        .setRecoil(0.65f).magazine(5, 5, 100).modes(SEMI_AUTO).setPenetration(60).build());
+                        .setRecoil(0.65f).magazine(5, 5, 100).modes(SEMI_AUTO).setPenetration(60)
+                        .attachments(ANTI_MATERIEL_RIFLE_SLOTS).build());
         BASIC_LMG = metaItem.addItem(124, "basic_lmg").setMaxStackSize(1)
                 .addComponents(gun(900, 2, 9f, 2, CALIBER_5_5x45).aimTime(13)
                         .magazine(200, 200, 100).setRecoil(0.12f).setReloadMode(GunReloadMode.BELT)
-                        .modes(FULL_AUTO).setPenetration(12).build());
+                        .modes(FULL_AUTO).setPenetration(12)
+                        .attachments(AttachmentSlot.TOP, AttachmentSlot.MUZZLE, AttachmentSlot.UNDERSIDE).build());
         IMPROVED_DMR = metaItem.addItem(125, "improved_dmr").setMaxStackSize(1)
                 .addComponents(gun(850, 0.5, 25f, 12, CALIBER_7_5x55).aimTime(12)
                         .magazine(10, 30, 100).modes(SEMI_AUTO, BURST).burst(2, 12)
-                        .setRecoil(0.32f).setPenetration(21).build());
+                        .attachments(SNIPER_RIFLE_SLOTS).setRecoil(0.32f).setPenetration(21).build());
         PDW = metaItem.addItem(126, "pdw").setMaxStackSize(1)
                 .addComponents(gun(750, 1.5, 8f, 1, CALIBER_5_7x30).aimTime(5)
                         .magazine(30, 50, 50).modes(FULL_AUTO, SEMI_AUTO, BURST).burst(3, 2)
-                        .setRecoil(0.05f).setPenetration(15).build());
+                        .setRecoil(0.05f).setPenetration(15).attachments(AttachmentSlot.MUZZLE, AttachmentSlot.TOP)
+                        .build());
         ADVANCED_ASSAULT_RIFLE = metaItem.addItem(127, "advanced_assault_rifle").setMaxStackSize(1)
                 .addComponents(gun(950, 0.9, 13f, 2, CALIBER_6_8x50).aimTime(6)
                         .magazine(20, 50, 50).modes(FULL_AUTO, SEMI_AUTO, BURST).burst(3, 2)
-                        .setRecoil(0.13f).setPenetration(16).build());
+                        .setRecoil(0.13f).setPenetration(16).attachments(ASSAULT_RIFLE_SLOTS).build());
         ADVANCED_SNIPER_RIFLE = metaItem.addItem(128, "advanced_sniper_rifle").setMaxStackSize(1)
                 .addComponents(gun(850, 0.05, 40f, 35, CALIBER_8_6x70).aimTime(12)
-                        .setRecoil(0.4f).magazine(5, 20, 100).modes(BOLT_ACTION).setPenetration(34).build());
+                        .setRecoil(0.4f).magazine(5, 20, 100).modes(BOLT_ACTION).setPenetration(34)
+                        .attachments(SNIPER_RIFLE_SLOTS).build());
         IMPROVED_ANTI_MATERIEL_RIFLE = metaItem.addItem(129, "improved_anti_materiel_rifle").setMaxStackSize(1)
                 .addComponents(gun(900, 0.35, 60f, 15, CALIBER_13x100).aimTime(18)
-                        .setRecoil(0.6f).magazine(5, 10, 100).setPenetration(64).modes(SEMI_AUTO).build());
+                        .setRecoil(0.6f).magazine(5, 10, 100).setPenetration(64).modes(SEMI_AUTO)
+                        .attachments(ANTI_MATERIEL_RIFLE_SLOTS).build());
         IMPROVED_LMG = metaItem.addItem(130, "improved_lmg").setMaxStackSize(1)
                 .addComponents(gun(900, 1.5, 11f, 1, CALIBER_6_8x50).aimTime(13)
                         .setRecoil(0.1f).magazine(200, 200, 100).setReloadMode(GunReloadMode.BELT)
-                        .setPenetration(16).modes(FULL_AUTO).build());
+                        .setPenetration(16).modes(FULL_AUTO)
+                        .attachments(AttachmentSlot.TOP, AttachmentSlot.MUZZLE, AttachmentSlot.UNDERSIDE).build());
         BASIC_GPMG = metaItem.addItem(131, "basic_gpmg").setMaxStackSize(1)
                 .addComponents(gun(850, 1.5, 15f, 1, CALIBER_7_5x55).aimTime(20)
                         .setRecoil(0.25f).magazine(200, 200, 100).setReloadMode(GunReloadMode.BELT).modes(FULL_AUTO)
-                        .setPenetration(20).build());
+                        .setPenetration(20)
+                        .attachments(AttachmentSlot.TOP, AttachmentSlot.MUZZLE, AttachmentSlot.UNDERSIDE).build());
 
         // 200-300: ammo
         MAGAZINE_5 = metaItem.addItem(200, "magazine_5").setMaxStackSize(1)
@@ -473,85 +495,81 @@ public class SuSyMetaItems {
         GRENADE_40MM = metaItem.addItem(220, "grenade_40mm").setMaxStackSize(16)
                 .addComponents(new TooltipBehavior(lines -> lines.add(I18n.format("susy.gun.tooltip.grenade_40mm"))));
 
-        // 300-323: gun attachments
+        // 300-350: gun attachments
         // TODO: suppressors do not change the firing sound yet
         // Top side
-        REFLEX = metaItem.addItem(300, "red_dot").setMaxStackSize(1)
+        SCOPE_3X = metaItem.addItem(300, "scope_3x").setMaxStackSize(1)
                 .addComponents(SuSyAttachmentBehaviour.builder(AttachmentSlot.TOP)
-                        .modifiers(1f, 0.97f, 1f, 0.80f, 1.1f)
-                        .reticle(SuSyAttachmentBehaviour.ReticleType.RED_DOT)
-                        .mountType(AttachmentMountType.PICATINNY)
-                        .build());
-        SCOPE_2X = metaItem.addItem(301, "scope").setMaxStackSize(1)
-                .addComponents(SuSyAttachmentBehaviour.builder(AttachmentSlot.TOP)
-                        .modifiers(1f, 0.94f, 1f, 1.20f, 1f)
+                        .modifiers(1f, 1f, 1f, 1.25f, 3f)
                         .reticle(SuSyAttachmentBehaviour.ReticleType.SCOPE)
-                        .mountType(AttachmentMountType.SCOPE_MOUNT)
-                        .zoomLevels(2f)
+                        .mountType(AttachmentMountType.SCOPE_MOUNT).setMass(270)
                         .build());
-        HOLDING_GRIP = metaItem.addItem(302, "vertical_grip").setMaxStackSize(1)
-                .addComponents(SuSyAttachmentBehaviour.builder(AttachmentSlot.UNDERSIDE)
-                        .modifiers(1f, 0.80f, 0.75f, 0.92f, 1f)
-                        .mountType(AttachmentMountType.PICATINNY)
+
+        SCOPE_1_6X = metaItem.addItem(301, "scope_1_6x").setMaxStackSize(1)
+                .addComponents(SuSyAttachmentBehaviour.builder(AttachmentSlot.TOP)
+                        .modifiers(1f, 1f, 1f, 1.25f, 6f)
+                        .reticle(SuSyAttachmentBehaviour.ReticleType.SCOPE).zoomLevels(1f, 6f)
+                        .mountType(AttachmentMountType.PICATINNY).setMass(450)
                         .build());
-        SUPPRESSOR = metaItem.addItem(303, "suppressor").setMaxStackSize(1)
-                .addComponents(SuSyAttachmentBehaviour.builder(AttachmentSlot.MUZZLE)
-                        .modifiers(0.90f, 0.95f, 0.90f, 1f, 1f)
-                        .mountType(AttachmentMountType.THREADED_MUZZLE)
-                        .suppressed()
+
+        SCOPE_3_9X = metaItem.addItem(302, "scope_3_9x").setMaxStackSize(1)
+                .addComponents(SuSyAttachmentBehaviour.builder(AttachmentSlot.TOP)
+                        .modifiers(1f, 1f, 1f, 1.25f, 9f)
+                        .reticle(SuSyAttachmentBehaviour.ReticleType.SCOPE).zoomLevels(3f, 9f)
+                        .mountType(AttachmentMountType.PICATINNY).setMass(580)
                         .build());
-        LASER_SIGHT = metaItem.addItem(304, "laser_sight").setMaxStackSize(1)
-                .addComponents(SuSyAttachmentBehaviour.builder(AttachmentSlot.LATERAL, AttachmentSlot.UNDERSIDE)
+
+        SCOPE_4_12X = metaItem.addItem(303, "scope_4_12x").setMaxStackSize(1)
+                .addComponents(SuSyAttachmentBehaviour.builder(AttachmentSlot.TOP)
+                        .modifiers(1f, 1f, 1f, 1.25f, 12f)
+                        .reticle(SuSyAttachmentBehaviour.ReticleType.SCOPE).zoomLevels(4f, 12f)
+                        .mountType(AttachmentMountType.PICATINNY).setMass(700)
+                        .build());
+
+        PRISM_SIGHT_4X = metaItem.addItem(304, "prism_sight_4x").setMaxStackSize(1)
+                .addComponents(SuSyAttachmentBehaviour.builder(AttachmentSlot.TOP)
+                        .modifiers(1f, 1f, 1f, 1.15f, 4f)
+                        .reticle(SuSyAttachmentBehaviour.ReticleType.SCOPE)
+                        .mountType(AttachmentMountType.PICATINNY).setMass(440)
+                        .build());
+
+        MINI_REFLEX_SIGHT = metaItem.addItem(305, "mini_reflex_sight").setMaxStackSize(1)
+                .addComponents(SuSyAttachmentBehaviour.builder(AttachmentSlot.TOP)
+                        .modifiers(1f, 1f, 1f, 0.7f, 1.2f)
+                        .reticle(SuSyAttachmentBehaviour.ReticleType.RED_DOT)
+                        .mountType(AttachmentMountType.PICATINNY).setMass(45)
+                        .build());
+
+        REFLEX_SIGHT = metaItem.addItem(306, "reflex_sight").setMaxStackSize(1)
+                .addComponents(SuSyAttachmentBehaviour.builder(AttachmentSlot.TOP)
+                        .modifiers(1f, 1f, 1f, 0.8f, 1.25f)
+                        .reticle(SuSyAttachmentBehaviour.ReticleType.RED_DOT)
+                        .mountType(AttachmentMountType.PICATINNY).setMass(190)
+                        .build());
+
+        HOLOGRAPHIC_SIGHT = metaItem.addItem(307, "holographic_sight").setMaxStackSize(1)
+                .addComponents(SuSyAttachmentBehaviour.builder(AttachmentSlot.TOP)
+                        .modifiers(1f, 1f, 1f, 0.85f, 1.3f)
+                        .reticle(SuSyAttachmentBehaviour.ReticleType.HOLOGRAPHIC)
+                        .mountType(AttachmentMountType.PICATINNY).setMass(330)
+                        .build());
+
+        BASIC_LASER_SIGHT = metaItem.addItem(308, "basic_laser_sight").setMaxStackSize(1)
+                .addComponents(SuSyAttachmentBehaviour.builder(AttachmentSlot.LATERAL)
                         .modifiers(1f, 0.85f, 1f, 1f, 1f)
                         .mountType(AttachmentMountType.PICATINNY)
-                        .laserEmitter()
+                        .laserEmitter().setMass(140)
                         .build());
-        TELESCOPIC_STOCK = metaItem.addItem(305, "heavy_stock").setMaxStackSize(1)
-                .addComponents(SuSyAttachmentBehaviour.builder(AttachmentSlot.STOCK)
-                        .modifiers(1f, 0.90f, 0.80f, 0.85f, 1f)
-                        .mountType(AttachmentMountType.MODULAR_STOCK)
-                        .build());
-        BIPOD = metaItem.addItem(306, "bipod").setMaxStackSize(1)
-                .addComponents(SuSyAttachmentBehaviour.builder(AttachmentSlot.UNDERSIDE)
+
+        // FIXME: make it actually display a dot with IR glasses/scope
+        IR_LASER_SIGHT = metaItem.addItem(309, "ir_laser_sight").setMaxStackSize(1)
+                .addComponents(SuSyAttachmentBehaviour.builder(AttachmentSlot.LATERAL)
+                        .modifiers(1f, 0.85f, 1f, 1f, 1f)
                         .mountType(AttachmentMountType.PICATINNY)
-                        // a bipod is only braced while crouching, so these only count then
-                        .deployedModifiers(new AttachmentStats.Modifiers(1f, 0.60f, 0.40f, 0.80f, 1f))
+                        .laserEmitter().setMass(280)
                         .build());
-        SCOPE_4X = metaItem.addItem(307, "scope_4x").setMaxStackSize(1)
-                .addComponents(SuSyAttachmentBehaviour.builder(AttachmentSlot.TOP)
-                        .modifiers(1f, 0.90f, 1f, 1.35f, 1f)
-                        .reticle(SuSyAttachmentBehaviour.ReticleType.SCOPE)
-                        .mountType(AttachmentMountType.SCOPE_MOUNT)
-                        .zoomLevels(4f)
-                        .build());
-        SCOPE_8X = metaItem.addItem(308, "scope_8x").setMaxStackSize(1)
-                .addComponents(SuSyAttachmentBehaviour.builder(AttachmentSlot.TOP)
-                        .modifiers(1f, 0.85f, 1f, 1.60f, 1f)
-                        .reticle(SuSyAttachmentBehaviour.ReticleType.SCOPE)
-                        .mountType(AttachmentMountType.SCOPE_MOUNT)
-                        .zoomLevels(8f)
-                        .build());
-        SCOPE_1_4X = metaItem.addItem(309, "scope_1_4x").setMaxStackSize(1)
-                .addComponents(SuSyAttachmentBehaviour.builder(AttachmentSlot.TOP)
-                        .modifiers(1f, 0.92f, 1f, 1.20f, 1f)
-                        .reticle(SuSyAttachmentBehaviour.ReticleType.SCOPE)
-                        .mountType(AttachmentMountType.PICATINNY)
-                        .zoomLevels(1f, 2f, 4f)
-                        .build());
-        SCOPE_2_8X = metaItem.addItem(310, "scope_2_8x").setMaxStackSize(1)
-                .addComponents(SuSyAttachmentBehaviour.builder(AttachmentSlot.TOP)
-                        .modifiers(1f, 0.88f, 1f, 1.45f, 1f)
-                        .reticle(SuSyAttachmentBehaviour.ReticleType.SCOPE)
-                        .mountType(AttachmentMountType.PICATINNY)
-                        .zoomLevels(2f, 4f, 8f)
-                        .build());
-        SCOPE_4_12X = metaItem.addItem(311, "scope_4_12x").setMaxStackSize(1)
-                .addComponents(SuSyAttachmentBehaviour.builder(AttachmentSlot.TOP)
-                        .modifiers(1f, 0.82f, 1f, 1.75f, 1f)
-                        .reticle(SuSyAttachmentBehaviour.ReticleType.SCOPE)
-                        .mountType(AttachmentMountType.PICATINNY)
-                        .zoomLevels(4f, 8f, 12f)
-                        .build());
+
+        // FIXME: add masses for these 4
         THERMAL_SCOPE = metaItem.addItem(312, "thermal_scope").setMaxStackSize(1)
                 .addComponents(SuSyAttachmentBehaviour.builder(AttachmentSlot.TOP)
                         .modifiers(1f, 0.90f, 1f, 1.55f, 1f)
@@ -560,15 +578,17 @@ public class SuSyMetaItems {
                         .zoomLevels(2f, 4f)
                         .visionMode(SuSyAttachmentBehaviour.VisionMode.THERMAL)
                         .build());
+
         BASIC_NIGHT_VISION_SCOPE = metaItem.addItem(313, "basic_night_vision_scope").setMaxStackSize(1)
                 .addComponents(SuSyAttachmentBehaviour.builder(AttachmentSlot.TOP)
-                        .modifiers(1f, 0.92f, 1f, 1.45f, 1f)
+                        .modifiers(1f, 1f, 1f, 1.45f, 1f)
                         .reticle(SuSyAttachmentBehaviour.ReticleType.SCOPE)
                         .mountType(AttachmentMountType.PICATINNY)
                         .zoomLevels(2f, 4f)
                         .visionMode(SuSyAttachmentBehaviour.VisionMode.NIGHT_VISION)
                         .build());
-        ADVANCED_NIGHT_VISION_SCOPE = metaItem.addItem(324, "advanced_night_vision_scope").setMaxStackSize(1)
+
+        IMPROVED_NIGHT_VISION_SCOPE = metaItem.addItem(324, "improved_night_vision_scope").setMaxStackSize(1)
                 .addComponents(SuSyAttachmentBehaviour.builder(AttachmentSlot.TOP)
                         .modifiers(1f, 0.90f, 1f, 1.48f, 1f)
                         .reticle(SuSyAttachmentBehaviour.ReticleType.SCOPE)
@@ -576,7 +596,8 @@ public class SuSyMetaItems {
                         .zoomLevels(2f, 4f, 6f)
                         .visionMode(SuSyAttachmentBehaviour.VisionMode.NIGHT_VISION)
                         .build());
-        ELITE_NIGHT_VISION_SCOPE = metaItem.addItem(325, "elite_night_vision_scope").setMaxStackSize(1)
+
+        ADVANCED_NIGHT_VISION_SCOPE = metaItem.addItem(325, "advanced_night_vision_scope").setMaxStackSize(1)
                 .addComponents(SuSyAttachmentBehaviour.builder(AttachmentSlot.TOP)
                         .modifiers(1f, 0.87f, 1f, 1.50f, 1f)
                         .reticle(SuSyAttachmentBehaviour.ReticleType.SCOPE)
@@ -584,67 +605,88 @@ public class SuSyMetaItems {
                         .zoomLevels(2f, 4f, 8f)
                         .visionMode(SuSyAttachmentBehaviour.VisionMode.NIGHT_VISION)
                         .build());
-        // Lateral side
-        MAGAZINE_HOLDER_1 = metaItem.addItem(314, "magazine_holder_1").setMaxStackSize(1)
-                .addComponents(SuSyAttachmentBehaviour.builder(AttachmentSlot.LATERAL)
-                        .modifiers(1f, 1f, 1f, 1.04f, 1f, 0.85f)
-                        .mountType(AttachmentMountType.PICATINNY)
-                        .build());
-        MAGAZINE_HOLDER_2 = metaItem.addItem(315, "magazine_holder_2").setMaxStackSize(1)
-                .addComponents(SuSyAttachmentBehaviour.builder(AttachmentSlot.LATERAL)
-                        .modifiers(1f, 1f, 1f, 1.08f, 1f, 0.72f)
-                        .mountType(AttachmentMountType.PICATINNY)
-                        .build());
-        MAGAZINE_HOLDER_3 = metaItem.addItem(316, "magazine_holder_3").setMaxStackSize(1)
-                .addComponents(SuSyAttachmentBehaviour.builder(AttachmentSlot.LATERAL)
-                        .modifiers(1f, 1f, 1f, 1.12f, 1f, 0.60f)
-                        .mountType(AttachmentMountType.PICATINNY)
-                        .build());
-        // Bottom side
-        GRENADE_LAUNCHER = metaItem.addItem(317, "grenade_launcher").setMaxStackSize(1)
+
+        // FIXME: make equip time multipliers work
+        ANGLED_FOREGRIP = metaItem.addItem(326, "angled_foregrip").setMaxStackSize(1)
                 .addComponents(SuSyAttachmentBehaviour.builder(AttachmentSlot.UNDERSIDE)
-                        .modifiers(1f, 1f, 0.95f, 1.20f, 1f)
+                        .modifiers(1f, 0.9f, 0.9f, 1f, 1f, 1.05f)
+                        .mountType(AttachmentMountType.PICATINNY).setMass(80)
+                        .build());
+
+        VERTICAL_FOREGRIP = metaItem.addItem(327, "vertical_foregrip").setMaxStackSize(1)
+                .addComponents(SuSyAttachmentBehaviour.builder(AttachmentSlot.UNDERSIDE)
+                        .modifiers(1f, 0.75f, 0.75f, 1f, 1f, 1.2f)
+                        .mountType(AttachmentMountType.PICATINNY).setMass(90)
+                        .build());
+
+        // FIXME: make the "deployed" modifiers apply when prone and not crouching
+        BIPOD = metaItem.addItem(328, "bipod").setMaxStackSize(1)
+                .addComponents(SuSyAttachmentBehaviour.builder(AttachmentSlot.UNDERSIDE)
+                        .mountType(AttachmentMountType.PICATINNY).setMass(310)
+                        // a bipod is only braced while crouching, so these only count then
+                        .deployedModifiers(new AttachmentStats.Modifiers(1f, 0.60f, 0.40f, 0.80f, 1f, 1.3f))
+                        .build());
+
+        MUZZLE_BRAKE = metaItem.addItem(329, "muzzle_brake").setMaxStackSize(1)
+                .addComponents(SuSyAttachmentBehaviour.builder(AttachmentSlot.MUZZLE)
+                        .modifiers(1f, 0.95f, 0.65f, 1f, 1f)
+                        .mountType(AttachmentMountType.THREADED_MUZZLE).setMass(80)
+                        .build());
+
+        MUZZLE_COMPENSATOR = metaItem.addItem(330, "muzzle_compensator").setMaxStackSize(1)
+                .addComponents(SuSyAttachmentBehaviour.builder(AttachmentSlot.MUZZLE)
+                        .modifiers(1f, 0.82f, 0.78f, 1.03f, 1f)
+                        .mountType(AttachmentMountType.THREADED_MUZZLE).setMass(75)
+                        .build());
+
+        SUPPRESSOR = metaItem.addItem(331, "suppressor").setMaxStackSize(1)
+                .addComponents(SuSyAttachmentBehaviour.builder(AttachmentSlot.MUZZLE)
+                        .modifiers(0.96f, 0.88f, 0.74f, 1.f, 1f)
+                        .mountType(AttachmentMountType.THREADED_MUZZLE).setMass(600)
+                        .suppressed()
+                        .build());
+
+        SHOTGUN_CHOKE = metaItem.addItem(332, "shotgun_choke").setMaxStackSize(1)
+                .addComponents(SuSyAttachmentBehaviour.builder(AttachmentSlot.MUZZLE)
+                        .modifiers(1.05f, 0.55f, 1.05f, 1f, 1f)
+                        .mountType(AttachmentMountType.SHOTGUN_MUZZLE).setMass(80)
+                        .build());
+
+        UNDERBARREL_GRENADE_LAUNCHER = metaItem.addItem(333, "underbarrel_grenade_launcher").setMaxStackSize(1)
+                .addComponents(SuSyAttachmentBehaviour.builder(AttachmentSlot.UNDERSIDE)
+                        .modifiers(1f, 1f, 1f, 1.20f, 1f)
                         .mountType(AttachmentMountType.PICATINNY)
                         .underbarrelLauncher()
                         .build());
-        // Muzzle
-        MUZZLE_BRAKE = metaItem.addItem(318, "muzzle_brake").setMaxStackSize(1)
-                .addComponents(SuSyAttachmentBehaviour.builder(AttachmentSlot.MUZZLE)
-                        .modifiers(1f, 0.95f, 0.65f, 1.05f, 1f)
-                        .mountType(AttachmentMountType.THREADED_MUZZLE)
-                        .build());
-        COMPENSATOR = metaItem.addItem(319, "compensator").setMaxStackSize(1)
-                .addComponents(SuSyAttachmentBehaviour.builder(AttachmentSlot.MUZZLE)
-                        .modifiers(1f, 0.82f, 0.78f, 1.03f, 1f)
-                        .mountType(AttachmentMountType.THREADED_MUZZLE)
-                        .build());
-        COMBO_DEVICE = metaItem.addItem(320, "combo_device").setMaxStackSize(1)
-                .addComponents(SuSyAttachmentBehaviour.builder(AttachmentSlot.MUZZLE)
-                        .modifiers(0.96f, 0.88f, 0.74f, 1.06f, 1f)
-                        .mountType(AttachmentMountType.THREADED_MUZZLE)
-                        .suppressed()
-                        .build());
-        SHOTGUN_CHOKE = metaItem.addItem(321, "shotgun_choke").setMaxStackSize(1)
-                .addComponents(SuSyAttachmentBehaviour.builder(AttachmentSlot.MUZZLE)
-                        .modifiers(1.05f, 0.55f, 1.05f, 1f, 1f)
-                        .mountType(AttachmentMountType.SHOTGUN_MUZZLE)
-                        .build());
-        // Stock side
-        FOLDING_STOCK = metaItem.addItem(322, "folding_stock").setMaxStackSize(1)
+
+        // FIXME: underbarrel shotgun
+
+        LIGHT_STOCK = metaItem.addItem(335, "light_stock").setMaxStackSize(1)
                 .addComponents(SuSyAttachmentBehaviour.builder(AttachmentSlot.STOCK)
-                        .modifiers(1f, 0.95f, 0.88f, 0.70f, 1f)
-                        .mountType(AttachmentMountType.MODULAR_STOCK)
+                        .modifiers(1f, 0.9f, 0.8f, 1.07f, 1f, 1.07f)
+                        .mountType(AttachmentMountType.MODULAR_STOCK).setMass(370)
                         .build());
-        PRECISION_STOCK = metaItem.addItem(323, "precision_stock").setMaxStackSize(1)
+
+        MEDIUM_STOCK = metaItem.addItem(336, "medium_stock").setMaxStackSize(1)
                 .addComponents(SuSyAttachmentBehaviour.builder(AttachmentSlot.STOCK)
-                        .modifiers(1f, 0.75f, 0.60f, 1.15f, 1f)
-                        .mountType(AttachmentMountType.MODULAR_STOCK)
+                        .modifiers(1f, 0.8f, 0.65f, 1.18f, 1f, 1.18f)
+                        .mountType(AttachmentMountType.MODULAR_STOCK).setMass(620)
+                        .build());
+
+        HEAVY_STOCK = metaItem.addItem(337, "heavy_stock").setMaxStackSize(1)
+                .addComponents(SuSyAttachmentBehaviour.builder(AttachmentSlot.STOCK)
+                        .modifiers(1f, 0.7f, 0.5f, 1.25f, 1f, 1.25f)
+                        .mountType(AttachmentMountType.MODULAR_STOCK).setMass(835)
                         .build());
     }
 
-    /** Slots a sidearm takes: everything except a stock. */
     private static final AttachmentSlot[] SIDEARM_SLOTS = { AttachmentSlot.TOP, AttachmentSlot.UNDERSIDE,
             AttachmentSlot.MUZZLE, AttachmentSlot.LATERAL };
+    private static final AttachmentSlot[] ASSAULT_RIFLE_SLOTS = { AttachmentSlot.TOP, AttachmentSlot.UNDERSIDE,
+            AttachmentSlot.MUZZLE, AttachmentSlot.LATERAL, AttachmentSlot.STOCK };
+    private static final AttachmentSlot[] SNIPER_RIFLE_SLOTS = { AttachmentSlot.TOP, AttachmentSlot.UNDERSIDE,
+            AttachmentSlot.MUZZLE, AttachmentSlot.LATERAL };
+    private static final AttachmentSlot[] ANTI_MATERIEL_RIFLE_SLOTS = { AttachmentSlot.TOP, AttachmentSlot.UNDERSIDE };
 
     private static void addExtraBehaviours() {
         MetaItems.SPRAY_SOLVENT.addComponents(new PipeNetPainterBehavior(1024, SPRAY_EMPTY.getStackForm(), -1));
@@ -679,8 +721,11 @@ public class SuSyMetaItems {
     }
 
     public static int isMetaItem(ItemStack i) {
-        return (i.getItem() instanceof MetaItem<?>) && (i.getItem().equals(metaItem)) ?
-                Objects.requireNonNull(((MetaItem<?>) i.getItem()).getItem(i)).metaValue : -1;
+        if (!(i.getItem() instanceof MetaItem<?>) || !i.getItem().equals(metaItem)) {
+            return -1;
+        }
+        MetaValueItem item = ((MetaItem<?>) i.getItem()).getItem(i);
+        return item != null ? item.metaValue : -1;
     }
 
     public static ItemStack getItem(String valueName) {

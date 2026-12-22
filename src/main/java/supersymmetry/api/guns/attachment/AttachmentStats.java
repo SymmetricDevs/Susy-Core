@@ -17,33 +17,33 @@ public final class AttachmentStats {
     private final double aimTime;
     private final float zoom;
     private final int magazineSize;
-    private final double reloadTime;
+    private final double equipTime;
 
     public AttachmentStats(float damage, double spread, float recoil, double aimTime, float zoom, int magazineSize) {
         this(damage, spread, recoil, aimTime, zoom, magazineSize, 0.0);
     }
 
     public AttachmentStats(float damage, double spread, float recoil, double aimTime, float zoom, int magazineSize,
-                           double reloadTime) {
+                           double equipTime) {
         this.damage = Math.max(damage, MIN_DAMAGE);
         this.spread = Math.max(spread, 0);
         this.recoil = Math.max(recoil, 0);
         this.aimTime = Math.max(aimTime, MIN_AIM_TIME);
         this.zoom = Math.max(zoom, MIN_ZOOM);
         this.magazineSize = Math.max(magazineSize, 0);
-        this.reloadTime = reloadTime <= 0.0 ? 0.0 : Math.max(reloadTime, MIN_RELOAD_TIME);
+        this.equipTime = equipTime <= 0.0 ? 0.0 : Math.max(equipTime, MIN_RELOAD_TIME);
     }
 
     public AttachmentStats apply(Modifiers modifiers) {
         if (modifiers == null || modifiers.isNone()) return this;
-        double scaledReload = reloadTime <= 0.0 ? 0.0 : reloadTime * modifiers.getReloadTimeMultiplier();
+        double scaledReload = equipTime <= 0.0 ? 0.0 : equipTime * modifiers.getEquipTimeMultiplier();
         return new AttachmentStats(damage * modifiers.getDamageMultiplier(), spread * modifiers.getSpreadMultiplier(),
                 recoil * modifiers.getRecoilMultiplier(), aimTime * modifiers.getAimTimeMultiplier(),
                 zoom * modifiers.getZoomMultiplier(), magazineSize, scaledReload);
     }
 
     public AttachmentStats withZoom(float zoom) {
-        return new AttachmentStats(damage, spread, recoil, aimTime, zoom, magazineSize, reloadTime);
+        return new AttachmentStats(damage, spread, recoil, aimTime, zoom, magazineSize, equipTime);
     }
 
     /** Stat changes of one attachment, as multipliers against the gun. */
@@ -57,7 +57,7 @@ public final class AttachmentStats {
         private final float recoilMultiplier;
         private final float aimTimeMultiplier;
         private final float zoomMultiplier;
-        private final float reloadTimeMultiplier;
+        private final float equipTimeMultiplier;
 
         public Modifiers(float damageMultiplier, float spreadMultiplier, float recoilMultiplier,
                          float aimTimeMultiplier, float zoomMultiplier) {
@@ -65,9 +65,9 @@ public final class AttachmentStats {
         }
 
         public Modifiers(float damageMultiplier, float spreadMultiplier, float recoilMultiplier,
-                         float aimTimeMultiplier, float zoomMultiplier, float reloadTimeMultiplier) {
+                         float aimTimeMultiplier, float zoomMultiplier, float equipTimeMultiplier) {
             for (float multiplier : new float[] { damageMultiplier, spreadMultiplier, recoilMultiplier,
-                    aimTimeMultiplier, zoomMultiplier, reloadTimeMultiplier }) {
+                    aimTimeMultiplier, zoomMultiplier, equipTimeMultiplier }) {
                 if (!(multiplier > 0) || Float.isInfinite(multiplier)) {
                     throw new IllegalArgumentException("multiplier must be positive and finite, got " + multiplier);
                 }
@@ -77,7 +77,7 @@ public final class AttachmentStats {
             this.recoilMultiplier = recoilMultiplier;
             this.aimTimeMultiplier = aimTimeMultiplier;
             this.zoomMultiplier = zoomMultiplier;
-            this.reloadTimeMultiplier = reloadTimeMultiplier;
+            this.equipTimeMultiplier = equipTimeMultiplier;
         }
 
         public Modifiers combined(Modifiers other) {
@@ -85,12 +85,12 @@ public final class AttachmentStats {
             return new Modifiers(damageMultiplier * other.damageMultiplier,
                     spreadMultiplier * other.spreadMultiplier, recoilMultiplier * other.recoilMultiplier,
                     aimTimeMultiplier * other.aimTimeMultiplier, zoomMultiplier * other.zoomMultiplier,
-                    reloadTimeMultiplier * other.reloadTimeMultiplier);
+                    equipTimeMultiplier * other.equipTimeMultiplier);
         }
 
         public boolean isNone() {
             return damageMultiplier == 1f && spreadMultiplier == 1f && recoilMultiplier == 1f &&
-                    aimTimeMultiplier == 1f && zoomMultiplier == 1f && reloadTimeMultiplier == 1f;
+                    aimTimeMultiplier == 1f && zoomMultiplier == 1f && equipTimeMultiplier == 1f;
         }
     }
 }

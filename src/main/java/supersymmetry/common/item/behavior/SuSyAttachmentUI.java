@@ -288,7 +288,7 @@ public final class SuSyAttachmentUI {
             column.child(statRow(subSyncManager, "aim_time", s -> format(s.getAimTime()), bracedSync));
             column.child(statRow(subSyncManager, "zoom", s -> format(s.getZoom()), bracedSync));
             column.child(statRow(subSyncManager, "magazine", s -> Integer.toString(s.getMagazineSize()), bracedSync));
-            column.child(statRow(subSyncManager, "reload_time", s -> format(s.getReloadTime()), bracedSync));
+            column.child(statRow(subSyncManager, "reload_time", s -> format(s.getEquipTime()), bracedSync));
 
             return Mui2Utils.createPopupPanel(STATS_PANEL_KEY, 174, 140).child(column);
         }
