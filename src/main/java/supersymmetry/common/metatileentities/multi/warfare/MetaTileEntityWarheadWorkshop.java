@@ -562,7 +562,7 @@ public class MetaTileEntityWarheadWorkshop extends RecipeMapMultiblockController
     @Override
     public int getSelectedSlotIndex() {
         int redstoneLevel = this.getInputRedstoneSignal(this.getFrontFacing(), false);
-        if (this.blueprintStorageInventory.getStackInSlot(redstoneLevel) == ItemStack.EMPTY) {
+        if (this.blueprintStorageInventory.getStackInSlot(redstoneLevel).isEmpty()) {
             this.highlightIndex = 0;
             return 0;
         } else {
@@ -588,7 +588,7 @@ public class MetaTileEntityWarheadWorkshop extends RecipeMapMultiblockController
             // First we add all the component ingredients and costs
             for (PayloadComponent component : payload.getComponents()) {
                 ItemStack inputStack = component.getItemStack();
-                if (inputStack == ItemStack.EMPTY) continue;
+                if (inputStack.isEmpty()) continue;
                 inputStack.setCount(component.getItemCost(payload.getEnvelope()));
                 inputs.add(new GTRecipeItemInput(inputStack));
             }
@@ -626,7 +626,7 @@ public class MetaTileEntityWarheadWorkshop extends RecipeMapMultiblockController
 
     @Override
     public boolean shouldLookForRecipe() {
-        return getSelectedBlueprint() != ItemStack.EMPTY;
+        return !getSelectedBlueprint().isEmpty();
     }
 
     /**

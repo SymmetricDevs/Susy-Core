@@ -35,7 +35,7 @@ public class WarheadWorkshopRecipeLogic extends MultiblockRecipeLogic {
 
     @Override
     protected boolean checkPreviousRecipe() {
-        return lastSlot == assembler.getSelectedSlotIndex() && super.checkPreviousRecipe();
+        return super.checkPreviousRecipe();
     }
 
     @Override
