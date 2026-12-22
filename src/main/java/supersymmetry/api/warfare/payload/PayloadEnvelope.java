@@ -2,8 +2,9 @@ package supersymmetry.api.warfare.payload;
 
 import java.util.Objects;
 
+import gregtech.api.items.metaitem.MetaItem.MetaValueItem;
 import net.minecraft.util.ResourceLocation;
-
+import org.jetbrains.annotations.NotNull;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -26,6 +27,7 @@ public final class PayloadEnvelope {
     private final int casingPlateCount;
     private final int fractionalComponentItemMultiplier;
     private final String name;
+    private final MetaValueItem metaItem;
 
     /**
      * Creates an envelope definition. Registration is handled separately by
@@ -39,7 +41,7 @@ public final class PayloadEnvelope {
      * @throws IllegalArgumentException if the size-class value is invalid, below the type's
      *                                  reference value, or produces an out-of-range derived value
      */
-    public PayloadEnvelope(ResourceLocation id, PayloadEnvelopeType type, double sizeClassValue, String name) {
+    public PayloadEnvelope(ResourceLocation id, PayloadEnvelopeType type, double sizeClassValue, String name, MetaValueItem metaItem) {
         this.id = Objects.requireNonNull(id, "Payload envelope id must not be null");
         this.type = Objects.requireNonNull(type, "Payload envelope type must not be null");
         if (!Double.isFinite(sizeClassValue) || sizeClassValue <= 0.0D) {
@@ -57,6 +59,7 @@ public final class PayloadEnvelope {
         this.casingPlateCount = type.casingPlateCountForSizeClass(sizeClassValue);
         this.fractionalComponentItemMultiplier = type.fractionalComponentItemMultiplierForSizeClass(sizeClassValue);
         this.name = name;
+        this.metaItem = metaItem;
     }
 
     /**
@@ -111,6 +114,11 @@ public final class PayloadEnvelope {
 
     public String getName() {
         return this.name;
+    }
+
+    @NotNull
+    public MetaValueItem getMetaitem() {
+        return this.metaItem;
     }
 
     @Override

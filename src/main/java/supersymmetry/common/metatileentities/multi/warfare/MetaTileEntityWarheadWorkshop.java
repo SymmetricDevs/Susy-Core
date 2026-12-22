@@ -8,7 +8,7 @@ import gregtech.api.gui.widgets.ClickButtonWidget;
 import gregtech.api.gui.widgets.SlotWidget;
 import gregtech.api.gui.widgets.TextFieldWidget2;
 import gregtech.api.items.itemhandlers.GTItemStackHandler;
-import gregtech.api.items.metaitem.MetaItem;
+import gregtech.api.items.metaitem.MetaItem.MetaValueItem;
 import gregtech.api.metatileentity.MetaTileEntity;
 import gregtech.api.metatileentity.interfaces.IGregTechTileEntity;
 import gregtech.api.metatileentity.multiblock.IMultiblockPart;
@@ -576,7 +576,7 @@ public class MetaTileEntityWarheadWorkshop extends RecipeMapMultiblockController
             // Then the casing material cost
             inputs.add(new GTRecipeOreInput(
                     OrePrefix.plate,
-                    GregTechAPI.materialManager.getMaterial(WarheadBlueprintData.getCasingMaterialKey(getSelectedBlueprint())),
+                    WarheadBlueprintData.getCasingMaterial(getSelectedBlueprint()),
                     payload.getEnvelope().getCasingPlateCount()
             ));
 
@@ -592,8 +592,11 @@ public class MetaTileEntityWarheadWorkshop extends RecipeMapMultiblockController
     }
 
     @Override
-    public MetaItem.MetaValueItem getOutput() {
-        return SuSyMetaItems.ARTILLERY_SHELL_380MM;
+    public ItemStack getOutput() {
+        Payload payload = WarheadBlueprintData.readPayload(getSelectedBlueprint());
+        ItemStack out = payload.getEnvelope().getMetaitem().getStackForm();
+        ShellItemData.write(out, payload, WarheadBlueprintData.getCasingMaterial(getSelectedBlueprint()));
+        return out;
     }
 
     @Override

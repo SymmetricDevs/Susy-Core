@@ -28,7 +28,7 @@ public class WarheadWorkshopRecipeLogic extends MultiblockRecipeLogic {
 
     public Recipe getRecipe() {
         return getRecipeMap().recipeBuilder().inputIngredients(assembler.getRecipeInputs())
-                .EUt(assemblyEUt).duration(assembler.getDuration()).output(assembler.getOutput()).build().getResult();
+                .EUt(assemblyEUt).duration(assembler.getDuration()).outputs(assembler.getOutput()).build().getResult();
     }
 
     @Override

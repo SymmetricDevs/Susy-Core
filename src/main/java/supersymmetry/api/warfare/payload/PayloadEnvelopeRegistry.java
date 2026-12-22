@@ -8,6 +8,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
+import gregtech.api.items.metaitem.MetaItem.MetaValueItem;
+
 import net.minecraft.util.ResourceLocation;
 
 import org.jspecify.annotations.Nullable;
@@ -71,8 +73,8 @@ public final class PayloadEnvelopeRegistry {
      *                                  envelope definition is invalid
      */
     public static synchronized PayloadEnvelope registerEnvelope(PayloadEnvelopeType type, ResourceLocation id,
-                                                                double sizeClassValue, String name) {
-        return registerEnvelope(new PayloadEnvelope(id, type, sizeClassValue, name));
+                                                                double sizeClassValue, String name, MetaValueItem metaItem) {
+        return registerEnvelope(new PayloadEnvelope(id, type, sizeClassValue, name, metaItem));
     }
 
     /**

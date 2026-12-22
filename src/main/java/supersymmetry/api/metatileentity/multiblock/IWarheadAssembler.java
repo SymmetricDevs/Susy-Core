@@ -2,6 +2,7 @@ package supersymmetry.api.metatileentity.multiblock;
 
 import gregtech.api.items.metaitem.MetaItem.MetaValueItem;
 import gregtech.api.recipes.ingredients.GTRecipeInput;
+import net.minecraft.item.ItemStack;
 
 import java.util.List;
 
@@ -9,7 +10,7 @@ public interface IWarheadAssembler {
 
     List<GTRecipeInput> getRecipeInputs();
 
-    MetaValueItem getOutput();
+    ItemStack getOutput();
 
     int getDuration();
 
