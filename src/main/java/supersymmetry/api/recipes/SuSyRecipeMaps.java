@@ -536,6 +536,12 @@ public class SuSyRecipeMaps {
             .setProgressBar(GuiTextures.PROGRESS_BAR_ARC_FURNACE, ProgressWidget.MoveType.HORIZONTAL)
             .setSound(GTSoundEvents.FURNACE);
 
+    // Warfare stuff
+    public static final RecipeMap<SimpleRecipeBuilder> WARHEAD_WORKSHOP = new RecipeMap<>("warhead_workshop", 9, 1, 0,
+            0, new SimpleRecipeBuilder(), false)
+            .setProgressBar(GuiTextures.PROGRESS_BAR_ARROW_MULTIPLE, ProgressWidget.MoveType.HORIZONTAL)
+            .setSound(GTSoundEvents.ASSEMBLER);
+
     static {
         SuSyRecipeMaps.ADVANCED_ARC_FURNACE.onRecipeBuild(recipeBuilder -> {
             for (var fluidInput : recipeBuilder.getFluidInputs()) {

@@ -7,14 +7,17 @@ import gregtech.api.gui.widgets.ClickButtonWidget;
 import gregtech.api.gui.widgets.SlotWidget;
 import gregtech.api.gui.widgets.TextFieldWidget2;
 import gregtech.api.items.itemhandlers.GTItemStackHandler;
+import gregtech.api.items.metaitem.MetaItem;
 import gregtech.api.metatileentity.MetaTileEntity;
 import gregtech.api.metatileentity.interfaces.IGregTechTileEntity;
 import gregtech.api.metatileentity.multiblock.IMultiblockPart;
 import gregtech.api.metatileentity.multiblock.MultiblockAbility;
-import gregtech.api.metatileentity.multiblock.MultiblockWithDisplayBase;
+import gregtech.api.metatileentity.multiblock.RecipeMapMultiblockController;
 import gregtech.api.pattern.BlockPattern;
 import gregtech.api.pattern.FactoryBlockPattern;
 import gregtech.api.pattern.TraceabilityPredicate;
+import gregtech.api.recipes.ingredients.GTRecipeInput;
+import gregtech.api.recipes.ingredients.GTRecipeItemInput;
 import gregtech.api.terminal.gui.widgets.SelectorWidget;
 import gregtech.api.unification.OreDictUnifier;
 import gregtech.api.unification.material.Material;
@@ -36,13 +39,10 @@ import net.minecraftforge.items.IItemHandlerModifiable;
 import org.jetbrains.annotations.NotNull;
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
-import supersymmetry.api.warfare.payload.PayloadComponent;
-import supersymmetry.api.warfare.payload.PayloadComponentTypeRegistry;
-import supersymmetry.api.warfare.payload.PayloadDiagnostic;
-import supersymmetry.api.warfare.payload.PayloadEnvelope;
-import supersymmetry.api.warfare.payload.PayloadEnvelopeRegistry;
-import supersymmetry.api.warfare.payload.PayloadEnvelopeType;
-import supersymmetry.api.warfare.payload.PayloadProfile;
+import supersymmetry.api.metatileentity.multiblock.IWarheadAssembler;
+import supersymmetry.api.recipes.SuSyRecipeMaps;
+import supersymmetry.api.recipes.logic.WarheadWorkshopRecipeLogic;
+import supersymmetry.api.warfare.payload.*;
 import supersymmetry.client.renderer.textures.SusyTextures;
 import supersymmetry.common.item.SuSyMetaItems;
 import supersymmetry.common.warfare.ammunition.ShellItemData;
@@ -60,7 +60,7 @@ import java.util.function.Predicate;
 
 import static supersymmetry.common.warfare.payload.SuSyPayloads.ARTILLERY_SHELL_50MM;
 
-public class MetaTileEntityWarheadWorkshop extends MultiblockWithDisplayBase {
+public class MetaTileEntityWarheadWorkshop extends RecipeMapMultiblockController implements IWarheadAssembler {
 
     private static final String NBT_DESIGN_INVENTORY = "DesignInventory";
     private static final String NBT_FUZE_INVENTORY = "FuzeInventory";
@@ -86,7 +86,7 @@ public class MetaTileEntityWarheadWorkshop extends MultiblockWithDisplayBase {
     protected GTItemStackHandler blueprintStorageInventory;
 
     public MetaTileEntityWarheadWorkshop(ResourceLocation metaTileEntityId) {
-        super(metaTileEntityId);
+        super(metaTileEntityId, SuSyRecipeMaps.WARHEAD_WORKSHOP);
         this.fuzeValue = 0;
         this.selectedEnvelopeType = PayloadEnvelopeRegistry.getType(SuSyPayloads.ARTILLERY_SHELL_TYPE);
         this.selectedEnvelope = PayloadEnvelopeRegistry.get(ARTILLERY_SHELL_50MM);
@@ -101,24 +101,26 @@ public class MetaTileEntityWarheadWorkshop extends MultiblockWithDisplayBase {
                 MetaTileEntityWarheadWorkshop::isCasingPlateItem);
         this.blueprintStorageInventory = new ValidatedItemStackHandler(this, 16, 1,
                 MetaTileEntityWarheadWorkshop::isWarheadBlueprintItem);
+        this.recipeMapWorkable = new WarheadWorkshopRecipeLogic(this);
     }
 
     @Override
     protected void updateFormedValid() {
-
+        super.updateFormedValid();
     }
 
     //TODO: Proper structure
     @Override
     protected @NotNull BlockPattern createStructurePattern() {
         return FactoryBlockPattern.start()
-                .aisle("ICCCC", "ICCCC", "ICCCC")
+                .aisle("ICCCC", "ICECC", "ICCCC")
                 .aisle("ICCCC", "ICCCO", "ICCCC")
                 .aisle("ICCCC", "ICSCC", "ICCCC")
                 .where('C', states(getCasingState()))
                 .where('S', selfPredicate())
                 .where('I', states(getCasingState()).or(inputAbility()))
                 .where('O', states(getCasingState()).or(outputAbility()))
+                .where('E', abilities(MultiblockAbility.INPUT_ENERGY))
                 .build();
     }
 
@@ -545,6 +547,28 @@ public class MetaTileEntityWarheadWorkshop extends MultiblockWithDisplayBase {
         } catch (RuntimeException e) {
             return null;
         }
+    }
+
+    @Override
+    public List<GTRecipeInput> getRecipeInputs() {
+        try {
+            Payload payload = WarheadBlueprintData.readPayload(this.blueprintStorageInventory.getStackInSlot(0));
+            List<GTRecipeInput> inputs = new ArrayList<GTRecipeInput>();
+            for (PayloadComponent component : payload.getComponents()) {
+                ItemStack inputStack = component.getItemStack();
+                if (inputStack == ItemStack.EMPTY) continue;
+                inputStack.setCount(component.getItemCost(payload.getEnvelope()));
+                inputs.add(new GTRecipeItemInput(inputStack));
+            }
+            return inputs;
+        } catch (IllegalArgumentException e) {
+            return new ArrayList<GTRecipeInput>() {};
+        }
+    }
+
+    @Override
+    public MetaItem.MetaValueItem getOutput() {
+        return SuSyMetaItems.ARTILLERY_SHELL_380MM;
     }
 
     /**
