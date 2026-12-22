@@ -1,6 +1,5 @@
 package supersymmetry.common.metatileentities.multi.warfare;
 
-import gregtech.api.GregTechAPI;
 import gregtech.api.gui.GuiTextures;
 import gregtech.api.gui.ModularUI;
 import gregtech.api.gui.Widget;
@@ -8,7 +7,6 @@ import gregtech.api.gui.widgets.ClickButtonWidget;
 import gregtech.api.gui.widgets.SlotWidget;
 import gregtech.api.gui.widgets.TextFieldWidget2;
 import gregtech.api.items.itemhandlers.GTItemStackHandler;
-import gregtech.api.items.metaitem.MetaItem.MetaValueItem;
 import gregtech.api.metatileentity.MetaTileEntity;
 import gregtech.api.metatileentity.interfaces.IGregTechTileEntity;
 import gregtech.api.metatileentity.multiblock.IMultiblockPart;
@@ -33,6 +31,7 @@ import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.util.EnumFacing;
 import net.minecraft.util.NonNullList;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.text.TextComponentTranslation;
@@ -41,6 +40,7 @@ import net.minecraftforge.items.IItemHandlerModifiable;
 import org.jetbrains.annotations.NotNull;
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
+import supersymmetry.api.gui.SusyGuiTextures;
 import supersymmetry.api.metatileentity.multiblock.IWarheadAssembler;
 import supersymmetry.api.recipes.SuSyRecipeMaps;
 import supersymmetry.api.recipes.logic.WarheadWorkshopRecipeLogic;
@@ -86,6 +86,8 @@ public class MetaTileEntityWarheadWorkshop extends RecipeMapMultiblockController
     protected GTItemStackHandler blueprintInventory;
     protected GTItemStackHandler casingInventory;
     protected GTItemStackHandler blueprintStorageInventory;
+
+    private int highlightIndex = 0;
 
     public MetaTileEntityWarheadWorkshop(ResourceLocation metaTileEntityId) {
         super(metaTileEntityId, SuSyRecipeMaps.WARHEAD_WORKSHOP);
@@ -159,6 +161,11 @@ public class MetaTileEntityWarheadWorkshop extends RecipeMapMultiblockController
     @Override
     public boolean hasMaintenanceMechanics() {
         return false;
+    }
+
+    @Override
+    protected boolean canMachineConnectRedstone(EnumFacing side) {
+        return side == this.getFrontFacing();
     }
 
     @Override
@@ -417,7 +424,7 @@ public class MetaTileEntityWarheadWorkshop extends RecipeMapMultiblockController
 
         for (int i = 0; i < itemsSlotsCount; i++) {
             int x = startInputsX + 18 * i;
-            addSlot(builder, x, startInputsY, i, itemHandler, "susy.warhead_workshop.slot.design");
+            addSlot(builder, x, startInputsY, i, itemHandler, "susy.warhead_workshop.slot.design", false);
         }
     }
 
@@ -433,16 +440,16 @@ public class MetaTileEntityWarheadWorkshop extends RecipeMapMultiblockController
         for (int i = 0; i < nColumns; i++) {
             for (int j = 0; j < slotsPerRow; j++) {
                 addSlot(builder, startInputsX + 18 * j, startInputsY + 18 * i, slot, itemHandler,
-                        "susy.warhead_workshop.slot.blueprint_storage");
+                        "susy.warhead_workshop.slot.blueprint_storage", true);
                 slot++;
             }
         }
     }
 
     protected void addSlot(ModularUI.Builder builder, int x, int y, int slotIndex,
-                           IItemHandlerModifiable itemHandler, String tooltip) {
+                           IItemHandlerModifiable itemHandler, String tooltip, boolean storageSlot) {
         SlotWidget widget = new SlotWidget(itemHandler, slotIndex, x, y, true, true)
-                .setBackgroundTexture(GuiTextures.SLOT);
+                .setBackgroundTexture(slotIndex == getSelectedSlotIndex() && storageSlot ? SusyGuiTextures.RED_SLOT : GuiTextures.SLOT);
         if (tooltip != null) {
             widget.setTooltipText(tooltip);
         }
@@ -551,8 +558,20 @@ public class MetaTileEntityWarheadWorkshop extends RecipeMapMultiblockController
         }
     }
 
+    // Implemented as separate method to highlight in GUI
+    private int getSelectedSlotIndex() {
+        int redstoneLevel = this.getInputRedstoneSignal(this.getFrontFacing(), false);
+        if (this.blueprintStorageInventory.getStackInSlot(redstoneLevel) == ItemStack.EMPTY) {
+            this.highlightIndex = 0;
+            return 0;
+        } else {
+            this.highlightIndex = Math.min(redstoneLevel, 15);
+            return Math.min(redstoneLevel, 15);
+        }
+    }
+
     private ItemStack getSelectedBlueprint() {
-        return this.blueprintStorageInventory.getStackInSlot(0);
+        return this.blueprintStorageInventory.getStackInSlot(getSelectedSlotIndex());
     }
 
     /**
