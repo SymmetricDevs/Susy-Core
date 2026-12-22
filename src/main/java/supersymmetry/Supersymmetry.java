@@ -18,7 +18,10 @@ import li.cil.oc.api.Items;
 import supercritical.common.SCConfigHolder;
 import supersymmetry.api.blocks.SuSyHeatingCoils;
 import supersymmetry.api.capability.SuSyCapabilities;
+import supersymmetry.api.sound.SoundAtmospheres;
+import supersymmetry.api.sound.SoundProfiles;
 import supersymmetry.api.sound.SusySounds;
+import supersymmetry.api.warfare.simulation.GlobalClock;
 import supersymmetry.client.shaders.ShaderManager;
 import supersymmetry.common.CommonProxy;
 import supersymmetry.common.SusyMetaEntities;
@@ -34,6 +37,7 @@ import supersymmetry.common.metatileentities.SuSyMetaTileEntities;
 import supersymmetry.common.metatileentities.single.electric.MetaTileEntityDefoliator;
 import supersymmetry.common.rocketry.SusyRocketComponents;
 import supersymmetry.common.tileentities.SuSyTileEntities;
+import supersymmetry.common.warfare.simulations.Simulations;
 import supersymmetry.integration.immersiverailroading.gui.SuSyIRGUITypes;
 import supersymmetry.integration.opencomputers.DriverSpeaker;
 import supersymmetry.loaders.SuSyIRLoader;
@@ -83,6 +87,8 @@ public class Supersymmetry {
         SuSyHeatingCoils.init();
 
         SusySounds.registerSounds();
+        SoundProfiles.init();
+        SoundAtmospheres.init();
 
         SuSyMetaTileEntities.init();
         SuSyCapabilities.init();
@@ -184,6 +190,19 @@ public class Supersymmetry {
         hordeCommand.addSubcommand(new CommandHordeResetScripted());
 
         event.registerServerCommand(new CommandFactionHate());
+    }
+
+    @Mod.EventHandler
+    public void onServerStopping(@NotNull FMLServerStoppingEvent event) {
+        // The shutdown save runs after this event, so marking everything dirty here persists the
+        // final simulation and clock state without writing on every tick.
+        Simulations.saveAll();
+    }
+
+    @Mod.EventHandler
+    public void onServerStopped(@NotNull FMLServerStoppedEvent event) {
+        Simulations.reset();
+        GlobalClock.reset();
     }
 
     @SideOnly(Side.CLIENT)

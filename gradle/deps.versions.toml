@@ -120,3 +120,4 @@ flare = { module = "curse.maven:flare-692142", version.ref = "flare" }
 techguns = { module = "curse.maven:techguns-244201", version = "2958103" }
 gaspunk = { module = "curse.maven:gaspunk-286505", version = "3048663" }
 ftblib = { module = "curse.maven:ftb-library-legacy-forge-237167", version = "2985811" }
+ftbutils = { module = "curse.maven:ftb-utilities-forge-237102", version = "3157548" }
