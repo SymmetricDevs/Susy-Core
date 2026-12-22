@@ -14,6 +14,8 @@ public interface IWarheadAssembler {
 
     int getDuration();
 
+    int getSelectedSlotIndex();
+
     boolean shouldLookForRecipe();
 
 }

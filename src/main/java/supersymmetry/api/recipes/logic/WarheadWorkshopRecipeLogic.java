@@ -14,6 +14,7 @@ import static gregtech.api.GTValues.VA;
 public class WarheadWorkshopRecipeLogic extends MultiblockRecipeLogic {
 
     private final int assemblyEUt;
+    private int lastSlot = 0;
     private IWarheadAssembler assembler;
 
     public <T extends RecipeMapMultiblockController & IWarheadAssembler> WarheadWorkshopRecipeLogic(T tileEntity) {
@@ -27,8 +28,14 @@ public class WarheadWorkshopRecipeLogic extends MultiblockRecipeLogic {
     }
 
     public Recipe getRecipe() {
+        lastSlot = assembler.getSelectedSlotIndex();
         return getRecipeMap().recipeBuilder().inputIngredients(assembler.getRecipeInputs())
                 .EUt(assemblyEUt).duration(assembler.getDuration()).outputs(assembler.getOutput()).build().getResult();
+    }
+
+    @Override
+    protected boolean checkPreviousRecipe() {
+        return lastSlot == assembler.getSelectedSlotIndex() && super.checkPreviousRecipe();
     }
 
     @Override

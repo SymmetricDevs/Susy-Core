@@ -559,7 +559,8 @@ public class MetaTileEntityWarheadWorkshop extends RecipeMapMultiblockController
     }
 
     // Implemented as separate method to highlight in GUI
-    private int getSelectedSlotIndex() {
+    @Override
+    public int getSelectedSlotIndex() {
         int redstoneLevel = this.getInputRedstoneSignal(this.getFrontFacing(), false);
         if (this.blueprintStorageInventory.getStackInSlot(redstoneLevel) == ItemStack.EMPTY) {
             this.highlightIndex = 0;
