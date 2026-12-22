@@ -1,8 +1,11 @@
 package supersymmetry.api.recipes.logic;
 
+import gregtech.api.capability.IMultipleTankHandler;
 import gregtech.api.capability.impl.MultiblockRecipeLogic;
 import gregtech.api.metatileentity.multiblock.RecipeMapMultiblockController;
 import gregtech.api.recipes.Recipe;
+import net.minecraftforge.items.IItemHandlerModifiable;
+import org.jetbrains.annotations.Nullable;
 import supersymmetry.api.metatileentity.multiblock.IWarheadAssembler;
 
 import static gregtech.api.GTValues.MV;
@@ -27,4 +30,11 @@ public class WarheadWorkshopRecipeLogic extends MultiblockRecipeLogic {
         return getRecipeMap().recipeBuilder().inputIngredients(assembler.getRecipeInputs())
                 .EUt(assemblyEUt).duration(assembler.getDuration()).output(assembler.getOutput()).build().getResult();
     }
+
+    @Override
+    protected @Nullable Recipe findRecipe(long maxVoltage, IItemHandlerModifiable inputs,
+                                          IMultipleTankHandler fluidInputs) {
+        return getRecipe();
+    }
+
 }
