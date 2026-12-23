@@ -3,11 +3,15 @@ package supersymmetry.api.warfare.simulation;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
+import net.minecraftforge.common.util.Constants;
+
+import org.jspecify.annotations.Nullable;
 
 import supersymmetry.Supersymmetry;
 import supersymmetry.api.sound.SoundProfiles;
 import supersymmetry.api.warfare.payload.IPayloadVector;
 import supersymmetry.api.warfare.payload.Payload;
+import supersymmetry.api.warfare.payload.PayloadFactory;
 import supersymmetry.api.warfare.simulation.trajectory.RayCastingHelper;
 import supersymmetry.common.sound.SoundPropagation;
 import supersymmetry.common.warfare.simulations.trajectories.TrajectoryBallistic;
@@ -20,8 +24,10 @@ import supersymmetry.common.warfare.simulations.trajectories.TrajectoryBallistic
 public class SimulatedArtilleryShell extends SimulatedObject implements IPayloadVector {
 
     public static final String TYPE = Supersymmetry.MODID + ":artillery_shell";
+    public static final String NBT_PAYLOAD = "payload";
 
     private TrajectoryBallistic trajectory;
+    private @Nullable Payload payload;
 
     public SimulatedArtilleryShell(Vec3d initialPos, Vec3d initialVel, Vec3d finalPos, double g, long startTime,
                                    long endTime) {
@@ -41,6 +47,9 @@ public class SimulatedArtilleryShell extends SimulatedObject implements IPayload
     @Override
     public NBTTagCompound writeToNBT(NBTTagCompound nbt) {
         super.writeToNBT(nbt);
+        if (payload != null) {
+            nbt.setTag(NBT_PAYLOAD, payload.serializeNBT());
+        }
         return trajectory.writeToNBT(nbt);
     }
 
@@ -49,6 +58,11 @@ public class SimulatedArtilleryShell extends SimulatedObject implements IPayload
         super.readFromNBT(nbt);
         this.trajectory = new TrajectoryBallistic();
         this.trajectory.readFromNBT(nbt);
+        if (nbt.hasKey(NBT_PAYLOAD, Constants.NBT.TAG_COMPOUND)) {
+            this.payload = PayloadFactory.readFromNbt(nbt.getCompoundTag(NBT_PAYLOAD));
+        } else {
+            this.payload = null;
+        }
     }
 
     @Override
@@ -66,12 +80,12 @@ public class SimulatedArtilleryShell extends SimulatedObject implements IPayload
     }
 
     @Override
-    public void setPayload() {
-
+    public void setPayload(@Nullable Payload payload) {
+        this.payload = payload;
     }
 
     @Override
-    public Payload getPayload() {
-        return null;
+    public @Nullable Payload getPayload() {
+        return payload;
     }
 }
