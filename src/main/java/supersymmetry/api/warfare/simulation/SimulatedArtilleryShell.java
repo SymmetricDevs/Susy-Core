@@ -72,6 +72,6 @@ public class SimulatedArtilleryShell extends SimulatedObject implements IPayload
 
     @Override
     public Payload getPayload() {
-
+        return null;
     }
 }
