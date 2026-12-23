@@ -179,7 +179,7 @@ public final class ConicalLinerComponent extends PayloadComponent {
     @Override
     public double getMassKilograms(@Nullable PayloadEnvelope envelope) {
         return SusyUnits.massKilograms(getDensityGramsPerCubicCentimetre(),
-                getResolvedVolumeCubicMetres(envelope));
+                getResolvedVolumeCubicMetres(envelope) * 0.05);
     }
 
     @Override

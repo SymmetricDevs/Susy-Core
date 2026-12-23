@@ -22,6 +22,7 @@ import supersymmetry.api.warfare.payload.PayloadEnvelope;
 import supersymmetry.api.warfare.payload.PayloadProfile;
 import supersymmetry.common.item.SuSyMetaItems;
 import supersymmetry.common.warfare.payload.PayloadDerivationEngine;
+import supersymmetry.common.warfare.payload.components.BallastComponent;
 import supersymmetry.common.warfare.payload.components.ConicalLinerComponent;
 import supersymmetry.common.warfare.payload.components.EmptySpaceComponent;
 import supersymmetry.common.warfare.payload.components.ExplosiveChargeComponent;
@@ -153,6 +154,12 @@ public final class PayloadShellBehaviour implements IItemBehaviour {
         if (component instanceof ExplosiveChargeComponent charge) {
             return I18n.format("susy.shell.tooltip.component.explosive_charge",
                     materialName(charge.getMaterial(), charge.getMaterialKey()),
+                    formatResolvedVolume(component, envelope),
+                    formatResolvedMass(component, envelope));
+        }
+        if (component instanceof BallastComponent ballast) {
+            return I18n.format("susy.shell.tooltip.component.ballast",
+                    materialName(ballast.getMaterial(), ballast.getMaterialKey()),
                     formatResolvedVolume(component, envelope),
                     formatResolvedMass(component, envelope));
         }

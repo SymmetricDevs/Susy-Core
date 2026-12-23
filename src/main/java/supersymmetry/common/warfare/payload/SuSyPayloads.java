@@ -9,9 +9,7 @@ import supersymmetry.api.warfare.payload.PayloadEnvelopeRegistry;
 import supersymmetry.api.warfare.payload.PayloadEnvelopeType;
 import supersymmetry.api.warfare.payload.PayloadFactory;
 import supersymmetry.common.item.SuSyMetaItems;
-import supersymmetry.common.warfare.payload.components.ConicalLinerComponentType;
-import supersymmetry.common.warfare.payload.components.EmptySpaceComponentType;
-import supersymmetry.common.warfare.payload.components.ExplosiveChargeComponentType;
+import supersymmetry.common.warfare.payload.components.*;
 import supersymmetry.common.warfare.payload.envelopes.ArtilleryShellEnvelopeType;
 import supersymmetry.common.warfare.payload.envelopes.BombShellEnvelopeType;
 
@@ -50,9 +48,10 @@ public final class SuSyPayloads {
             return;
         }
         PayloadFactory.register(AssembledPayload.TYPE, AssembledPayload::new);
+        PayloadComponentTypeRegistry.register(EmptySpaceComponentType.INSTANCE);
         PayloadComponentTypeRegistry.register(ConicalLinerComponentType.INSTANCE);
         PayloadComponentTypeRegistry.register(ExplosiveChargeComponentType.INSTANCE);
-        PayloadComponentTypeRegistry.register(EmptySpaceComponentType.INSTANCE);
+        PayloadComponentTypeRegistry.register(BallastComponentType.INSTANCE);
 
         // Payload envelope types registration
         PayloadEnvelopeType artilleryShell = PayloadEnvelopeRegistry.registerType(
