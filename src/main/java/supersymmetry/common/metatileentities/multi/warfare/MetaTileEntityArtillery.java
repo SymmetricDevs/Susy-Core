@@ -7,7 +7,13 @@ import java.util.Random;
 import java.util.function.DoubleConsumer;
 import java.util.regex.Pattern;
 
+import com.google.common.collect.Lists;
 import gregtech.api.GTValues;
+import gregtech.api.capability.impl.EnergyContainerList;
+import gregtech.api.capability.impl.FluidTankList;
+import gregtech.api.capability.impl.ItemHandlerList;
+import gregtech.api.items.itemhandlers.GTItemStackHandler;
+import gregtech.api.metatileentity.multiblock.MultiblockAbility;
 import gregtech.common.metatileentities.MetaTileEntities;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.Minecraft;
@@ -25,7 +31,7 @@ import net.minecraft.util.math.Vec3i;
 import net.minecraft.world.World;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-
+import net.minecraftforge.items.IItemHandlerModifiable;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -129,6 +135,8 @@ public class MetaTileEntityArtillery extends MultiblockWithDisplayBase implement
     @Nullable private Collection<BlockPos> hiddenBlocks;
     private AxisAlignedBB renderBounding;
 
+    protected IItemHandlerModifiable inputInventory;
+
     public MetaTileEntityArtillery(ResourceLocation metaTileEntityId) {
         super(metaTileEntityId);
     }
@@ -202,6 +210,18 @@ public class MetaTileEntityArtillery extends MultiblockWithDisplayBase implement
         }
     }
 
+    public IItemHandlerModifiable getInputInventory() {
+        return inputInventory;
+    }
+
+    protected void initializeAbilities() {
+        this.inputInventory = new ItemHandlerList(getAbilities(MultiblockAbility.IMPORT_ITEMS));
+    }
+
+    private void resetTileAbilities() {
+        this.inputInventory = new GTItemStackHandler(this, 0);
+    }
+
     @Override
     protected void updateFormedValid() {
         if (state == ArtilleryState.DEPLOYING) {
@@ -262,8 +282,12 @@ public class MetaTileEntityArtillery extends MultiblockWithDisplayBase implement
         return Math.abs(wrapAngle(targetYaw - turretYaw)) >= 0.1F || Math.abs(targetPitch - turretPitch) >= 0.1F;
     }
 
+    public boolean hasRedstoneInput() {
+        return this.getInputRedstoneSignal(this.getFrontFacing(), false) > 0 || this.getInputRedstoneSignal(EnumFacing.DOWN, false) > 0;
+    }
+
     public boolean shouldFire() {
-        return !this.needsToAim() && this.getInputRedstoneSignal(this.getFrontFacing(), false) > 0;
+        return !this.needsToAim() && this.hasRedstoneInput();
     }
 
     @Override
@@ -320,6 +344,7 @@ public class MetaTileEntityArtillery extends MultiblockWithDisplayBase implement
     @Override
     protected void formStructure(PatternMatchContext context) {
         super.formStructure(context);
+        this.initializeAbilities();
         this.hiddenBlocks = context.getOrDefault("Hidden", new ArrayList<>());
         World world = getWorld();
 
@@ -339,6 +364,7 @@ public class MetaTileEntityArtillery extends MultiblockWithDisplayBase implement
     @Override
     public void invalidateStructure() {
         super.invalidateStructure();
+        this.resetTileAbilities();
         disableBlockRendering(false);
         this.state = ArtilleryState.IDLE;
     }
@@ -373,7 +399,7 @@ public class MetaTileEntityArtillery extends MultiblockWithDisplayBase implement
 
     @Override
     protected boolean canMachineConnectRedstone(EnumFacing side) {
-        return side == this.getFrontFacing();
+        return side == this.getFrontFacing() || side == EnumFacing.DOWN;
     }
 
     public Vec3d getMuzzleDirection() {
