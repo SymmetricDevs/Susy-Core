@@ -25,4 +25,6 @@ public class SuSyDataCodes {
     public static final int UPDATE_FURNACE_COOLING = assignId();
     public static final int UPDATE_AIM = assignId();
     public static final int UPDATE_ARTILLERY_TARGET = assignId();
+    public static final int UPDATE_ARTILLERY_MUZZLE_VELOCITY = assignId();
+    public static final int UPDATE_ARTILLERY_PROPELLANT_CHARGES = assignId();
 }

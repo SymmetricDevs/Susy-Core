@@ -15,6 +15,7 @@ import gregtech.api.capability.impl.ItemHandlerList;
 import gregtech.api.items.itemhandlers.GTItemStackHandler;
 import gregtech.api.metatileentity.multiblock.MultiblockAbility;
 import gregtech.api.unification.OreDictUnifier;
+import gregtech.api.unification.material.Material;
 import gregtech.api.unification.stack.UnificationEntry;
 import gregtech.common.metatileentities.MetaTileEntities;
 import net.minecraft.block.state.IBlockState;
@@ -66,11 +67,16 @@ import supersymmetry.api.metatileentity.IAimable;
 import supersymmetry.api.metatileentity.IAnimatableMTE;
 import supersymmetry.api.metatileentity.multiblock.SuSyPredicates;
 import supersymmetry.api.sound.SoundProfiles;
+import supersymmetry.api.unification.material.properties.DensityProperty;
 import supersymmetry.api.unification.material.properties.ExplosiveProperty;
 import supersymmetry.api.unification.material.properties.SuSyMaterialProperties;
 import supersymmetry.api.unification.ore.SusyOrePrefix;
 import supersymmetry.api.util.BallisticsMathHelper;
+import supersymmetry.api.util.SusyUnits;
 import supersymmetry.api.warfare.machines.ArtilleryState;
+import supersymmetry.api.warfare.payload.Payload;
+import supersymmetry.api.warfare.payload.PayloadEnvelope;
+import supersymmetry.api.warfare.payload.PayloadProfile;
 import supersymmetry.api.warfare.simulation.GlobalClock;
 import supersymmetry.api.warfare.simulation.PlanetSimulation;
 import supersymmetry.api.warfare.simulation.SimulatedArtilleryShell;
@@ -79,15 +85,31 @@ import supersymmetry.client.renderer.particles.SusyParticleSmokeLarge;
 import supersymmetry.common.item.SuSyMetaItems;
 import supersymmetry.common.sound.SoundPropagation;
 import supersymmetry.common.warfare.ammunition.ShellItemData;
+import supersymmetry.common.warfare.payload.PayloadDerivationEngine;
 import supersymmetry.common.warfare.simulations.Simulations;
 import supersymmetry.common.world.PlanetoidHandler;
 
 public class MetaTileEntityArtillery extends MultiblockWithDisplayBase implements IAnimatableMTE, IAimable {
 
-    // Muzzle velocity in m/s
-    private static final int muzzleVelocity = 1000;
+    // Propellant charge geometry: each charge is a 380 mm diameter, 380 mm tall cylinder
+    private static final double PROPELLANT_CHARGE_DIAMETER_METRES = 0.380D;
+    private static final double PROPELLANT_CHARGE_HEIGHT_METRES = 0.380D;
+    private static final double PROPELLANT_CHARGE_VOLUME_CUBIC_METRES = Math.PI / 4.0D *
+            PROPELLANT_CHARGE_DIAMETER_METRES * PROPELLANT_CHARGE_DIAMETER_METRES *
+            PROPELLANT_CHARGE_HEIGHT_METRES;
 
-    private static final int PROPELLANT_COST = 32;
+    private static final int MIN_PROPELLANT_CHARGE_COUNT = 1;
+    private static final int MAX_PROPELLANT_CHARGE_COUNT = 3;
+    private static final int DEFAULT_PROPELLANT_CHARGE_COUNT = MAX_PROPELLANT_CHARGE_COUNT;
+    private static final double MIN_MUZZLE_VELOCITY = 100.0D;
+
+    // Muzzle velocity in m/s, derived from the loaded shell and propellant
+    private double muzzleVelocity = 0.0D;
+    private final ArrayList<ItemStack> cachedMuzzleVelocityInputs = new ArrayList<>();
+    private int cachedMuzzleVelocityChargeCount = -1;
+
+    // Number of propellant charge items consumed per shot, configurable in the UI
+    private int propellantChargeCount = DEFAULT_PROPELLANT_CHARGE_COUNT;
 
     // Pitch limits in degrees
     private static final float MIN_PITCH = 0.0F;
@@ -152,6 +174,9 @@ public class MetaTileEntityArtillery extends MultiblockWithDisplayBase implement
     }
 
     private boolean addShellToSimulation() {
+        if (muzzleVelocity < MIN_MUZZLE_VELOCITY) {
+            return false;
+        }
         PlanetSimulation sim = Simulations.get(getWorld());
         if (sim == null) {
             return false;
@@ -234,6 +259,8 @@ public class MetaTileEntityArtillery extends MultiblockWithDisplayBase implement
 
     @Override
     protected void updateFormedValid() {
+        updateMuzzleVelocity();
+
         if (state == ArtilleryState.DEPLOYING) {
             deployTicks++;
             if (deployTicks >= deployDuration) {
@@ -298,7 +325,139 @@ public class MetaTileEntityArtillery extends MultiblockWithDisplayBase implement
 
     public boolean shouldFire() {
         return !this.needsToAim() && this.hasRedstoneInput() &&
+                muzzleVelocity >= MIN_MUZZLE_VELOCITY &&
                 findShellSlot() >= 0 && findPropellantSlot() >= 0;
+    }
+
+    public double getMuzzleVelocity() {
+        return muzzleVelocity;
+    }
+
+    public int getPropellantChargeCount() {
+        return propellantChargeCount;
+    }
+
+    private void updateMuzzleVelocity() {
+        World world = getWorld();
+        if (world == null || world.isRemote) {
+            return;
+        }
+        if (!muzzleVelocityInputsChanged()) {
+            return;
+        }
+        double newVelocity = computeMuzzleVelocity();
+        cacheMuzzleVelocityInputs();
+        if (Double.compare(newVelocity, muzzleVelocity) == 0) {
+            return;
+        }
+        muzzleVelocity = newVelocity;
+        writeCustomData(SuSyDataCodes.UPDATE_ARTILLERY_MUZZLE_VELOCITY, buf -> buf.writeDouble(muzzleVelocity));
+        updateTargetAngles();
+    }
+
+    private boolean muzzleVelocityInputsChanged() {
+        if (propellantChargeCount != cachedMuzzleVelocityChargeCount) {
+            return true;
+        }
+        int slots = inputInventory == null ? 0 : inputInventory.getSlots();
+        if (cachedMuzzleVelocityInputs.size() != slots) {
+            return true;
+        }
+        for (int slot = 0; slot < slots; slot++) {
+            if (!ItemStack.areItemStacksEqual(inputInventory.getStackInSlot(slot),
+                    cachedMuzzleVelocityInputs.get(slot))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private void cacheMuzzleVelocityInputs() {
+        cachedMuzzleVelocityChargeCount = propellantChargeCount;
+        cachedMuzzleVelocityInputs.clear();
+        if (inputInventory == null) {
+            return;
+        }
+        for (int slot = 0; slot < inputInventory.getSlots(); slot++) {
+            cachedMuzzleVelocityInputs.add(inputInventory.getStackInSlot(slot).copy());
+        }
+    }
+
+    private double computeMuzzleVelocity() {
+        int shellSlot = findShellSlot();
+        int propellantSlot = findPropellantSlot();
+        if (shellSlot < 0 || propellantSlot < 0) {
+            return 0.0D;
+        }
+        ItemStack shellStack = inputInventory.getStackInSlot(shellSlot);
+        ItemStack propellantStack = inputInventory.getStackInSlot(propellantSlot);
+        try {
+            double shellMassKilograms = getShellMassKilograms(shellStack);
+            if (!Double.isFinite(shellMassKilograms) || shellMassKilograms <= 0.0D) {
+                return 0.0D;
+            }
+            UnificationEntry entry = OreDictUnifier.getUnificationEntry(propellantStack);
+            if (entry == null || entry.material == null) {
+                return 0.0D;
+            }
+            ExplosiveProperty explosive = SuSyMaterialProperties.getExplosive(entry.material);
+            DensityProperty density = SuSyMaterialProperties.getDensity(entry.material);
+            if (explosive == null || !explosive.canMakePropellant() || density == null) {
+                return 0.0D;
+            }
+            double energyDensity = explosive.getEnergyDensity();
+            double densityValue = density.getDensity();
+            if (!Double.isFinite(energyDensity) || energyDensity <= 0.0D ||
+                    !Double.isFinite(densityValue) || densityValue <= 0.0D) {
+                return 0.0D;
+            }
+            double massPerChargeKilograms = SusyUnits.massKilograms(densityValue,
+                    PROPELLANT_CHARGE_VOLUME_CUBIC_METRES);
+            double totalEnergyJoules = massPerChargeKilograms * propellantChargeCount * energyDensity;
+            double velocity = Math.sqrt(2.0D * totalEnergyJoules / shellMassKilograms);
+            return Double.isFinite(velocity) && velocity > 0.0D ? velocity : 0.0D;
+        } catch (RuntimeException e) {
+            return 0.0D;
+        }
+    }
+
+    private static double getShellMassKilograms(ItemStack shellStack) {
+        Payload payload = ShellItemData.readPayload(shellStack);
+        PayloadProfile profile = PayloadDerivationEngine.derive(payload);
+        double mass = profile.getTotalMassKilograms();
+        PayloadEnvelope envelope = profile.getEnvelope();
+        Material casingMaterial = ShellItemData.getCasingMaterial(shellStack);
+        if (envelope != null && casingMaterial != null) {
+            try {
+                mass += ShellItemData.getCasingMassKilograms(envelope, casingMaterial);
+            } catch (IllegalStateException ignored) {
+                // Ignore an unusable casing material and fall back to the payload mass.
+            }
+        }
+        return mass;
+    }
+
+    private void setPropellantChargeCount(String value) {
+        if (value.isEmpty()) {
+            return;
+        }
+        int parsed;
+        try {
+            parsed = Integer.parseInt(value);
+        } catch (NumberFormatException ignored) {
+            return;
+        }
+        int clamped = Math.clamp(parsed, MIN_PROPELLANT_CHARGE_COUNT, MAX_PROPELLANT_CHARGE_COUNT);
+        if (clamped == propellantChargeCount) {
+            return;
+        }
+        propellantChargeCount = clamped;
+        World world = getWorld();
+        if (world != null && !world.isRemote) {
+            writeCustomData(SuSyDataCodes.UPDATE_ARTILLERY_PROPELLANT_CHARGES,
+                    buf -> buf.writeVarInt(propellantChargeCount));
+            updateMuzzleVelocity();
+        }
     }
 
     private int findShellSlot() {
@@ -340,12 +499,12 @@ public class MetaTileEntityArtillery extends MultiblockWithDisplayBase implement
         return -1;
     }
 
-    private static boolean isValidPropellant(ItemStack stack) {
-        if (stack.getCount() < PROPELLANT_COST) {
+    private boolean isValidPropellant(ItemStack stack) {
+        if (stack.getCount() < propellantChargeCount) {
             return false;
         }
         UnificationEntry entry = OreDictUnifier.getUnificationEntry(stack);
-        if (entry == null || entry.orePrefix != SusyOrePrefix.chargeExplosive) {
+        if (entry == null || entry.orePrefix != SusyOrePrefix.chargeExplosive || entry.material == null) {
             return false;
         }
         ExplosiveProperty explosive = SuSyMaterialProperties.getExplosive(entry.material);
@@ -359,7 +518,7 @@ public class MetaTileEntityArtillery extends MultiblockWithDisplayBase implement
             return;
         }
         inputInventory.extractItem(shellSlot, 1, false);
-        inputInventory.extractItem(propellantSlot, PROPELLANT_COST, false);
+        inputInventory.extractItem(propellantSlot, propellantChargeCount, false);
     }
 
     @Override
@@ -564,22 +723,28 @@ public class MetaTileEntityArtillery extends MultiblockWithDisplayBase implement
     @Override
     protected ModularUI.Builder createUITemplate(EntityPlayer entityPlayer) {
         return super.createUITemplate(entityPlayer)
-                .label(7, 20, "susy.warfare.artillery.targetx")
+                .label(10, 20, "susy.warfare.artillery.targetx")
                 .widget(new TextFieldWidget2(9, 30, 152, 8, () -> String.valueOf(targetX),
                         value -> setTargetCoordinate(value, v -> targetX = v))
                         .setAllowedChars(COORDINATE_PATTERN).setMaxLength(16))
-                .label(7, 40, "susy.warfare.artillery.targety")
+                .label(10, 40, "susy.warfare.artillery.targety")
                 .widget(new TextFieldWidget2(9, 50, 152, 8, () -> String.valueOf(targetY),
                         value -> setTargetCoordinate(value, v -> targetY = v))
                         .setAllowedChars(COORDINATE_PATTERN).setMaxLength(16))
-                .label(7, 60, "susy.warfare.artillery.targetz")
+                .label(10, 60, "susy.warfare.artillery.targetz")
                 .widget(new TextFieldWidget2(9, 70, 152, 8, () -> String.valueOf(targetZ),
                         value -> setTargetCoordinate(value, v -> targetZ = v))
                         .setAllowedChars(COORDINATE_PATTERN).setMaxLength(16))
-                .label(7, 80, "susy.warfare.artillery.anglemode")
-                .widget(new ToggleButtonWidget(9, 90, 18, 18, this::isHighAngle, this::setHighAngle))
-                .dynamicLabel(7, 112, this::getFlightTimeText, 0x404040)
-                .dynamicLabel(7, 112, this::getUnhittableText, 0xFF5555);
+                .label(70, 30, "susy.warfare.artillery.anglemode")
+                .widget(new ToggleButtonWidget(70, 40, 18, 18, this::isHighAngle, this::setHighAngle))
+                .label(70, 60, "susy.warfare.artillery.propellant_charges")
+                .widget(new TextFieldWidget2(70, 70, 40, 18,
+                        () -> String.valueOf(propellantChargeCount),
+                        this::setPropellantChargeCount)
+                        .setNumbersOnly(MIN_PROPELLANT_CHARGE_COUNT, MAX_PROPELLANT_CHARGE_COUNT)
+                        .setMaxLength(2))
+                .dynamicLabel(10, 100, this::getFlightTimeText, 0x404040)
+                .dynamicLabel(10, 100, this::getUnhittableText, 0xFF5555);
     }
 
     private void setTargetCoordinate(String value, DoubleConsumer setter) {
@@ -598,7 +763,7 @@ public class MetaTileEntityArtillery extends MultiblockWithDisplayBase implement
      * solution exists within the allowed pitch range.
      */
     private double getFlightTime(Vec3d launchPos, Vec3d targetPos, double gravity) {
-        if (gravity <= 0.0D) {
+        if (gravity <= 0.0D || muzzleVelocity <= 0.0D) {
             return -1.0D;
         }
         return BallisticsMathHelper.flightTime(launchPos, targetPos, muzzleVelocity, gravity, !highAngle,
@@ -653,6 +818,7 @@ public class MetaTileEntityArtillery extends MultiblockWithDisplayBase implement
         compound.setDouble("TargetZ", targetZ);
         compound.setBoolean("HighAngle", highAngle);
         compound.setInteger("ArtilleryState", state.ordinal());
+        compound.setInteger("PropellantCharges", propellantChargeCount);
         return compound;
     }
 
@@ -674,6 +840,10 @@ public class MetaTileEntityArtillery extends MultiblockWithDisplayBase implement
         } else {
             state = ArtilleryState.IDLE;
         }
+        int savedChargeCount = compound.hasKey("PropellantCharges") ?
+                compound.getInteger("PropellantCharges") : DEFAULT_PROPELLANT_CHARGE_COUNT;
+        propellantChargeCount = Math.clamp(savedChargeCount,
+                MIN_PROPELLANT_CHARGE_COUNT, MAX_PROPELLANT_CHARGE_COUNT);
     }
 
     @Override
@@ -689,6 +859,8 @@ public class MetaTileEntityArtillery extends MultiblockWithDisplayBase implement
         buf.writeDouble(this.targetY);
         buf.writeDouble(this.targetZ);
         buf.writeBoolean(this.highAngle);
+        buf.writeDouble(this.muzzleVelocity);
+        buf.writeVarInt(this.propellantChargeCount);
         World world = getWorld();
         if (world != null && !world.isRemote) {
             disableBlockRendering(isStructureFormed());
@@ -710,6 +882,9 @@ public class MetaTileEntityArtillery extends MultiblockWithDisplayBase implement
         this.targetY = buf.readDouble();
         this.targetZ = buf.readDouble();
         this.highAngle = buf.readBoolean();
+        this.muzzleVelocity = buf.readDouble();
+        this.propellantChargeCount = Math.clamp(buf.readVarInt(),
+                MIN_PROPELLANT_CHARGE_COUNT, MAX_PROPELLANT_CHARGE_COUNT);
     }
 
     @Override
@@ -733,6 +908,11 @@ public class MetaTileEntityArtillery extends MultiblockWithDisplayBase implement
             this.targetY = buf.readDouble();
             this.targetZ = buf.readDouble();
             this.highAngle = buf.readBoolean();
+        } else if (dataId == SuSyDataCodes.UPDATE_ARTILLERY_MUZZLE_VELOCITY) {
+            this.muzzleVelocity = buf.readDouble();
+        } else if (dataId == SuSyDataCodes.UPDATE_ARTILLERY_PROPELLANT_CHARGES) {
+            this.propellantChargeCount = Math.clamp(buf.readVarInt(),
+                    MIN_PROPELLANT_CHARGE_COUNT, MAX_PROPELLANT_CHARGE_COUNT);
         } else {
             super.receiveCustomData(dataId, buf);
         }

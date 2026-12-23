@@ -2834,8 +2834,11 @@ susy.warfare.artillery.targetx=Target X
 susy.warfare.artillery.targety=Target Y
 susy.warfare.artillery.targetz=Target Z
 susy.warfare.artillery.anglemode=High angle
+susy.warfare.artillery.propellant_charges=Propellant charges
 susy.warfare.artillery.flight_time=Flight time: %s s
 susy.warfare.artillery.unhittable=Target not hittable
+
+metaitem.blueprint.warhead.name=Warhead Blueprint
 
 metaitem.shell.artillery.50mm.name=50 mm Artillery Shell
 metaitem.shell.artillery.380mm.name=380 mm Artillery Shell
