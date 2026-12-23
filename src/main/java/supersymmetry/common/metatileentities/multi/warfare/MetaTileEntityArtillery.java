@@ -182,6 +182,17 @@ public class MetaTileEntityArtillery extends MultiblockWithDisplayBase implement
             return false;
         }
 
+        int shellSlot = findShellSlot();
+        if (shellSlot < 0) {
+            return false;
+        }
+        Payload payload;
+        try {
+            payload = ShellItemData.readPayload(inputInventory.getStackInSlot(shellSlot));
+        } catch (RuntimeException e) {
+            return false;
+        }
+
         // Aiming is deliberately solved from the fixed pivot rather than the moving muzzle tip, so
         // the trajectory starts there too and stays consistent with the turret angles.
         Vec3d launchPos = getMuzzlePivot();
@@ -209,6 +220,7 @@ public class MetaTileEntityArtillery extends MultiblockWithDisplayBase implement
                 gravity,
                 startTime,
                 startTime + flightTicks);
+        shell.setPayload(payload);
 
         // Spawns the shell and schedules its impact event. The helper registers the object first so
         // the event always references the assigned ID
