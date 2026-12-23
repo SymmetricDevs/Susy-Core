@@ -38,8 +38,8 @@ public final class PayloadFactory {
      * @throws IllegalStateException    if the registry has been frozen
      * @throws IllegalArgumentException if a supplier is already registered for {@code typeId}
      */
-    public static synchronized void register(ResourceLocation typeId,
-                                             Supplier<? extends Payload> supplier) {
+    public static void register(ResourceLocation typeId,
+                                Supplier<? extends Payload> supplier) {
         Objects.requireNonNull(typeId, "Payload type id must not be null");
         Objects.requireNonNull(supplier, "Payload supplier must not be null");
         if (frozen) {
@@ -64,7 +64,7 @@ public final class PayloadFactory {
      *                                  malformed, unsupported, or unregistered, or if the payload
      *                                  data is invalid
      */
-    public static synchronized Payload readFromNbt(NBTTagCompound tag) {
+    public static Payload readFromNbt(NBTTagCompound tag) {
         ResourceLocation typeId = Payload.readTypeId(tag);
         Supplier<? extends Payload> supplier = FACTORIES.get(typeId);
         if (supplier == null) {
@@ -82,7 +82,7 @@ public final class PayloadFactory {
      * @param typeId payload discriminator, or {@code null}
      * @return {@code true} if a supplier is registered for {@code typeId}
      */
-    public static synchronized boolean isRegistered(@Nullable ResourceLocation typeId) {
+    public static boolean isRegistered(@Nullable ResourceLocation typeId) {
         return typeId != null && FACTORIES.containsKey(typeId);
     }
 
@@ -90,14 +90,14 @@ public final class PayloadFactory {
      * Closes the registry after all built-in and addon registrations have run. Calling this method
      * more than once has no further effect.
      */
-    public static synchronized void freeze() {
+    public static void freeze() {
         frozen = true;
     }
 
     /**
      * @return {@code true} once {@link #freeze()} has been called
      */
-    public static synchronized boolean isFrozen() {
+    public static boolean isFrozen() {
         return frozen;
     }
 }

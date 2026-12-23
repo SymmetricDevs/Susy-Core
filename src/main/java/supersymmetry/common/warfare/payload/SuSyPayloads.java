@@ -45,7 +45,7 @@ public final class SuSyPayloads {
      * Registers built-in payload types, components, envelope types and envelope size classes, then
      * freezes the payload registries. Calling this method more than once has no further effect.
      */
-    public static synchronized void register() {
+    public static void register() {
         if (registered) {
             return;
         }

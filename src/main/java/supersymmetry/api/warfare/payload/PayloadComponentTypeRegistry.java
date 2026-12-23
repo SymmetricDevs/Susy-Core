@@ -35,7 +35,7 @@ public final class PayloadComponentTypeRegistry {
      * @throws IllegalStateException    if the registry has been frozen
      * @throws IllegalArgumentException if a type with the same ID is already registered
      */
-    public static synchronized void register(PayloadComponentType<?> type) {
+    public static void register(PayloadComponentType<?> type) {
         Objects.requireNonNull(type, "Payload component type must not be null");
         if (frozen) {
             throw new IllegalStateException("Cannot register payload component type '" + type.getId() +
@@ -54,7 +54,7 @@ public final class PayloadComponentTypeRegistry {
      * @param id component type identifier, or {@code null}
      * @return the registered type, or {@code null} if no type has that ID
      */
-    public static synchronized @Nullable PayloadComponentType<?> get(@Nullable ResourceLocation id) {
+    public static @Nullable PayloadComponentType<?> get(@Nullable ResourceLocation id) {
         return id == null ? null : TYPES.get(id);
     }
 
@@ -66,7 +66,7 @@ public final class PayloadComponentTypeRegistry {
      * @throws NullPointerException     if {@code id} is {@code null}
      * @throws IllegalArgumentException if no type has that ID
      */
-    public static synchronized PayloadComponentType<?> require(ResourceLocation id) {
+    public static PayloadComponentType<?> require(ResourceLocation id) {
         Objects.requireNonNull(id, "Payload component type id must not be null");
         PayloadComponentType<?> type = TYPES.get(id);
         if (type == null) {
@@ -83,7 +83,7 @@ public final class PayloadComponentTypeRegistry {
      * @return the created component, or {@code null} if no registered type accepts the stack
      * @throws NullPointerException if {@code itemStack} is {@code null}
      */
-    public static synchronized @Nullable PayloadComponent createFromItemStack(ItemStack itemStack) {
+    public static @Nullable PayloadComponent createFromItemStack(ItemStack itemStack) {
         Objects.requireNonNull(itemStack, "Component item stack must not be null");
         if (itemStack.isEmpty()) {
             return null;
@@ -102,7 +102,7 @@ public final class PayloadComponentTypeRegistry {
      *
      * @return an unmodifiable list of registered component types
      */
-    public static synchronized List<PayloadComponentType<?>> getTypes() {
+    public static List<PayloadComponentType<?>> getTypes() {
         return Collections.unmodifiableList(new ArrayList<>(TYPES.values()));
     }
 
@@ -110,14 +110,14 @@ public final class PayloadComponentTypeRegistry {
      * Closes the registry after all built-in and addon registrations have run. Calling this method
      * more than once has no further effect.
      */
-    public static synchronized void freeze() {
+    public static void freeze() {
         frozen = true;
     }
 
     /**
      * @return {@code true} once {@link #freeze()} has been called
      */
-    public static synchronized boolean isFrozen() {
+    public static boolean isFrozen() {
         return frozen;
     }
 }

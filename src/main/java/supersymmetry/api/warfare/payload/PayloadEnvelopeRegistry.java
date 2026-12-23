@@ -45,7 +45,7 @@ public final class PayloadEnvelopeRegistry {
      * @throws IllegalStateException    if the registry has been frozen
      * @throws IllegalArgumentException if a type with the same ID is already registered
      */
-    public static synchronized PayloadEnvelopeType registerType(PayloadEnvelopeType type) {
+    public static PayloadEnvelopeType registerType(PayloadEnvelopeType type) {
         Objects.requireNonNull(type, "Payload envelope type must not be null");
         if (frozen) {
             throw new IllegalStateException("Cannot register payload envelope type '" + type.getId() +
@@ -72,8 +72,8 @@ public final class PayloadEnvelopeRegistry {
      * @throws IllegalArgumentException if the type is not registered, the ID is already used, or the
      *                                  envelope definition is invalid
      */
-    public static synchronized PayloadEnvelope registerEnvelope(PayloadEnvelopeType type, ResourceLocation id,
-                                                                double sizeClassValue, String name, MetaValueItem metaItem) {
+    public static PayloadEnvelope registerEnvelope(PayloadEnvelopeType type, ResourceLocation id,
+                                                   double sizeClassValue, String name, MetaValueItem metaItem) {
         return registerEnvelope(new PayloadEnvelope(id, type, sizeClassValue, name, metaItem));
     }
 
@@ -88,7 +88,7 @@ public final class PayloadEnvelopeRegistry {
      * @throws IllegalArgumentException if the envelope's type is not registered or an envelope with
      *                                  the same ID is already registered
      */
-    public static synchronized PayloadEnvelope registerEnvelope(PayloadEnvelope envelope) {
+    public static PayloadEnvelope registerEnvelope(PayloadEnvelope envelope) {
         Objects.requireNonNull(envelope, "Payload envelope must not be null");
         if (frozen) {
             throw new IllegalStateException("Cannot register payload envelope '" + envelope.getId() +
@@ -120,7 +120,7 @@ public final class PayloadEnvelopeRegistry {
      * @param id envelope type identifier, or {@code null}
      * @return the registered envelope type, or {@code null} if no type has that ID
      */
-    public static synchronized @Nullable PayloadEnvelopeType getType(@Nullable ResourceLocation id) {
+    public static @Nullable PayloadEnvelopeType getType(@Nullable ResourceLocation id) {
         return id == null ? null : TYPES.get(id);
     }
 
@@ -132,7 +132,7 @@ public final class PayloadEnvelopeRegistry {
      * @throws NullPointerException     if {@code id} is {@code null}
      * @throws IllegalArgumentException if no envelope type has that ID
      */
-    public static synchronized PayloadEnvelopeType requireType(ResourceLocation id) {
+    public static PayloadEnvelopeType requireType(ResourceLocation id) {
         Objects.requireNonNull(id, "Payload envelope type id must not be null");
         PayloadEnvelopeType type = TYPES.get(id);
         if (type == null) {
@@ -147,7 +147,7 @@ public final class PayloadEnvelopeRegistry {
      * @param id envelope identifier, or {@code null}
      * @return the registered envelope, or {@code null} if no envelope has that ID
      */
-    public static synchronized @Nullable PayloadEnvelope get(@Nullable ResourceLocation id) {
+    public static @Nullable PayloadEnvelope get(@Nullable ResourceLocation id) {
         return id == null ? null : ENVELOPES.get(id);
     }
 
@@ -159,7 +159,7 @@ public final class PayloadEnvelopeRegistry {
      * @throws NullPointerException     if {@code id} is {@code null}
      * @throws IllegalArgumentException if no envelope has that ID
      */
-    public static synchronized PayloadEnvelope require(ResourceLocation id) {
+    public static PayloadEnvelope require(ResourceLocation id) {
         Objects.requireNonNull(id, "Payload envelope id must not be null");
         PayloadEnvelope envelope = ENVELOPES.get(id);
         if (envelope == null) {
@@ -173,7 +173,7 @@ public final class PayloadEnvelopeRegistry {
      *
      * @return an unmodifiable list of registered envelope types
      */
-    public static synchronized List<PayloadEnvelopeType> getTypes() {
+    public static List<PayloadEnvelopeType> getTypes() {
         return Collections.unmodifiableList(new ArrayList<>(TYPES.values()));
     }
 
@@ -182,7 +182,7 @@ public final class PayloadEnvelopeRegistry {
      *
      * @return an unmodifiable list of registered envelopes
      */
-    public static synchronized List<PayloadEnvelope> getEnvelopes() {
+    public static List<PayloadEnvelope> getEnvelopes() {
         return Collections.unmodifiableList(new ArrayList<>(ENVELOPES.values()));
     }
 
@@ -194,7 +194,7 @@ public final class PayloadEnvelopeRegistry {
      *         registered
      * @throws NullPointerException if {@code type} is {@code null}
      */
-    public static synchronized List<PayloadEnvelope> getEnvelopes(PayloadEnvelopeType type) {
+    public static List<PayloadEnvelope> getEnvelopes(PayloadEnvelopeType type) {
         Objects.requireNonNull(type, "Payload envelope type must not be null");
         List<PayloadEnvelope> envelopes = ENVELOPES_BY_TYPE.get(type.getId());
         if (envelopes == null) {
@@ -210,7 +210,7 @@ public final class PayloadEnvelopeRegistry {
      *
      * @throws IllegalStateException if a registered envelope type has no reference size class
      */
-    public static synchronized void freeze() {
+    public static void freeze() {
         if (frozen) {
             return;
         }
@@ -244,7 +244,7 @@ public final class PayloadEnvelopeRegistry {
 
     @Nullable
     public static PayloadEnvelope getEnvelopeByName(PayloadEnvelopeType type, String name) {
-        for (PayloadEnvelope envelope: getEnvelopes(type)) {
+        for (PayloadEnvelope envelope : getEnvelopes(type)) {
             if (envelope.getName().equals(name)) {
                 return envelope;
             }
@@ -254,7 +254,7 @@ public final class PayloadEnvelopeRegistry {
 
     @Nullable
     public static PayloadEnvelopeType getEnvelopeTypeByName(String name) {
-        for (PayloadEnvelopeType type: getTypes()) {
+        for (PayloadEnvelopeType type : getTypes()) {
             if (type.getName().equals(name)) {
                 return type;
             }
@@ -265,7 +265,7 @@ public final class PayloadEnvelopeRegistry {
     /**
      * @return {@code true} once {@link #freeze()} has been called
      */
-    public static synchronized boolean isFrozen() {
+    public static boolean isFrozen() {
         return frozen;
     }
 }
