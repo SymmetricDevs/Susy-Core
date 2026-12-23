@@ -29,6 +29,8 @@ public final class ExplosiveProperty implements IMaterialProperty {
      */
     private final boolean isSensitive;
 
+    private final boolean canMakePropellant;
+
     /**
      * Creates an explosive property from energy density, detonation speed and sensitivity.
      *
@@ -54,6 +56,36 @@ public final class ExplosiveProperty implements IMaterialProperty {
         this.molarMass = molarMass;
         this.speed = speed;
         this.isSensitive = isSensitive;
+        this.canMakePropellant = !isSensitive;
+    }
+
+    /**
+     * Creates an explosive property from energy density, detonation speed and sensitivity.
+     *
+     * @param energyDensity Energy density in J/Kg; must be positive.
+     * @param molarMass     Molar mass in g/mol; must be positive.
+     * @param speed         Detonation speed in m/s; must be positive.
+     * @param isSensitive   Wether the explosive should be handled with care.
+     * @param canMakePropellant Wether the explosive can be used as projectile propellant.
+     */
+    public ExplosiveProperty(double energyDensity, double molarMass, double speed, boolean isSensitive, boolean canMakePropellant) {
+        if (!Double.isFinite(energyDensity) || energyDensity <= 0.0D) {
+            throw new IllegalArgumentException("Explosive energy density must be finite and positive, got " +
+                    energyDensity);
+        }
+        if (!Double.isFinite(molarMass) || molarMass <= 0.0D) {
+            throw new IllegalArgumentException("Explosive molar mass must be finite and positive, got " +
+                    molarMass);
+        }
+        if (!Double.isFinite(speed) || speed <= 0.0D) {
+            throw new IllegalArgumentException("Explosive detonation speed must be finite and positive, got " +
+                    speed);
+        }
+        this.energyDensity = energyDensity;
+        this.molarMass = molarMass;
+        this.speed = speed;
+        this.isSensitive = isSensitive;
+        this.canMakePropellant = canMakePropellant;
     }
 
     /**
@@ -85,6 +117,10 @@ public final class ExplosiveProperty implements IMaterialProperty {
         return new ExplosiveProperty(energyDensity, molarMass, speed, isSensitive);
     }
 
+    public static ExplosiveProperty of(double energyDensity, double molarMass, double speed, boolean isSensitive, boolean canMakePropellant) {
+        return new ExplosiveProperty(energyDensity, molarMass, speed, isSensitive, canMakePropellant);
+    }
+
     public double getEnergyDensity() {
         return energyDensity;
     }
@@ -99,5 +135,9 @@ public final class ExplosiveProperty implements IMaterialProperty {
 
     public boolean isSensitive() {
         return isSensitive;
+    }
+
+    public boolean canMakePropellant() {
+        return canMakePropellant;
     }
 }

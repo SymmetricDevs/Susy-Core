@@ -7,6 +7,8 @@ import java.util.Random;
 import java.util.function.DoubleConsumer;
 import java.util.regex.Pattern;
 
+import gregtech.api.GTValues;
+import gregtech.common.metatileentities.MetaTileEntities;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.I18n;
@@ -273,10 +275,11 @@ public class MetaTileEntityArtillery extends MultiblockWithDisplayBase implement
     protected @NotNull BlockPattern createStructurePattern() {
         return FactoryBlockPattern.start()
                 .aisle("VVV", "FFF", "CCC", "CCC", "   ")
-                .aisle("VVV", "FVF", "CCC", "CCC", "   ")
+                .aisle("IVI", "FVF", "CCC", "CCC", "   ")
                 .aisle("VSV", "FFF", "CCC", "CCC", "   ")
                 .where('C', SuSyPredicates.hiddenStates(getCasingState()))
                 .where('V', states(getCasingState()))
+                .where('I', metaTileEntities(MetaTileEntities.ITEM_IMPORT_BUS[GTValues.ULV]))
                 .where('S', selfPredicate())
                 .where('F', any())
                 .where(' ', air())
