@@ -4,6 +4,8 @@ import gregtech.api.capability.IMultipleTankHandler;
 import gregtech.api.capability.impl.MultiblockRecipeLogic;
 import gregtech.api.metatileentity.multiblock.RecipeMapMultiblockController;
 import gregtech.api.recipes.Recipe;
+import gregtech.api.util.EnumValidationResult;
+import gregtech.api.util.ValidationResult;
 import net.minecraftforge.items.IItemHandlerModifiable;
 import org.jetbrains.annotations.Nullable;
 import supersymmetry.api.metatileentity.multiblock.IWarheadAssembler;
@@ -27,15 +29,24 @@ public class WarheadWorkshopRecipeLogic extends MultiblockRecipeLogic {
         super(tileEntity);
     }
 
-    public Recipe getRecipe() {
-        lastSlot = assembler.getSelectedSlotIndex();
-        return getRecipeMap().recipeBuilder().inputIngredients(assembler.getRecipeInputs())
-                .EUt(assemblyEUt).duration(assembler.getDuration()).outputs(assembler.getOutput()).build().getResult();
+    public @Nullable Recipe getRecipe() {
+        int selectedSlot = assembler.getSelectedSlotIndex();
+        ValidationResult<Recipe> result = getRecipeMap().recipeBuilder()
+                .inputIngredients(assembler.getRecipeInputs())
+                .EUt(assemblyEUt).duration(assembler.getDuration())
+                .outputs(assembler.getOutput()).build();
+        if (result.getType() != EnumValidationResult.VALID) {
+            return null;
+        }
+        lastSlot = selectedSlot;
+        return result.getResult();
     }
 
     @Override
     protected boolean checkPreviousRecipe() {
-        return super.checkPreviousRecipe();
+        return assembler.shouldLookForRecipe() &&
+                lastSlot == assembler.getSelectedSlotIndex() &&
+                super.checkPreviousRecipe();
     }
 
     @Override

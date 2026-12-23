@@ -21,9 +21,11 @@ import supersymmetry.api.warfare.payload.PayloadFactory;
 /**
  * Reads and writes the design NBT stored on assembled shell items.
  * <p>
- * A shell item stores the serialized payload under {@value #NBT_PAYLOAD} and the casing material
- * registry key under {@value #NBT_CASING_MATERIAL}. Derived stats, costs, and material properties
- * are never stored on the item; they are recomputed from the stored design when needed.
+ * A shell item stores the serialized payload under {@value #NBT_PAYLOAD}, the casing material
+ * registry key under {@value #NBT_CASING_MATERIAL}, and the installed fuze item and its
+ * configuration value under {@value #NBT_FUZE} and {@value #NBT_FUZE_VALUE}. Derived stats, costs,
+ * and material properties are never stored on the item; they are recomputed from the stored design
+ * when needed.
  */
 public final class ShellItemData {
 
@@ -31,12 +33,15 @@ public final class ShellItemData {
     public static final String NBT_PAYLOAD = "payload";
     /** NBT key holding the casing material registry key. */
     public static final String NBT_CASING_MATERIAL = "casing";
+    /** NBT key holding the installed fuze item. */
+    public static final String NBT_FUZE = "fuze";
+    /** NBT key holding the fuze configuration value. */
+    public static final String NBT_FUZE_VALUE = "fuze_value";
 
     private ShellItemData() {}
 
     /**
-     * Writes a payload and casing material to a shell item stack, preserving any unrelated item
-     * NBT.
+     * Writes a payload and casing material to a shell item stack without a fuze.
      *
      * @param stack          shell item stack
      * @param payload        payload to store
@@ -44,6 +49,23 @@ public final class ShellItemData {
      * @throws NullPointerException if any argument is {@code null}
      */
     public static void write(ItemStack stack, Payload payload, Material casingMaterial) {
+        write(stack, payload, casingMaterial, null, 0);
+    }
+
+    /**
+     * Writes a payload, casing material, fuze item, and fuze configuration to a shell item stack,
+     * preserving any unrelated item NBT.
+     *
+     * @param stack          shell item stack
+     * @param payload        payload to store
+     * @param casingMaterial casing material to store
+     * @param fuze           installed fuze item, or {@code null} for none
+     * @param fuzeValue      fuze configuration value
+     * @throws NullPointerException if {@code stack}, {@code payload}, or {@code casingMaterial}
+     *                              is {@code null}
+     */
+    public static void write(ItemStack stack, Payload payload, Material casingMaterial,
+                             @Nullable ItemStack fuze, int fuzeValue) {
         Objects.requireNonNull(stack, "Shell item stack must not be null");
         Objects.requireNonNull(payload, "Shell payload must not be null");
         Objects.requireNonNull(casingMaterial, "Shell casing material must not be null");
@@ -54,6 +76,12 @@ public final class ShellItemData {
         }
         tag.setTag(NBT_PAYLOAD, payload.serializeNBT());
         tag.setString(NBT_CASING_MATERIAL, casingMaterial.getRegistryName());
+        if (fuze != null && !fuze.isEmpty()) {
+            tag.setTag(NBT_FUZE, fuze.writeToNBT(new NBTTagCompound()));
+        } else {
+            tag.removeTag(NBT_FUZE);
+        }
+        tag.setInteger(NBT_FUZE_VALUE, Math.max(0, fuzeValue));
     }
 
     /**
@@ -103,6 +131,37 @@ public final class ShellItemData {
         }
         String key = tag.getString(NBT_CASING_MATERIAL);
         return key.isEmpty() ? null : key;
+    }
+
+    /**
+     * @param stack shell item stack
+     * @return the installed fuze item, or {@code null} if absent or empty
+     */
+    public static @Nullable ItemStack getFuze(ItemStack stack) {
+        if (stack == null || stack.isEmpty() || !stack.hasTagCompound()) {
+            return null;
+        }
+        NBTTagCompound tag = stack.getTagCompound();
+        if (tag == null || !tag.hasKey(NBT_FUZE, Constants.NBT.TAG_COMPOUND)) {
+            return null;
+        }
+        ItemStack fuze = new ItemStack(tag.getCompoundTag(NBT_FUZE));
+        return fuze.isEmpty() ? null : fuze;
+    }
+
+    /**
+     * @param stack shell item stack
+     * @return the stored fuze configuration value, or zero if absent
+     */
+    public static int getFuzeValue(ItemStack stack) {
+        if (stack == null || stack.isEmpty() || !stack.hasTagCompound()) {
+            return 0;
+        }
+        NBTTagCompound tag = stack.getTagCompound();
+        if (tag == null || !tag.hasKey(NBT_FUZE_VALUE, Constants.NBT.TAG_INT)) {
+            return 0;
+        }
+        return Math.max(0, tag.getInteger(NBT_FUZE_VALUE));
     }
 
     /**

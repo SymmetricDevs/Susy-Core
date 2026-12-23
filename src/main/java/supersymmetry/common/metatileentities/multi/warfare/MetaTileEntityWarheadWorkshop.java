@@ -87,8 +87,6 @@ public class MetaTileEntityWarheadWorkshop extends RecipeMapMultiblockController
     protected GTItemStackHandler casingInventory;
     protected GTItemStackHandler blueprintStorageInventory;
 
-    private int highlightIndex = 0;
-
     public MetaTileEntityWarheadWorkshop(ResourceLocation metaTileEntityId) {
         super(metaTileEntityId, SuSyRecipeMaps.WARHEAD_WORKSHOP);
         this.fuzeValue = 0;
@@ -562,13 +560,7 @@ public class MetaTileEntityWarheadWorkshop extends RecipeMapMultiblockController
     @Override
     public int getSelectedSlotIndex() {
         int redstoneLevel = this.getInputRedstoneSignal(this.getFrontFacing(), false);
-        if (this.blueprintStorageInventory.getStackInSlot(redstoneLevel).isEmpty()) {
-            this.highlightIndex = 0;
-            return 0;
-        } else {
-            this.highlightIndex = Math.min(redstoneLevel, 15);
-            return Math.min(redstoneLevel, 15);
-        }
+        return Math.max(0, Math.min(redstoneLevel, this.blueprintStorageInventory.getSlots() - 1));
     }
 
     private ItemStack getSelectedBlueprint() {
@@ -600,9 +592,10 @@ public class MetaTileEntityWarheadWorkshop extends RecipeMapMultiblockController
                     payload.getEnvelope().getCasingPlateCount()
             ));
 
-            // If the blueprint has a fuze, we add it
-            if (WarheadBlueprintData.getFuze(this.blueprintStorageInventory.getStackInSlot(0)) != null) {
-                inputs.add(new GTRecipeItemInput(WarheadBlueprintData.getFuze(getSelectedBlueprint())));
+            // If the selected blueprint has a fuze, we add it
+            ItemStack fuze = WarheadBlueprintData.getFuze(getSelectedBlueprint());
+            if (fuze != null) {
+                inputs.add(new GTRecipeItemInput(fuze));
             }
 
             return inputs;
@@ -613,9 +606,11 @@ public class MetaTileEntityWarheadWorkshop extends RecipeMapMultiblockController
 
     @Override
     public ItemStack getOutput() {
-        Payload payload = WarheadBlueprintData.readPayload(getSelectedBlueprint());
+        ItemStack blueprint = getSelectedBlueprint();
+        Payload payload = WarheadBlueprintData.readPayload(blueprint);
         ItemStack out = payload.getEnvelope().getMetaitem().getStackForm();
-        ShellItemData.write(out, payload, WarheadBlueprintData.getCasingMaterial(getSelectedBlueprint()));
+        ShellItemData.write(out, payload, WarheadBlueprintData.getCasingMaterial(blueprint),
+                WarheadBlueprintData.getFuze(blueprint), WarheadBlueprintData.getFuzeValue(blueprint));
         return out;
     }
 
