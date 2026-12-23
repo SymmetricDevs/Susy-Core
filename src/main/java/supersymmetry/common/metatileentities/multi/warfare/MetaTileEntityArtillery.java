@@ -14,12 +14,15 @@ import gregtech.api.capability.impl.FluidTankList;
 import gregtech.api.capability.impl.ItemHandlerList;
 import gregtech.api.items.itemhandlers.GTItemStackHandler;
 import gregtech.api.metatileentity.multiblock.MultiblockAbility;
+import gregtech.api.unification.OreDictUnifier;
+import gregtech.api.unification.stack.UnificationEntry;
 import gregtech.common.metatileentities.MetaTileEntities;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.network.PacketBuffer;
 import net.minecraft.util.EnumFacing;
@@ -63,6 +66,9 @@ import supersymmetry.api.metatileentity.IAimable;
 import supersymmetry.api.metatileentity.IAnimatableMTE;
 import supersymmetry.api.metatileentity.multiblock.SuSyPredicates;
 import supersymmetry.api.sound.SoundProfiles;
+import supersymmetry.api.unification.material.properties.ExplosiveProperty;
+import supersymmetry.api.unification.material.properties.SuSyMaterialProperties;
+import supersymmetry.api.unification.ore.SusyOrePrefix;
 import supersymmetry.api.util.BallisticsMathHelper;
 import supersymmetry.api.warfare.machines.ArtilleryState;
 import supersymmetry.api.warfare.simulation.GlobalClock;
@@ -70,7 +76,9 @@ import supersymmetry.api.warfare.simulation.PlanetSimulation;
 import supersymmetry.api.warfare.simulation.SimulatedArtilleryShell;
 import supersymmetry.api.warfare.simulation.trajectory.RayCastingHelper;
 import supersymmetry.client.renderer.particles.SusyParticleSmokeLarge;
+import supersymmetry.common.item.SuSyMetaItems;
 import supersymmetry.common.sound.SoundPropagation;
+import supersymmetry.common.warfare.ammunition.ShellItemData;
 import supersymmetry.common.warfare.simulations.Simulations;
 import supersymmetry.common.world.PlanetoidHandler;
 
@@ -78,6 +86,8 @@ public class MetaTileEntityArtillery extends MultiblockWithDisplayBase implement
 
     // Muzzle velocity in m/s
     private static final int muzzleVelocity = 1000;
+
+    private static final int PROPELLANT_COST = 32;
 
     // Pitch limits in degrees
     private static final float MIN_PITCH = 0.0F;
@@ -287,7 +297,69 @@ public class MetaTileEntityArtillery extends MultiblockWithDisplayBase implement
     }
 
     public boolean shouldFire() {
-        return !this.needsToAim() && this.hasRedstoneInput();
+        return !this.needsToAim() && this.hasRedstoneInput() &&
+                findShellSlot() >= 0 && findPropellantSlot() >= 0;
+    }
+
+    private int findShellSlot() {
+        if (inputInventory == null) {
+            return -1;
+        }
+        for (int slot = 0; slot < inputInventory.getSlots(); slot++) {
+            if (isValidShell(inputInventory.getStackInSlot(slot))) {
+                return slot;
+            }
+        }
+        return -1;
+    }
+
+    private static boolean isValidShell(ItemStack stack) {
+        if (stack.isEmpty() || !SuSyMetaItems.ARTILLERY_SHELL_380MM.getStackForm().isItemEqual(stack)) {
+            return false;
+        }
+        if (ShellItemData.getPayloadTag(stack) == null) {
+            return false;
+        }
+        try {
+            ShellItemData.readPayload(stack);
+            return true;
+        } catch (RuntimeException e) {
+            return false;
+        }
+    }
+
+    private int findPropellantSlot() {
+        if (inputInventory == null) {
+            return -1;
+        }
+        for (int slot = 0; slot < inputInventory.getSlots(); slot++) {
+            if (isValidPropellant(inputInventory.getStackInSlot(slot))) {
+                return slot;
+            }
+        }
+        return -1;
+    }
+
+    private static boolean isValidPropellant(ItemStack stack) {
+        if (stack.getCount() < PROPELLANT_COST) {
+            return false;
+        }
+        UnificationEntry entry = OreDictUnifier.getUnificationEntry(stack);
+        if (entry == null || entry.orePrefix != SusyOrePrefix.chargeExplosive) {
+            return false;
+        }
+        ExplosiveProperty explosive = SuSyMaterialProperties.getExplosive(entry.material);
+        return explosive != null && explosive.canMakePropellant();
+    }
+
+    private void consumeFiringSupplies() {
+        int shellSlot = findShellSlot();
+        int propellantSlot = findPropellantSlot();
+        if (shellSlot < 0 || propellantSlot < 0) {
+            return;
+        }
+        inputInventory.extractItem(shellSlot, 1, false);
+        inputInventory.extractItem(propellantSlot, PROPELLANT_COST, false);
     }
 
     @Override
@@ -705,6 +777,9 @@ public class MetaTileEntityArtillery extends MultiblockWithDisplayBase implement
                 if (!getWorld().isRemote) {
                     SoundPropagation.emit(getWorld(), muzzlePos, SoundProfiles.ARTILLERY_SHOT, 1.0D);
                     fired = addShellToSimulation();
+                    if (fired) {
+                        consumeFiringSupplies();
+                    }
                 }
                 if (fired) {
                     this.state = state;
