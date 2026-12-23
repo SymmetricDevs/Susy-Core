@@ -147,12 +147,11 @@ public class SuSyMetaItems {
     public static MetaValueItem PRISM_SIGHT_4X; // Trijicon ACOG, ELCAN SpecterDR
 
     public static MetaValueItem MINI_REFLEX_SIGHT; // mini red-dot (Trijicon SRO/RMR)
-    public static MetaValueItem REFLEX_SIGHT; // red-dot (Aimpoint CompM2/M4, Aimpoint T1/T2, Coyote Optic, Aimpoint
-                                              // SRS)
+    public static MetaValueItem REFLEX_SIGHT; // red-dot (Aimpoint CompM2/M4, T1/T2, SRS)
     public static MetaValueItem HOLOGRAPHIC_SIGHT; // Vortex UH 1, Eotech 553, Eotech E-XPS3
 
-    public static MetaValueItem BASIC_LASER_SIGHT; // iMatronic LS45
-    public static MetaValueItem IR_LASER_SIGHT; // AN/PEQ 6
+    public static MetaValueItem BASIC_LASER_SIGHT; // AN/PEQ 6
+    public static MetaValueItem IR_LASER_SIGHT; // AN/PEQ 16
 
     public static MetaValueItem THERMAL_SCOPE;
 
