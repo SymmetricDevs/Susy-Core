@@ -40,13 +40,13 @@ import net.minecraftforge.items.IItemHandlerModifiable;
 import org.jetbrains.annotations.NotNull;
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
-import supersymmetry.api.gui.SusyGuiTextures;
 import supersymmetry.api.metatileentity.multiblock.IWarheadAssembler;
 import supersymmetry.api.recipes.SuSyRecipeMaps;
 import supersymmetry.api.recipes.logic.WarheadWorkshopRecipeLogic;
 import supersymmetry.api.warfare.payload.*;
 import supersymmetry.client.renderer.textures.SusyTextures;
 import supersymmetry.common.item.SuSyMetaItems;
+import supersymmetry.common.mui.widget.HighlightedSlotWidget;
 import supersymmetry.common.warfare.ammunition.ShellItemData;
 import supersymmetry.common.warfare.ammunition.WarheadBlueprintData;
 import supersymmetry.common.warfare.payload.AssembledPayload;
@@ -86,6 +86,8 @@ public class MetaTileEntityWarheadWorkshop extends RecipeMapMultiblockController
     protected GTItemStackHandler blueprintInventory;
     protected GTItemStackHandler casingInventory;
     protected GTItemStackHandler blueprintStorageInventory;
+
+    private int highlightIndex = 0;
 
     public MetaTileEntityWarheadWorkshop(ResourceLocation metaTileEntityId) {
         super(metaTileEntityId, SuSyRecipeMaps.WARHEAD_WORKSHOP);
@@ -446,8 +448,14 @@ public class MetaTileEntityWarheadWorkshop extends RecipeMapMultiblockController
 
     protected void addSlot(ModularUI.Builder builder, int x, int y, int slotIndex,
                            IItemHandlerModifiable itemHandler, String tooltip, boolean storageSlot) {
-        SlotWidget widget = new SlotWidget(itemHandler, slotIndex, x, y, true, true)
-                .setBackgroundTexture(slotIndex == getSelectedSlotIndex() && storageSlot ? SusyGuiTextures.RED_SLOT : GuiTextures.SLOT);
+        SlotWidget widget;
+        if (storageSlot) {
+            widget = new HighlightedSlotWidget(itemHandler, slotIndex, x, y,
+                    () -> getSelectedSlotIndex() == slotIndex);
+        } else {
+            widget = new SlotWidget(itemHandler, slotIndex, x, y, true, true)
+                    .setBackgroundTexture(GuiTextures.SLOT);
+        }
         if (tooltip != null) {
             widget.setTooltipText(tooltip);
         }
@@ -560,7 +568,8 @@ public class MetaTileEntityWarheadWorkshop extends RecipeMapMultiblockController
     @Override
     public int getSelectedSlotIndex() {
         int redstoneLevel = this.getInputRedstoneSignal(this.getFrontFacing(), false);
-        return Math.max(0, Math.min(redstoneLevel, this.blueprintStorageInventory.getSlots() - 1));
+        this.highlightIndex = Math.max(0, Math.min(redstoneLevel, this.blueprintStorageInventory.getSlots() - 1));
+        return this.highlightIndex;
     }
 
     private ItemStack getSelectedBlueprint() {
@@ -597,7 +606,6 @@ public class MetaTileEntityWarheadWorkshop extends RecipeMapMultiblockController
             if (fuze != null) {
                 inputs.add(new GTRecipeItemInput(fuze));
             }
-
             return inputs;
         } catch (IllegalArgumentException e) {
             return new ArrayList<GTRecipeInput>() {};
