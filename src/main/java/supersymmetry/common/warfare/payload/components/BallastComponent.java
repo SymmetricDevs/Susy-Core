@@ -3,6 +3,7 @@ package supersymmetry.common.warfare.payload.components;
 import gregtech.api.GregTechAPI;
 import gregtech.api.unification.OreDictUnifier;
 import gregtech.api.unification.material.Material;
+import net.minecraft.client.resources.I18n;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.ResourceLocation;
@@ -141,6 +142,14 @@ public final class BallastComponent extends PayloadComponent {
     public String toString() {
         return "BallastComponent{material=" + materialKey +
                 ", volume=" + getVolumeSpec() + "}";
+    }
+
+    @Override
+    public String getTooltipString(@Nullable PayloadEnvelope envelope) {
+        return I18n.format("susy.shell.tooltip.component.ballast",
+                materialName(this.getMaterial(), this.getMaterialKey()),
+                formatResolvedVolume(this, envelope),
+                formatResolvedMass(this, envelope));
     }
 
 }

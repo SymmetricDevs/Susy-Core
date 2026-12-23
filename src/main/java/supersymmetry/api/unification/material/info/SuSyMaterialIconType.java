@@ -23,6 +23,7 @@ public class SuSyMaterialIconType {
     public static final MaterialIconType linerConical = new MaterialIconType("linerConical");
     public static final MaterialIconType chargeExplosive = new MaterialIconType("chargeExplosive");
     public static final MaterialIconType ballast = new MaterialIconType("ballast");
+    public static final MaterialIconType bearingBall = new MaterialIconType("bearingBall");
 
     public static final MaterialIconType pipeTinyTanklessFluid = new MaterialIconType("pipeTinyTanklessFluid");
     public static final MaterialIconType pipeSmallTanklessFluid = new MaterialIconType("pipeSmallTanklessFluid");

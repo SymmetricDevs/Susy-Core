@@ -85,7 +85,7 @@ public class SusyMaterials {
     public static Material LOX;
 
     // Explosives
-    public static Material Nitroglycerin;
+    //public static Material Nitroglycerin;
 
     public static void init() {
         SuSyElementMaterials.init();
@@ -289,12 +289,12 @@ public class SusyMaterials {
         addDensity(Materials.Zirconium, DensityProperty.of(6.446)); // Zr
 
         // Compounds
-        addDensity(SusyMaterials.Nitroglycerin, DensityProperty.of(1.5931));
+        //addDensity(SusyMaterials.Nitroglycerin, DensityProperty.of(1.5931));
         addDensity(Materials.Gunpowder, DensityProperty.of(1.0));
     }
 
     private static void addExplosiveProperties() {
-        addExplosive(SusyMaterials.Nitroglycerin, ExplosiveProperty.of(6_200_000.0, 227.085, 7820, true));
+        //addExplosive(SusyMaterials.Nitroglycerin, ExplosiveProperty.of(6_200_000.0, 227.085, 7820, true));
         addExplosive(Materials.Gunpowder, ExplosiveProperty.of(3_000_000.0, 81.9, 340, false, true));
     }
 

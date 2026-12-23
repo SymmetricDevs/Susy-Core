@@ -415,6 +415,7 @@ item.material.oreprefix.pin=%s Pin
 item.material.oreprefix.target=%s Sputtering Target
 item.material.oreprefix.linerConical=%s Conical Shaped Charge Liner
 item.material.oreprefix.ballast=%s Ballast
+item.material.oreprefix.bearingBall=%s Ball Bearings
 
 susy.fluid.supercritical=Supercritical %s
 susy.fluid.impure_slurry=Impure %s Slurry
@@ -2876,10 +2877,12 @@ susy.shell.tooltip.fuze.milliseconds=Fuze: %s (%s ms)
 susy.shell.tooltip.fuze_none=Fuze: None
 susy.shell.tooltip.volume=Volume used: %s / %s L (%s L void)
 susy.shell.tooltip.mass=Total mass: %s kg
+susy.shell.tooltip.component.forgot=Some dev forgot to give their component a proper tooltip :)
 susy.shell.tooltip.component=%s. %s
 susy.shell.tooltip.component.conical_liner=Conical liner: %s (%s L, %s kg)
 susy.shell.tooltip.component.explosive_charge=Explosive charge: %s (%s L, %s kg)
 susy.shell.tooltip.component.ballast=Ballast: %s (%s L, %s kg)
+susy.shell.tooltip.component.frag=Frag shot: %s (%s L, %s kg)
 susy.shell.tooltip.component.empty_space=Empty cavity
 susy.shell.tooltip.diagnostic=- %s
 

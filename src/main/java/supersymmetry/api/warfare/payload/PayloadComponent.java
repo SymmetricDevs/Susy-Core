@@ -1,13 +1,16 @@
 package supersymmetry.api.warfare.payload;
 
+import java.util.Locale;
 import java.util.Objects;
 
+import gregtech.api.unification.material.Material;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraftforge.common.util.Constants;
 import net.minecraftforge.common.util.INBTSerializable;
 
 import org.jspecify.annotations.Nullable;
+import supersymmetry.api.util.SusyUnits;
 
 /**
  * A finished payload component placed in an ordered payload assembly
@@ -18,6 +21,34 @@ import org.jspecify.annotations.Nullable;
  * are deserialized in place through {@link #deserializeNBT(NBTTagCompound)}.
  */
 public abstract class PayloadComponent implements INBTSerializable<NBTTagCompound> {
+
+    protected static String materialName(@Nullable Material material, String materialKey) {
+        return material != null ? material.getLocalizedName() : materialKey;
+    }
+
+    public static String formatResolvedVolume(PayloadComponent component, @Nullable PayloadEnvelope envelope) {
+        try {
+            return formatVolume(component.getResolvedVolumeCubicMetres(envelope));
+        } catch (IllegalStateException e) {
+            return "?";
+        }
+    }
+
+    public static String formatResolvedMass(PayloadComponent component, @Nullable PayloadEnvelope envelope) {
+        try {
+            return formatNumber(component.getMassKilograms(envelope));
+        } catch (IllegalStateException e) {
+            return "?";
+        }
+    }
+
+    public static String formatVolume(double cubicMetres) {
+        return formatNumber(SusyUnits.cubicMetresToLitres(cubicMetres));
+    }
+
+    public static String formatNumber(double value) {
+        return String.format(Locale.ROOT, "%.3f", value);
+    }
 
     /** NBT key holding the component type identifier. */
     public static final String NBT_TYPE = "type";
@@ -206,4 +237,6 @@ public abstract class PayloadComponent implements INBTSerializable<NBTTagCompoun
      * @param context validation context receiving diagnostics
      */
     protected void validateComponent(PayloadValidationContext context) {}
+
+    public abstract String getTooltipString(@Nullable PayloadEnvelope envelope);
 }

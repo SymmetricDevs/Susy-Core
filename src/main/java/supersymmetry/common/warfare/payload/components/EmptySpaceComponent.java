@@ -1,5 +1,6 @@
 package supersymmetry.common.warfare.payload.components;
 
+import net.minecraft.client.resources.I18n;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 
@@ -85,5 +86,10 @@ public final class EmptySpaceComponent extends PayloadComponent {
     @Override
     public String toString() {
         return "EmptySpaceComponent{volume=" + getVolumeSpec() + "}";
+    }
+
+    @Override
+    public String getTooltipString(@Nullable PayloadEnvelope envelope) {
+        return I18n.format("susy.shell.tooltip.component.empty_space");
     }
 }

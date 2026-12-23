@@ -148,6 +148,9 @@ public class SusyOrePrefix {
     public static final OrePrefix ballast = new OrePrefix("ballast", GTValues.M * 18, null,
             SuSyMaterialIconType.ballast, ENABLE_UNIFICATION, material -> material.hasProperty(SuSyPropertyKey.DENSITY) && !material.hasProperty(SuSyPropertyKey.EXPLOSIVE));
 
+    public static final OrePrefix bearingBall = new OrePrefix("bearingBall", GTValues.M * 1, null,
+            SuSyMaterialIconType.bearingBall, ENABLE_UNIFICATION, material -> material.hasProperty(SuSyPropertyKey.DENSITY) && !material.hasProperty(SuSyPropertyKey.EXPLOSIVE));
+
     static {
         millBall.maxStackSize = 1;
     }

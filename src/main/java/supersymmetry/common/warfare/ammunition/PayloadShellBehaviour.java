@@ -22,10 +22,7 @@ import supersymmetry.api.warfare.payload.PayloadEnvelope;
 import supersymmetry.api.warfare.payload.PayloadProfile;
 import supersymmetry.common.item.SuSyMetaItems;
 import supersymmetry.common.warfare.payload.PayloadDerivationEngine;
-import supersymmetry.common.warfare.payload.components.BallastComponent;
-import supersymmetry.common.warfare.payload.components.ConicalLinerComponent;
-import supersymmetry.common.warfare.payload.components.EmptySpaceComponent;
-import supersymmetry.common.warfare.payload.components.ExplosiveChargeComponent;
+import supersymmetry.common.warfare.payload.components.*;
 
 /**
  * Item behaviour for assembled shell metaitems.
@@ -87,7 +84,7 @@ public final class PayloadShellBehaviour implements IItemBehaviour {
         List<PayloadComponent> components = payload.getComponents();
         for (int i = 0; i < components.size(); i++) {
             lines.add(TextFormatting.GREEN + I18n.format("susy.shell.tooltip.component",
-                    i + 1, formatComponent(components.get(i), envelope)));
+                    i + 1, components.get(i).getTooltipString(envelope)));
         }
 
         for (PayloadDiagnostic diagnostic : profile.getDiagnostics()) {
@@ -139,31 +136,6 @@ public final class PayloadShellBehaviour implements IItemBehaviour {
         } else {
             lines.add(TextFormatting.YELLOW + I18n.format("susy.shell.tooltip.fuze", fuzeName));
         }
-    }
-
-    private static String formatComponent(PayloadComponent component, @Nullable PayloadEnvelope envelope) {
-        if (component instanceof EmptySpaceComponent) {
-            return I18n.format("susy.shell.tooltip.component.empty_space");
-        }
-        if (component instanceof ConicalLinerComponent liner) {
-            return I18n.format("susy.shell.tooltip.component.conical_liner",
-                    materialName(liner.getMaterial(), liner.getMaterialKey()),
-                    formatResolvedVolume(component, envelope),
-                    formatResolvedMass(component, envelope));
-        }
-        if (component instanceof ExplosiveChargeComponent charge) {
-            return I18n.format("susy.shell.tooltip.component.explosive_charge",
-                    materialName(charge.getMaterial(), charge.getMaterialKey()),
-                    formatResolvedVolume(component, envelope),
-                    formatResolvedMass(component, envelope));
-        }
-        if (component instanceof BallastComponent ballast) {
-            return I18n.format("susy.shell.tooltip.component.ballast",
-                    materialName(ballast.getMaterial(), ballast.getMaterialKey()),
-                    formatResolvedVolume(component, envelope),
-                    formatResolvedMass(component, envelope));
-        }
-        return component.getType().getId().toString();
     }
 
     private static String materialName(@Nullable Material material, String materialKey) {

@@ -52,6 +52,7 @@ public final class SuSyPayloads {
         PayloadComponentTypeRegistry.register(ConicalLinerComponentType.INSTANCE);
         PayloadComponentTypeRegistry.register(ExplosiveChargeComponentType.INSTANCE);
         PayloadComponentTypeRegistry.register(BallastComponentType.INSTANCE);
+        PayloadComponentTypeRegistry.register(FragComponentType.INSTANCE);
 
         // Payload envelope types registration
         PayloadEnvelopeType artilleryShell = PayloadEnvelopeRegistry.registerType(
