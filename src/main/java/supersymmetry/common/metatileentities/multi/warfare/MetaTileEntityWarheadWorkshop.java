@@ -624,7 +624,7 @@ public class MetaTileEntityWarheadWorkshop extends RecipeMapMultiblockController
 
     @Override
     public int getDuration() {
-        return (int) Math.max(WarheadBlueprintData.readPayload(getSelectedBlueprint()).getEnvelope().getVolumeCubicMetres() * 20, 20);
+        return (int) Math.max(WarheadBlueprintData.readPayload(getSelectedBlueprint()).getEnvelope().getVolumeCubicMetres() * 200, 20);
     }
 
     @Override
