@@ -6,6 +6,8 @@ import net.minecraft.world.World;
 
 import supersymmetry.Supersymmetry;
 import supersymmetry.api.sound.SoundProfiles;
+import supersymmetry.api.warfare.payload.IPayloadVector;
+import supersymmetry.api.warfare.payload.Payload;
 import supersymmetry.api.warfare.simulation.trajectory.RayCastingHelper;
 import supersymmetry.common.sound.SoundPropagation;
 import supersymmetry.common.warfare.simulations.trajectories.TrajectoryBallistic;
@@ -15,7 +17,7 @@ import supersymmetry.common.warfare.simulations.trajectories.TrajectoryBallistic
  * simulation at launch and an event is scheduled for the impact time. When that event is processed
  * the shell explodes at its target and is removed from the simulation
  */
-public class SimulatedArtilleryShell extends SimulatedObject {
+public class SimulatedArtilleryShell extends SimulatedObject implements IPayloadVector {
 
     public static final String TYPE = Supersymmetry.MODID + ":artillery_shell";
 
@@ -61,5 +63,15 @@ public class SimulatedArtilleryShell extends SimulatedObject {
         // TODO: Custom explosions, these ones still play the vanilla sound
         world.createExplosion(null, hitPoint.x, hitPoint.y, hitPoint.z, 8, true);
         SoundPropagation.emit(world, hitPoint, SoundProfiles.ARTILLERY_IMPACT, 1.0D);
+    }
+
+    @Override
+    public void setPayload() {
+
+    }
+
+    @Override
+    public Payload getPayload() {
+
     }
 }

@@ -4,6 +4,6 @@ public interface IPayloadVector {
 
     void setPayload();
 
-    void getPayload();
+    Payload getPayload();
 
 }
