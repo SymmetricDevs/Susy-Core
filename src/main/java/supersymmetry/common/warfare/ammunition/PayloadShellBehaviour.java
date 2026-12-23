@@ -20,6 +20,7 @@ import supersymmetry.api.warfare.payload.PayloadDiagnostic;
 import supersymmetry.api.warfare.payload.PayloadDiagnosticSeverity;
 import supersymmetry.api.warfare.payload.PayloadEnvelope;
 import supersymmetry.api.warfare.payload.PayloadProfile;
+import supersymmetry.common.item.SuSyMetaItems;
 import supersymmetry.common.warfare.payload.PayloadDerivationEngine;
 import supersymmetry.common.warfare.payload.components.ConicalLinerComponent;
 import supersymmetry.common.warfare.payload.components.EmptySpaceComponent;
@@ -68,9 +69,10 @@ public final class PayloadShellBehaviour implements IItemBehaviour {
 
         PayloadEnvelope envelope = profile.getEnvelope();
         double casingMassKilograms = addCasingInformation(stack, envelope, lines);
+        addFuzeInformation(stack, lines);
 
         if (envelope != null) {
-            lines.add(TextFormatting.GRAY + I18n.format("susy.shell.tooltip.volume",
+            lines.add(TextFormatting.AQUA + I18n.format("susy.shell.tooltip.volume",
                     formatVolume(profile.getOccupiedVolumeCubicMetres()),
                     formatVolume(profile.getEnvelopeVolumeCubicMetres()),
                     formatVolume(profile.getVoidVolumeCubicMetres())));
@@ -78,12 +80,12 @@ public final class PayloadShellBehaviour implements IItemBehaviour {
 
         // Total mass includes the casing mass, added to the payload component mass.
         double totalMassKilograms = profile.getTotalMassKilograms() + casingMassKilograms;
-        lines.add(TextFormatting.GRAY + I18n.format("susy.shell.tooltip.mass",
+        lines.add(TextFormatting.GOLD + I18n.format("susy.shell.tooltip.mass",
                 formatNumber(totalMassKilograms)));
 
         List<PayloadComponent> components = payload.getComponents();
         for (int i = 0; i < components.size(); i++) {
-            lines.add(TextFormatting.GRAY + I18n.format("susy.shell.tooltip.component",
+            lines.add(TextFormatting.GREEN + I18n.format("susy.shell.tooltip.component",
                     i + 1, formatComponent(components.get(i), envelope)));
         }
 
@@ -105,7 +107,7 @@ public final class PayloadShellBehaviour implements IItemBehaviour {
             lines.add(TextFormatting.RED + I18n.format("susy.shell.tooltip.casing_invalid", casingKey));
             return 0.0D;
         }
-        lines.add(TextFormatting.GRAY + I18n.format("susy.shell.tooltip.casing",
+        lines.add(TextFormatting.AQUA + I18n.format("susy.shell.tooltip.casing",
                 casingMaterial.getLocalizedName()));
         if (envelope == null) {
             return 0.0D;
@@ -115,6 +117,26 @@ public final class PayloadShellBehaviour implements IItemBehaviour {
         } catch (IllegalStateException e) {
             lines.add(TextFormatting.RED + I18n.format("susy.shell.tooltip.casing_invalid_density"));
             return 0.0D;
+        }
+    }
+
+    private static void addFuzeInformation(ItemStack stack, List<String> lines) {
+        ItemStack fuze = ShellItemData.getFuze(stack);
+        if (fuze == null) {
+            lines.add(TextFormatting.WHITE + I18n.format("susy.shell.tooltip.fuze_none"));
+            return;
+        }
+        String fuzeName = I18n.format(fuze.getTranslationKey() + ".name");
+        int fuzeValue = ShellItemData.getFuzeValue(stack);
+        if (SuSyMetaItems.DISTANCE_FUZE.getStackForm().isItemEqual(fuze) ||
+                SuSyMetaItems.ALTITUDE_FUZE.getStackForm().isItemEqual(fuze)) {
+            lines.add(TextFormatting.YELLOW + I18n.format("susy.shell.tooltip.fuze.metres",
+                    fuzeName, fuzeValue));
+        } else if (SuSyMetaItems.DELAYED_FUZE.getStackForm().isItemEqual(fuze)) {
+            lines.add(TextFormatting.YELLOW + I18n.format("susy.shell.tooltip.fuze.milliseconds",
+                    fuzeName, fuzeValue));
+        } else {
+            lines.add(TextFormatting.YELLOW + I18n.format("susy.shell.tooltip.fuze", fuzeName));
         }
     }
 
@@ -169,7 +191,7 @@ public final class PayloadShellBehaviour implements IItemBehaviour {
         return switch (severity) {
             case ERROR -> TextFormatting.RED.toString();
             case WARNING -> TextFormatting.YELLOW.toString();
-            case INFO -> TextFormatting.GRAY.toString();
+            case INFO -> TextFormatting.AQUA.toString();
         };
     }
 }
