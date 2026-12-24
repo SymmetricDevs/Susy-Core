@@ -278,10 +278,10 @@ public class SuSyMetaTileEntities {
 
     public static MetaTileEntityInjectionMolder INJECTION_MOLDER;
     public static MetaTileEntityLargeBatchReactor LARGE_BATCH_REACTOR;
-    public static MetaTileEntityLargeCSTR LARGE_CSTR;
+    public static MetaTileEntityLargeContinuousStirredTankReactor LARGE_CONTINUOUS_STIRRED_TANK_REACTOR;
     public static MetaTileEntityLargeFixedBedReactor LARGE_FIXED_BED_REACTOR;
     public static MetaTileEntityLargeTrickleBedReactor LARGE_TRICKLE_BED_REACTOR;
-    public static MetaTileEntityLargeBCR LARGE_BCR;
+    public static MetaTileEntityLargeBubbleColumnReactor LARGE_BUBBLE_COLUMN_REACTOR;
 
     // public static BlockStockDetector STOCK_DETECTOR;
     public static MetaTileEntityStockFluidExchanger STOCK_FLUID_EXCHANGER;
@@ -805,12 +805,12 @@ public class SuSyMetaTileEntities {
 
         LARGE_BATCH_REACTOR = registerMetaTileEntity(18114,
                 new MetaTileEntityLargeBatchReactor(susyId("large_batch_reactor")));
-        LARGE_CSTR = registerMetaTileEntity(18115, new MetaTileEntityLargeCSTR(susyId("large_cstr")));
+        LARGE_CONTINUOUS_STIRRED_TANK_REACTOR = registerMetaTileEntity(18115, new MetaTileEntityLargeContinuousStirredTankReactor(susyId("large_continuous_stirred_tank_reactor")));
         LARGE_FIXED_BED_REACTOR = registerMetaTileEntity(18116,
                 new MetaTileEntityLargeFixedBedReactor(susyId("large_fixed_bed_reactor")));
         LARGE_TRICKLE_BED_REACTOR = registerMetaTileEntity(18117,
                 new MetaTileEntityLargeTrickleBedReactor(susyId("large_trickle_bed_reactor")));
-        LARGE_BCR = registerMetaTileEntity(18118, new MetaTileEntityLargeBCR(susyId("large_bcr")));
+        LARGE_BUBBLE_COLUMN_REACTOR = registerMetaTileEntity(18118, new MetaTileEntityLargeBubbleColumnReactor(susyId("large_bubble_column_reactor")));
 
         // Locked Loot Crates
         LOCKED_HERMETICALLY_SEALED_CRATE = registerMetaTileEntity(18200,

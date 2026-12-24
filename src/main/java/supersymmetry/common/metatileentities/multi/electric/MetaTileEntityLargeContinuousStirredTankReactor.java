@@ -35,16 +35,16 @@ import supersymmetry.client.renderer.textures.SusyTextures;
 
 import java.util.List;
 
-public class MetaTileEntityLargeCSTR extends RecipeMapMultiblockController {
+public class MetaTileEntityLargeContinuousStirredTankReactor extends RecipeMapMultiblockController {
 
-    public MetaTileEntityLargeCSTR(ResourceLocation metaTileEntityId) {
+    public MetaTileEntityLargeContinuousStirredTankReactor(ResourceLocation metaTileEntityId) {
         super(metaTileEntityId, SuSyRecipeMaps.LARGE_CSTR);
         this.recipeMapWorkable = new LargeCSTRLogic(this);
     }
 
     @Override
     public MetaTileEntity createMetaTileEntity(IGregTechTileEntity iGregTechTileEntity) {
-        return new MetaTileEntityLargeCSTR(metaTileEntityId);
+        return new MetaTileEntityLargeContinuousStirredTankReactor(metaTileEntityId);
     }
 
     @Override

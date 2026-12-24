@@ -821,20 +821,20 @@ susy.machine.vacuum_chamber.uxv.name=Epic Vacuum Chamber IV
 susy.machine.vacuum_chamber.opv.name=Legendary Vacuum Chamber
 
 # CSTR
-susy.machine.continuous_stirred_tank_reactor.jei.group=Continuous Stirred Tank Reactor (CSTR)
-susy.machine.continuous_stirred_tank_reactor.lv.name=Basic Continuous Stirred Tank Reactor (CSTR)
-susy.machine.continuous_stirred_tank_reactor.mv.name=Advanced Continuous Stirred Tank Reactor (CSTR)
-susy.machine.continuous_stirred_tank_reactor.hv.name=Advanced Continuous Stirred Tank Reactor (CSTR) II
-susy.machine.continuous_stirred_tank_reactor.ev.name=Advanced Continuous Stirred Tank Reactor (CSTR) III
-susy.machine.continuous_stirred_tank_reactor.iv.name=Elite Continuous Stirred Tank Reactor (CSTR)
-susy.machine.continuous_stirred_tank_reactor.luv.name=Elite Continuous Stirred Tank Reactor (CSTR) II
-susy.machine.continuous_stirred_tank_reactor.zpm.name=Elite Continuous Stirred Tank Reactor (CSTR) III
-susy.machine.continuous_stirred_tank_reactor.uv.name=Ultimate Continuous Stirred Tank Reactor (CSTR)
-susy.machine.continuous_stirred_tank_reactor.uhv.name=Epic Continuous Stirred Tank Reactor (CSTR)
-susy.machine.continuous_stirred_tank_reactor.uev.name=Epic Continuous Stirred Tank Reactor (CSTR) II
-susy.machine.continuous_stirred_tank_reactor.uiv.name=Epic Continuous Stirred Tank Reactor (CSTR) III
-susy.machine.continuous_stirred_tank_reactor.uxv.name=Epic Continuous Stirred Tank Reactor (CSTR) IV
-susy.machine.continuous_stirred_tank_reactor.opv.name=Legendary Continuous Stirred Tank Reactor (CSTR)
+susy.machine.continuous_stirred_tank_reactor.jei.group=Continuous Stirred-Tank Reactor (CSTR)
+susy.machine.continuous_stirred_tank_reactor.lv.name=Basic Continuous Stirred-Tank Reactor (CSTR)
+susy.machine.continuous_stirred_tank_reactor.mv.name=Advanced Continuous Stirred-Tank Reactor (CSTR)
+susy.machine.continuous_stirred_tank_reactor.hv.name=Advanced Continuous Stirred-Tank Reactor (CSTR) II
+susy.machine.continuous_stirred_tank_reactor.ev.name=Advanced Continuous Stirred-Tank Reactor (CSTR) III
+susy.machine.continuous_stirred_tank_reactor.iv.name=Elite Continuous Stirred-Tank Reactor (CSTR)
+susy.machine.continuous_stirred_tank_reactor.luv.name=Elite Continuous Stirred-Tank Reactor (CSTR) II
+susy.machine.continuous_stirred_tank_reactor.zpm.name=Elite Continuous Stirred-Tank Reactor (CSTR) III
+susy.machine.continuous_stirred_tank_reactor.uv.name=Ultimate Continuous Stirred-Tank Reactor (CSTR)
+susy.machine.continuous_stirred_tank_reactor.uhv.name=Epic Continuous Stirred-Tank Reactor (CSTR)
+susy.machine.continuous_stirred_tank_reactor.uev.name=Epic Continuous Stirred-Tank Reactor (CSTR) II
+susy.machine.continuous_stirred_tank_reactor.uiv.name=Epic Continuous Stirred-Tank Reactor (CSTR) III
+susy.machine.continuous_stirred_tank_reactor.uxv.name=Epic Continuous Stirred-Tank Reactor (CSTR) IV
+susy.machine.continuous_stirred_tank_reactor.opv.name=Legendary Continuous Stirred-Tank Reactor (CSTR)
 
 # Fixed Bed Reactor
 susy.machine.fixed_bed_reactor.jei.group=Fixed Bed Reactor
@@ -1202,15 +1202,15 @@ susy.machine.greenhouse.tooltip.2=Max parallels: §c6
 recipemap.greenhouse_plant.name=Greenhouse
 
 susy.machine.large_batch_reactor.name=Large Batch Reactor
-susy.machine.large_cstr.name=Large CSTR
+susy.machine.large_continuous_stirred_tank_reactor.name=Large Continuous Stirred-Tank Reactor
 susy.machine.large_fixed_bed_reactor.name=Large Fixed Bed Reactor
 susy.machine.large_trickle_bed_reactor.name=Large Trickle Bed Reactor
-susy.machine.large_bcr.name=Large Bubble Column Reactor
+susy.machine.large_bubble_column_reactor.name=Large Bubble Column Reactor
 recipemap.large_batch_reactor.name=Large Batch Reactor
-recipemap.large_cstr.name=Large Continuous Stirred Tank Reactor
+recipemap.large_continuous_stirred_tank_reactor.name=Large Continuous Stirred-Tank Reactor
 recipemap.large_fixed_bed_reactor.name=Large Fixed Bed Reactor
 recipemap.large_trickle_bed_reactor.name=Large Trickle Bed Reactor
-recipemap.large_bcr.name=Large Bubble Column Reactor
+recipemap.large_bubble_column_reactor.name=Large Bubble Column Reactor
 
 susy.machine.bath_condenser.name=Bath Condenser
 susy.machine.bath_condenser.tooltip=Only works inside a Cryogenic Distillation Tower
@@ -1410,7 +1410,7 @@ recipemap.latex_collector.name=Arboreal Collector
 recipemap.vulcanizing_press.name=Vulcanization
 recipemap.roaster.name=Roasting
 recipemap.vacuum_chamber.name=Vacuum Ejection
-recipemap.continuous_stirred_tank_reactor.name=Continuous Stirred Tank Reactor
+recipemap.continuous_stirred_tank_reactor.name=Continuous Stirred-Tank Reactor
 recipemap.fixed_bed_reactor.name=Fixed Bed Reactor
 recipemap.trickle_bed_reactor.name=Trickle Bed Reactor
 recipemap.crystallizer.name=Crystallizer

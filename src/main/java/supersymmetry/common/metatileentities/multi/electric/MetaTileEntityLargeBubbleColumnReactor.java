@@ -35,9 +35,9 @@ import supersymmetry.client.renderer.textures.SusyTextures;
 
 import java.util.List;
 
-public class MetaTileEntityLargeBCR extends RecipeMapMultiblockController {
+public class MetaTileEntityLargeBubbleColumnReactor extends RecipeMapMultiblockController {
 
-    public MetaTileEntityLargeBCR(ResourceLocation metaTileEntityId) {
+    public MetaTileEntityLargeBubbleColumnReactor(ResourceLocation metaTileEntityId) {
         super(metaTileEntityId, SuSyRecipeMaps.LARGE_BCR);
         this.recipeMapWorkable = new LargeBCRLogic(this);
     }
@@ -79,7 +79,7 @@ public class MetaTileEntityLargeBCR extends RecipeMapMultiblockController {
 
     @Override
     public MetaTileEntity createMetaTileEntity(IGregTechTileEntity iGregTechTileEntity) {
-        return new MetaTileEntityLargeBCR(metaTileEntityId);
+        return new MetaTileEntityLargeBubbleColumnReactor(metaTileEntityId);
     }
 
     public void addInformation(ItemStack stack, @Nullable World player, List<String> tooltip, boolean advanced) {
