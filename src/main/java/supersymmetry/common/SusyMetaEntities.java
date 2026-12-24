@@ -11,9 +11,11 @@ import supersymmetry.Supersymmetry;
 import supersymmetry.client.renderer.handler.LanderRenderer;
 import supersymmetry.client.renderer.handler.entity.DroneRenderer;
 import supersymmetry.client.renderer.handler.entity.DropPodRenderer;
+import supersymmetry.client.renderer.handler.entity.HumanoidRenderer;
 import supersymmetry.client.renderer.handler.entity.KirovRenderer;
 import supersymmetry.client.renderer.handler.entity.SusyOBJRenderer;
 import supersymmetry.common.entities.*;
+import supersymmetry.common.entities.humanoid.EntityHumanoid;
 
 public class SusyMetaEntities {
 
@@ -34,6 +36,8 @@ public class SusyMetaEntities {
                 EntityEarthLandingSystem.class, "Earth Landing System", 7, Supersymmetry.instance, 64, 3, true);
         EntityRegistry.registerModEntity(new ResourceLocation(Supersymmetry.MODID, "kirov_airship"), EntityKirov.class,
                 "Kirov Airship", 8, Supersymmetry.instance, 64, 3, true);
+        EntityRegistry.registerModEntity(new ResourceLocation(Supersymmetry.MODID, "humanoid"), EntityHumanoid.class,
+                "Humanoid", 9, Supersymmetry.instance, 64, 3, true);
     }
 
     @SideOnly(Side.CLIENT)
@@ -48,5 +52,6 @@ public class SusyMetaEntities {
         RenderingRegistry.registerEntityRenderingHandler(EntityEarthLandingSystem.class,
                 manager -> new SusyOBJRenderer<>(manager, SuSyValues.modelEarthLandingSystem));
         RenderingRegistry.registerEntityRenderingHandler(EntityKirov.class, KirovRenderer::new);
+        RenderingRegistry.registerEntityRenderingHandler(EntityHumanoid.class, HumanoidRenderer::new);
     }
 }
