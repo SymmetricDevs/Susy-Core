@@ -46,8 +46,8 @@ public final class ElasticityProperty implements IMaterialProperty {
      * Creates an elasticity property from Young's modulus and Poisson's ratio and derives the
      * remaining quantities.
      *
-     * @param youngsModulus  Young's modulus in GPa; must be positive
-     * @param poissonsRatio  Poisson's ratio; must be strictly between -1 and 0.5
+     * @param youngsModulus Young's modulus in GPa; must be positive
+     * @param poissonsRatio Poisson's ratio; must be strictly between -1 and 0.5
      */
     public ElasticityProperty(double youngsModulus, double poissonsRatio) {
         this(builder().youngsModulus(youngsModulus).poissonsRatio(poissonsRatio));
@@ -70,8 +70,8 @@ public final class ElasticityProperty implements IMaterialProperty {
     /**
      * Creates an elasticity property from Young's modulus and Poisson's ratio.
      *
-     * @param youngsModulus  Young's modulus in GPa; must be positive
-     * @param poissonsRatio  Poisson's ratio; must be strictly between -1 and 0.5
+     * @param youngsModulus Young's modulus in GPa; must be positive
+     * @param poissonsRatio Poisson's ratio; must be strictly between -1 and 0.5
      * @return a new elasticity property with all elastic quantities derived
      */
     public static ElasticityProperty of(double youngsModulus, double poissonsRatio) {
@@ -81,8 +81,8 @@ public final class ElasticityProperty implements IMaterialProperty {
     /**
      * Creates an elasticity property from Young's modulus and Poisson's ratio.
      *
-     * @param youngsModulus  Young's modulus in GPa; must be positive
-     * @param poissonsRatio  Poisson's ratio; must be strictly between -1 and 0.5
+     * @param youngsModulus Young's modulus in GPa; must be positive
+     * @param poissonsRatio Poisson's ratio; must be strictly between -1 and 0.5
      * @return a new elasticity property with all elastic quantities derived
      */
     public static ElasticityProperty ofYoungsModulusAndPoissonsRatio(double youngsModulus, double poissonsRatio) {
@@ -92,8 +92,8 @@ public final class ElasticityProperty implements IMaterialProperty {
     /**
      * Creates an elasticity property from bulk and shear moduli.
      *
-     * @param bulkModulus   bulk modulus in GPa; must be positive
-     * @param shearModulus  shear modulus in GPa; must be positive
+     * @param bulkModulus  bulk modulus in GPa; must be positive
+     * @param shearModulus shear modulus in GPa; must be positive
      * @return a new elasticity property with all elastic quantities derived
      */
     public static ElasticityProperty ofBulkModulusAndShearModulus(double bulkModulus, double shearModulus) {
@@ -103,8 +103,8 @@ public final class ElasticityProperty implements IMaterialProperty {
     /**
      * Creates an elasticity property from Young's and bulk moduli.
      *
-     * @param youngsModulus  Young's modulus in GPa; must be positive
-     * @param bulkModulus    bulk modulus in GPa; must be positive
+     * @param youngsModulus Young's modulus in GPa; must be positive
+     * @param bulkModulus   bulk modulus in GPa; must be positive
      * @return a new elasticity property with all elastic quantities derived
      */
     public static ElasticityProperty ofYoungsModulusAndBulkModulus(double youngsModulus, double bulkModulus) {
@@ -114,8 +114,8 @@ public final class ElasticityProperty implements IMaterialProperty {
     /**
      * Creates an elasticity property from Young's and shear moduli.
      *
-     * @param youngsModulus  Young's modulus in GPa; must be positive
-     * @param shearModulus   shear modulus in GPa; must be positive
+     * @param youngsModulus Young's modulus in GPa; must be positive
+     * @param shearModulus  shear modulus in GPa; must be positive
      * @return a new elasticity property with all elastic quantities derived
      */
     public static ElasticityProperty ofYoungsModulusAndShearModulus(double youngsModulus, double shearModulus) {
@@ -125,8 +125,8 @@ public final class ElasticityProperty implements IMaterialProperty {
     /**
      * Creates an elasticity property from bulk modulus and Poisson's ratio.
      *
-     * @param bulkModulus    bulk modulus in GPa; must be positive
-     * @param poissonsRatio  Poisson's ratio; must be strictly between -1 and 0.5
+     * @param bulkModulus   bulk modulus in GPa; must be positive
+     * @param poissonsRatio Poisson's ratio; must be strictly between -1 and 0.5
      * @return a new elasticity property with all elastic quantities derived
      */
     public static ElasticityProperty ofBulkModulusAndPoissonsRatio(double bulkModulus, double poissonsRatio) {
@@ -136,8 +136,8 @@ public final class ElasticityProperty implements IMaterialProperty {
     /**
      * Creates an elasticity property from shear modulus and Poisson's ratio.
      *
-     * @param shearModulus   shear modulus in GPa; must be positive
-     * @param poissonsRatio  Poisson's ratio; must be strictly between -1 and 0.5
+     * @param shearModulus  shear modulus in GPa; must be positive
+     * @param poissonsRatio Poisson's ratio; must be strictly between -1 and 0.5
      * @return a new elasticity property with all elastic quantities derived
      */
     public static ElasticityProperty ofShearModulusAndPoissonsRatio(double shearModulus, double poissonsRatio) {
@@ -564,9 +564,9 @@ public final class ElasticityProperty implements IMaterialProperty {
     }
 
     /**
-         * Container for a fully resolved set of elastic quantities.
-         */
-        private record ResolvedValues(double youngsModulus, double bulkModulus, double shearModulus, double poissonsRatio) {
+     * Container for a fully resolved set of elastic quantities.
+     */
+    private record ResolvedValues(double youngsModulus, double bulkModulus, double shearModulus, double poissonsRatio) {
 
         /**
          * Creates a resolved value container.
@@ -577,6 +577,5 @@ public final class ElasticityProperty implements IMaterialProperty {
          * @param poissonsRatio Poisson's ratio
          */
         private ResolvedValues {}
-
-        }
+    }
 }

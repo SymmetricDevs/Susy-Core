@@ -18,9 +18,9 @@ public class SuSyMaterialProperties {
     /**
      * Adds elasticity data to a material.
      *
-     * @param material       the material to add the property to
-     * @param youngsModulus  Young's modulus in GPa
-     * @param poissonsRatio  Poisson's ratio, strictly between -1 and 0.5
+     * @param material      the material to add the property to
+     * @param youngsModulus Young's modulus in GPa
+     * @param poissonsRatio Poisson's ratio, strictly between -1 and 0.5
      * @return the newly created elasticity property
      */
     public static ElasticityProperty addElasticity(@NotNull Material material, double youngsModulus,

@@ -53,9 +53,7 @@ public class TrajectoryBallistic implements ITrajectory {
     /** Cached gravitational acceleration vector {@code (0, -g, 0)}, in metres per second squared. */
     private Vec3d gravity;
 
-    public TrajectoryBallistic() {
-
-    }
+    public TrajectoryBallistic() {}
 
     /**
      * Creates a trajectory from the projectile state at a given global simulation time.
@@ -65,20 +63,20 @@ public class TrajectoryBallistic implements ITrajectory {
      * {@link #getVelocityAtTime(long)} only need to evaluate a quadratic and a linear expression.
      *
      * @param inPos
-     *                   the position of the projectile at {@code startTime}, in metres
+     *                  the position of the projectile at {@code startTime}, in metres
      * @param inVel
-     *                   the velocity of the projectile at {@code startTime}, in metres per second
+     *                  the velocity of the projectile at {@code startTime}, in metres per second
      * @param finalPos
-     *                   the position of the projectile at {@code endTime}, in metres
+     *                  the position of the projectile at {@code endTime}, in metres
      * @param g
-     *                   the magnitude of the gravitational acceleration, in metres per second squared;
-     *                   only its absolute value is used
+     *                  the magnitude of the gravitational acceleration, in metres per second squared;
+     *                  only its absolute value is used
      * @param startTime
-     *                   the global simulation time at which {@code initialPos} and {@code initialVel}
-     *                   hold, in ticks (twentieths of a second)
+     *                  the global simulation time at which {@code initialPos} and {@code initialVel}
+     *                  hold, in ticks (twentieths of a second)
      * @param endTime
-     *                   the global simulation time at which {@code finalPos} and {@code finalVel}
-     *                   hold, in ticks (twentieths of a second)
+     *                  the global simulation time at which {@code finalPos} and {@code finalVel}
+     *                  hold, in ticks (twentieths of a second)
      */
     public TrajectoryBallistic(Vec3d inPos, Vec3d inVel, Vec3d finalPos, double g, long startTime, long endTime) {
         this.initialPos = inPos;

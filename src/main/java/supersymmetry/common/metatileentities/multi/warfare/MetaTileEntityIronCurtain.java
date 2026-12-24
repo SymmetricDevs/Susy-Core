@@ -1,5 +1,25 @@
 package supersymmetry.common.metatileentities.multi.warfare;
 
+import static gregtech.api.util.RelativeDirection.*;
+
+import net.minecraft.block.state.IBlockState;
+import net.minecraft.client.renderer.BufferBuilder;
+import net.minecraft.client.renderer.GlStateManager;
+import net.minecraft.client.renderer.OpenGlHelper;
+import net.minecraft.client.renderer.Tessellator;
+import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.network.PacketBuffer;
+import net.minecraft.util.EnumFacing;
+import net.minecraft.util.ResourceLocation;
+import net.minecraft.util.math.AxisAlignedBB;
+import net.minecraft.util.math.BlockPos;
+import net.minecraftforge.fml.relauncher.Side;
+import net.minecraftforge.fml.relauncher.SideOnly;
+
+import org.jetbrains.annotations.NotNull;
+import org.lwjgl.opengl.GL11;
+
 import codechicken.lib.vec.Vector3;
 import gregtech.api.capability.GregtechDataCodes;
 import gregtech.api.metatileentity.IFastRenderMetaTileEntity;
@@ -21,31 +41,15 @@ import gregtech.client.shader.postprocessing.BloomEffect;
 import gregtech.client.shader.postprocessing.BloomType;
 import gregtech.client.utils.*;
 import gregtech.common.ConfigHolder;
-import net.minecraft.block.state.IBlockState;
-import net.minecraft.client.renderer.BufferBuilder;
-import net.minecraft.client.renderer.GlStateManager;
-import net.minecraft.client.renderer.OpenGlHelper;
-import net.minecraft.client.renderer.Tessellator;
-import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
-import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.network.PacketBuffer;
-import net.minecraft.util.EnumFacing;
-import net.minecraft.util.ResourceLocation;
-import net.minecraft.util.math.AxisAlignedBB;
-import net.minecraft.util.math.BlockPos;
-import net.minecraftforge.fml.relauncher.Side;
-import net.minecraftforge.fml.relauncher.SideOnly;
-import org.jetbrains.annotations.NotNull;
-import org.lwjgl.opengl.GL11;
 import supersymmetry.common.blocks.SuSyBlocks;
 import supersymmetry.common.blocks.warfare.BlockIronCurtainCasing;
 
-import static gregtech.api.util.RelativeDirection.*;
-
-public class MetaTileEntityIronCurtain extends MultiblockWithDisplayBase implements IFastRenderMetaTileEntity, IBloomEffect {
+public class MetaTileEntityIronCurtain extends MultiblockWithDisplayBase
+                                       implements IFastRenderMetaTileEntity, IBloomEffect {
 
     private static final ResourceLocation LASER_LOCATION = GTUtility.gregtechId("textures/fx/laser/laser.png");
-    private static final ResourceLocation LASER_HEAD_LOCATION = GTUtility.gregtechId("textures/fx/laser/laser_start.png");
+    private static final ResourceLocation LASER_HEAD_LOCATION = GTUtility
+            .gregtechId("textures/fx/laser/laser_start.png");
 
     @SideOnly(Side.CLIENT)
     private GTLaserBeamParticle[] beamParticles;
@@ -95,19 +99,33 @@ public class MetaTileEntityIronCurtain extends MultiblockWithDisplayBase impleme
     @Override
     protected @NotNull BlockPattern createStructurePattern() {
         return FactoryBlockPattern.start(RIGHT, FRONT, UP)
-                .aisle("  CCCCC  ", " CCCCCCC ", "CCCCCCCCC", "CCCCCCCCC", "CCCCCCCCC", "CCCCCCCCC", "CCCCCCCCC", " CCCCCCC ", "  CCCCC  ")
-                .aisle("  CCSCC  ", " CCCCCCC ", "CCCCCCCCC", "CCCCCCCCC", "CCCCCCCCC", "CCCCCCCCC", "CCCCCCCCC", " CCCCCCC ", "  CCCCC  ")
-                .aisle("  CCCCC  ", " CCCCCCC ", "CCCCCCCCC", "CCCCCCCCC", "CCCCCCCCC", "CCCCCCCCC", "CCCCCCCCC", " CCCCCCC ", "  CCCCC  ")
-                .aisle("         ", "         ", "   BBB   ", "  BB#BB  ", "  B###B  ", "  BB#BB  ", "   BBB   ", "         ", "         ").setRepeatable(5, 200)
-                .aisle("         ", "         ", "         ", "   TTT   ", "   TTT   ", "   TTT   ", "         ", "         ", "         ")
-                .aisle("         ", "         ", "   TTT   ", "  THHHT  ", "  THHHT  ", "  THHHT  ", "   TTT   ", "         ", "         ")
-                .aisle("         ", "   TTT   ", "  THHHT  ", " THHHHHT ", " THHHHHT ", " THHHHHT ", "  THHHT  ", "   TTT   ", "         ")
-                .aisle("   TTT   ", "  THHHT  ", " THHHHHT ", "THHHHHHHT", "THHHHHHHT", "THHHHHHHT", " THHHHHT ", "  THHHT  ", "   TTT   ")
-                .aisle("   TTT   ", "  THHHT  ", " THHHHHT ", "THHHHHHHT", "THHHHHHHT", "THHHHHHHT", " THHHHHT ", "  THHHT  ", "   TTT   ")
-                .aisle("   TTT   ", "  THHHT  ", " THHHHHT ", "THHHHHHHT", "THHHHHHHT", "THHHHHHHT", " THHHHHT ", "  THHHT  ", "   TTT   ")
-                .aisle("         ", "   TTT   ", "  THHHT  ", " THHHHHT ", " THHHHHT ", " THHHHHT ", "  THHHT  ", "   TTT   ", "         ")
-                .aisle("         ", "         ", "   TTT   ", "  THHHT  ", "  THHHT  ", "  THHHT  ", "   TTT   ", "         ", "         ")
-                .aisle("         ", "         ", "         ", "   TTT   ", "   TTT   ", "   TTT   ", "         ", "         ", "         ")
+                .aisle("  CCCCC  ", " CCCCCCC ", "CCCCCCCCC", "CCCCCCCCC", "CCCCCCCCC", "CCCCCCCCC", "CCCCCCCCC",
+                        " CCCCCCC ", "  CCCCC  ")
+                .aisle("  CCSCC  ", " CCCCCCC ", "CCCCCCCCC", "CCCCCCCCC", "CCCCCCCCC", "CCCCCCCCC", "CCCCCCCCC",
+                        " CCCCCCC ", "  CCCCC  ")
+                .aisle("  CCCCC  ", " CCCCCCC ", "CCCCCCCCC", "CCCCCCCCC", "CCCCCCCCC", "CCCCCCCCC", "CCCCCCCCC",
+                        " CCCCCCC ", "  CCCCC  ")
+                .aisle("         ", "         ", "   BBB   ", "  BB#BB  ", "  B###B  ", "  BB#BB  ", "   BBB   ",
+                        "         ", "         ")
+                .setRepeatable(5, 200)
+                .aisle("         ", "         ", "         ", "   TTT   ", "   TTT   ", "   TTT   ", "         ",
+                        "         ", "         ")
+                .aisle("         ", "         ", "   TTT   ", "  THHHT  ", "  THHHT  ", "  THHHT  ", "   TTT   ",
+                        "         ", "         ")
+                .aisle("         ", "   TTT   ", "  THHHT  ", " THHHHHT ", " THHHHHT ", " THHHHHT ", "  THHHT  ",
+                        "   TTT   ", "         ")
+                .aisle("   TTT   ", "  THHHT  ", " THHHHHT ", "THHHHHHHT", "THHHHHHHT", "THHHHHHHT", " THHHHHT ",
+                        "  THHHT  ", "   TTT   ")
+                .aisle("   TTT   ", "  THHHT  ", " THHHHHT ", "THHHHHHHT", "THHHHHHHT", "THHHHHHHT", " THHHHHT ",
+                        "  THHHT  ", "   TTT   ")
+                .aisle("   TTT   ", "  THHHT  ", " THHHHHT ", "THHHHHHHT", "THHHHHHHT", "THHHHHHHT", " THHHHHT ",
+                        "  THHHT  ", "   TTT   ")
+                .aisle("         ", "   TTT   ", "  THHHT  ", " THHHHHT ", " THHHHHT ", " THHHHHT ", "  THHHT  ",
+                        "   TTT   ", "         ")
+                .aisle("         ", "         ", "   TTT   ", "  THHHT  ", "  THHHT  ", "  THHHT  ", "   TTT   ",
+                        "         ", "         ")
+                .aisle("         ", "         ", "         ", "   TTT   ", "   TTT   ", "   TTT   ", "         ",
+                        "         ", "         ")
                 .where('S', selfPredicate())
                 .where('C', states(getCasingState()))
                 .where('B', states(getCoilsState()))
@@ -135,12 +153,13 @@ public class MetaTileEntityIronCurtain extends MultiblockWithDisplayBase impleme
 
     /**
      * Necessary because there doesn't seem to be a cleaner way to find out how many times an aisle is repeated
+     * 
      * @return Not the hours I spent looking through pattern code to find a better way
      */
     private void calculateHeight() {
         BlockPos pos = this.getPos().offset(this.getFrontFacing().getOpposite(), 2);
-        for (int i=0; i<200; i++) {
-            if (this.getWorld().getBlockState(pos.offset(EnumFacing.UP, i+2)) != getCoilsState()) {
+        for (int i = 0; i < 200; i++) {
+            if (this.getWorld().getBlockState(pos.offset(EnumFacing.UP, i + 2)) != getCoilsState()) {
                 this.height = i;
                 break;
             }
@@ -254,12 +273,12 @@ public class MetaTileEntityIronCurtain extends MultiblockWithDisplayBase impleme
     public void renderMetaTileEntity(double x, double y, double z, float partialTicks) {
         if (!this.registeredBloomRenderTicket) {
             this.registeredBloomRenderTicket = true;
-            BloomEffectUtil.registerBloomRender(MetaTileEntityIronCurtain.IronCurtainBloomSetup.INSTANCE, getBloomType(), this, this);
+            BloomEffectUtil.registerBloomRender(MetaTileEntityIronCurtain.IronCurtainBloomSetup.INSTANCE,
+                    getBloomType(), this, this);
         }
     }
 
-    @NotNull
-    @SideOnly(Side.CLIENT)
+    @NotNull @SideOnly(Side.CLIENT)
     private GTLaserBeamParticle createFiringParticles(Vector3 startPos, Vector3 endPos) {
         return new GTLaserBeamParticle(this, startPos, endPos, 20)
                 .setBody(LASER_LOCATION)
@@ -287,7 +306,10 @@ public class MetaTileEntityIronCurtain extends MultiblockWithDisplayBase impleme
         buffer.begin(GL11.GL_QUAD_STRIP, DefaultVertexFormats.POSITION_COLOR);
         RenderBufferHelper.renderRing(buffer,
                 getPos().getX() - context.cameraX() + relativeBack.getXOffset() * 4 + 0.5,
-                getPos().getY() - context.cameraY() + relativeBack.getYOffset() * 4 + 2.5 + this.getHeight() * Eases.LINEAR.getInterpolation(Math.abs((Math.abs(getOffsetTimer() % this.getRenderHeight()) + context.partialTicks()))/this.getRenderHeight()),
+                getPos().getY() - context.cameraY() + relativeBack.getYOffset() * 4 + 2.5 +
+                        this.getHeight() * Eases.LINEAR.getInterpolation(Math
+                                .abs((Math.abs(getOffsetTimer() % this.getRenderHeight()) + context.partialTicks())) /
+                                this.getRenderHeight()),
                 getPos().getZ() - context.cameraZ() + relativeBack.getZOffset() * 4 + 0.5,
                 3.5, 0.2, 10, 20,
                 r, g, b, a, axis);

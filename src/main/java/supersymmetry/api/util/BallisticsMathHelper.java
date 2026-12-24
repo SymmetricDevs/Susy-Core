@@ -4,6 +4,7 @@ import static java.lang.Math.sqrt;
 
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
+
 import org.jetbrains.annotations.NotNull;
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
@@ -166,21 +167,21 @@ public class BallisticsMathHelper {
      * convention as {@link #hitPositionAtY}: positive pitch looks upwards, in degrees
      *
      * @param x1
-     *              the launch X coordinate
+     *             the launch X coordinate
      * @param y1
-     *              the launch Y coordinate
+     *             the launch Y coordinate
      * @param z1
-     *              the launch Z coordinate
+     *             the launch Z coordinate
      * @param x2
-     *              the target X coordinate
+     *             the target X coordinate
      * @param y2
-     *              the target Y coordinate
+     *             the target Y coordinate
      * @param z2
-     *              the target Z coordinate
+     *             the target Z coordinate
      * @param a
-     *              the magnitude of gravitational acceleration in m*s^-2
+     *             the magnitude of gravitational acceleration in m*s^-2
      * @param time
-     *              the flight time in seconds
+     *             the flight time in seconds
      * @return the launch pitch in degrees, or {@code NaN} if the flight time is not positive
      */
     public static double launchPitch(double x1, double y1, double z1, double x2, double y2, double z2,
@@ -270,7 +271,8 @@ public class BallisticsMathHelper {
      *                {@code false} for the later (higher, descending) crossing
      * @return the hit position, or {@code null} if the plane cannot be reached
      */
-    public static @Nullable Vec3d hitPositionAtY(double x, double y, double z, double yaw, double pitch, double v, double a,
+    public static @Nullable Vec3d hitPositionAtY(double x, double y, double z, double yaw, double pitch, double v,
+                                                 double a,
                                                  double targetY, boolean lowPath) {
         double time = crossingTime(y, pitch, v, a, targetY, lowPath);
         if (time < 0) {
@@ -305,8 +307,9 @@ public class BallisticsMathHelper {
      *                {@code false} for the later (higher, descending) crossing
      * @return the hit position, or {@code null} if the plane cannot be reached
      */
-    public static @Nullable Vec3d hitPositionAtY(@NonNull Vec3d gunPos, double yaw, double pitch, double v, double a, double targetY,
-                                       boolean lowPath) {
+    public static @Nullable Vec3d hitPositionAtY(@NonNull Vec3d gunPos, double yaw, double pitch, double v, double a,
+                                                 double targetY,
+                                                 boolean lowPath) {
         return hitPositionAtY(gunPos.x, gunPos.y, gunPos.z, yaw, pitch, v, a, targetY, lowPath);
     }
 
@@ -341,7 +344,8 @@ public class BallisticsMathHelper {
      * @return the velocity vector at the crossing, or {@code null} if the plane
      *         cannot be reached
      */
-    public static @Nullable Vec3d impactVelocityAtY(double x, double y, double z, double yaw, double pitch, double v, double a,
+    public static @Nullable Vec3d impactVelocityAtY(double x, double y, double z, double yaw, double pitch, double v,
+                                                    double a,
                                                     double targetY, boolean lowPath) {
         double time = crossingTime(y, pitch, v, a, targetY, lowPath);
         if (time < 0) {
@@ -377,8 +381,9 @@ public class BallisticsMathHelper {
      * @return the velocity vector at the crossing, or {@code null} if the plane
      *         cannot be reached
      */
-    public static @Nullable Vec3d impactVelocityAtY(@NonNull Vec3d gunPos, double yaw, double pitch, double v, double a, double targetY,
-                                          boolean lowPath) {
+    public static @Nullable Vec3d impactVelocityAtY(@NonNull Vec3d gunPos, double yaw, double pitch, double v, double a,
+                                                    double targetY,
+                                                    boolean lowPath) {
         return impactVelocityAtY(gunPos.x, gunPos.y, gunPos.z, yaw, pitch, v, a, targetY, lowPath);
     }
 
@@ -442,14 +447,13 @@ public class BallisticsMathHelper {
      * {@code MetaTileEntityArtillery.getMuzzleDirection()}.
      *
      * @param yaw
-     *                the world-space yaw of the launch direction, in degrees
+     *              the world-space yaw of the launch direction, in degrees
      * @param pitch
-     *                the elevation of the launch direction, in degrees, positive
-     *                looking up
+     *              the elevation of the launch direction, in degrees, positive
+     *              looking up
      * @return the unit direction vector
      */
-    @NotNull
-    private static Vec3d directionFromYawPitch(double yaw, double pitch) {
+    @NotNull private static Vec3d directionFromYawPitch(double yaw, double pitch) {
         double yawRad = Math.toRadians(yaw);
         double pitchRad = Math.toRadians(pitch);
         double cosPitch = Math.cos(pitchRad);

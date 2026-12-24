@@ -28,14 +28,11 @@ public interface ITrajectory extends INBTSerializable<NBTTagCompound> {
 
     public NBTTagCompound writeToNBT(NBTTagCompound nbt);
 
-    default void deserializeNBT(NBTTagCompound nbt)
-    {
+    default void deserializeNBT(NBTTagCompound nbt) {
         this.readFromNBT(nbt);
     }
 
-    default NBTTagCompound serializeNBT()
-    {
+    default NBTTagCompound serializeNBT() {
         return this.writeToNBT(new NBTTagCompound());
     }
-
 }

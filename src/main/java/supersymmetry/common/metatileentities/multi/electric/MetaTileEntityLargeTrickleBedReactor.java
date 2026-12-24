@@ -1,5 +1,7 @@
 package supersymmetry.common.metatileentities.multi.electric;
 
+import java.util.List;
+
 import net.minecraft.client.resources.I18n;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.ResourceLocation;
@@ -9,6 +11,8 @@ import net.minecraftforge.fml.relauncher.SideOnly;
 import net.minecraftforge.items.IItemHandlerModifiable;
 
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.NonNull;
 
 import gregtech.api.capability.IMultipleTankHandler;
 import gregtech.api.capability.impl.MultiblockRecipeLogic;
@@ -26,13 +30,9 @@ import gregtech.client.renderer.texture.Textures;
 import gregtech.common.blocks.BlockBoilerCasing;
 import gregtech.common.blocks.BlockMetalCasing;
 import gregtech.common.blocks.MetaBlocks;
-import org.jetbrains.annotations.Nullable;
-import org.jspecify.annotations.NonNull;
 import supersymmetry.api.recipes.SuSyRecipeMaps;
 import supersymmetry.api.recipes.logic.SuSyParallelLogic;
 import supersymmetry.client.renderer.textures.SusyTextures;
-
-import java.util.List;
 
 public class MetaTileEntityLargeTrickleBedReactor extends RecipeMapMultiblockController {
 
@@ -78,8 +78,7 @@ public class MetaTileEntityLargeTrickleBedReactor extends RecipeMapMultiblockCon
     }
 
     @SideOnly(Side.CLIENT)
-    @NonNull
-    @Override
+    @NonNull @Override
     protected ICubeRenderer getFrontOverlay() {
         return SusyTextures.TRICKLE_BED_REACTOR_OVERLAY;
     }

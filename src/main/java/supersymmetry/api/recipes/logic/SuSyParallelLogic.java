@@ -2,8 +2,6 @@ package supersymmetry.api.recipes.logic;
 
 import static gregtech.api.recipes.logic.ParallelLogic.*;
 
-import net.minecraft.item.ItemStack;
-import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.items.IItemHandlerModifiable;
 
 import org.jetbrains.annotations.NotNull;
@@ -53,5 +51,4 @@ public class SuSyParallelLogic {
             return recipeBuilder;
         }
     }
-
 }
