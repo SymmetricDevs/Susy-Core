@@ -72,6 +72,25 @@ public class EntityHumanoid extends EntityLiving implements IAnimatable {
     /** NBT key storing the per-entity scale. */
     private static final String NBT_ENTITY_SCALE = "EntityScale";
 
+    /**
+     * NBT key enabling the debug locomotion loop.
+     * When set to a nonzero boolean, the entity repeatedly moves forward, backward, left and right in body-local
+     * directions, first at walking speed and then at running speed.
+     */
+    public static final String NBT_DEBUG_LOCOMOTION = "DebugLocomotion";
+
+    /** Distance in blocks travelled by each segment of the debug locomotion loop. */
+    private static final double DEBUG_SEGMENT_DISTANCE = 10.0D;
+
+    /** Movement speed in blocks per tick used by the walking segments of the debug locomotion loop. */
+    private static final double DEBUG_WALK_SPEED = 0.07D;
+
+    /** Movement speed in blocks per tick used by the running segments of the debug locomotion loop. */
+    private static final double DEBUG_RUN_SPEED = 0.20D;
+
+    /** Number of segments in one complete debug locomotion cycle. */
+    private static final int DEBUG_SEGMENT_COUNT = 8;
+
     /** Entity collision width in blocks. */
     private static final float WIDTH = 0.6F;
 
@@ -86,6 +105,24 @@ public class EntityHumanoid extends EntityLiving implements IAnimatable {
 
     /** Server-side byte sequence counter incremented whenever an action is started. */
     private byte actionSequenceCounter;
+
+    /** Whether the debug locomotion loop is enabled through NBT. */
+    private boolean debugLocomotion;
+
+    /** Whether the debug locomotion position tracking has been initialized for this tick sequence. */
+    private boolean debugLocomotionInitialized;
+
+    /** Current segment of the debug locomotion loop, from {@code 0} to {@code 7}. */
+    private int debugSegment;
+
+    /** Distance already travelled in the current debug locomotion segment, in blocks. */
+    private double debugSegmentTravelled;
+
+    /** Entity X position at the end of the previous debug locomotion tick. */
+    private double debugLastX;
+
+    /** Entity Z position at the end of the previous debug locomotion tick. */
+    private double debugLastZ;
 
     /** GeckoLib animation factory for the humanoid controllers. */
     private final AnimationFactory factory = new AnimationFactory(this);
@@ -330,15 +367,84 @@ public class EntityHumanoid extends EntityLiving implements IAnimatable {
     }
 
     /**
-     * Updates server-side action expiry before living update processing.
+     * Updates server-side action expiry and the optional debug locomotion loop before living update processing.
      * Expired actions are cleared so clients stop the authored action clip and fall back to the remaining layers.
      */
     @Override
     public void onLivingUpdate() {
+        if (!this.world.isRemote && this.debugLocomotion && this.isEntityAlive()) {
+            this.prepareDebugLocomotion();
+        }
         super.onLivingUpdate();
-        if (!this.world.isRemote && this.activeAction != null &&
-                this.world.getTotalWorldTime() >= this.actionExpirationWorldTime) {
-            this.clearActiveAction();
+        if (!this.world.isRemote) {
+            if (this.debugLocomotion && this.isEntityAlive()) {
+                this.advanceDebugLocomotion();
+            }
+            if (this.activeAction != null && this.world.getTotalWorldTime() >= this.actionExpirationWorldTime) {
+                this.clearActiveAction();
+            }
+        }
+    }
+
+    /**
+     * Sets the body-relative velocity for the current segment of the debug locomotion loop.
+     * The entity's body yaw is kept fixed so strafing and backpedaling are not turned into forward movement.
+     */
+    private void prepareDebugLocomotion() {
+        if (!this.debugLocomotionInitialized) {
+            this.debugLocomotionInitialized = true;
+            this.debugSegment = 0;
+            this.debugSegmentTravelled = 0.0D;
+            this.debugLastX = this.posX;
+            this.debugLastZ = this.posZ;
+        }
+        this.rotationYawHead = this.rotationYaw;
+        this.renderYawOffset = this.rotationYaw;
+
+        double yawRadians = Math.toRadians(this.rotationYaw);
+        double forwardX = -Math.sin(yawRadians);
+        double forwardZ = Math.cos(yawRadians);
+        double leftX = Math.cos(yawRadians);
+        double leftZ = Math.sin(yawRadians);
+        double directionX;
+        double directionZ;
+        switch (this.debugSegment % 4) {
+            case 0:
+                directionX = forwardX;
+                directionZ = forwardZ;
+                break;
+            case 1:
+                directionX = -forwardX;
+                directionZ = -forwardZ;
+                break;
+            case 2:
+                directionX = leftX;
+                directionZ = leftZ;
+                break;
+            case 3:
+            default:
+                directionX = -leftX;
+                directionZ = -leftZ;
+                break;
+        }
+        double speed = this.debugSegment < 4 ? DEBUG_WALK_SPEED : DEBUG_RUN_SPEED;
+        this.motionX = directionX * speed;
+        this.motionZ = directionZ * speed;
+    }
+
+    /**
+     * Advances the debug locomotion loop by the distance actually moved since the previous tick.
+     * Starting a new segment resets its travelled distance and keeps the entity's body facing unchanged.
+     */
+    private void advanceDebugLocomotion() {
+        double deltaX = this.posX - this.debugLastX;
+        double deltaZ = this.posZ - this.debugLastZ;
+        this.debugLastX = this.posX;
+        this.debugLastZ = this.posZ;
+        this.debugSegmentTravelled += Math.sqrt(deltaX * deltaX + deltaZ * deltaZ);
+        if (this.debugSegmentTravelled >= DEBUG_SEGMENT_DISTANCE) {
+            this.debugSegment = (this.debugSegment + 1) % DEBUG_SEGMENT_COUNT;
+            this.debugSegmentTravelled = 0.0D;
         }
     }
 
@@ -366,6 +472,9 @@ public class EntityHumanoid extends EntityLiving implements IAnimatable {
         super.writeEntityToNBT(compound);
         compound.setString(NBT_TEXTURE_VARIANT, this.getTextureVariant());
         compound.setFloat(NBT_ENTITY_SCALE, this.getEntityScale());
+        if (this.debugLocomotion) {
+            compound.setBoolean(NBT_DEBUG_LOCOMOTION, true);
+        }
     }
 
     @Override
@@ -376,6 +485,10 @@ public class EntityHumanoid extends EntityLiving implements IAnimatable {
         }
         if (compound.hasKey(NBT_ENTITY_SCALE, Constants.NBT.TAG_ANY_NUMERIC)) {
             this.setEntityScale(compound.getFloat(NBT_ENTITY_SCALE));
+        }
+        if (compound.hasKey(NBT_DEBUG_LOCOMOTION, Constants.NBT.TAG_ANY_NUMERIC)) {
+            this.debugLocomotion = compound.getBoolean(NBT_DEBUG_LOCOMOTION);
+            this.debugLocomotionInitialized = false;
         }
     }
 }
