@@ -15,7 +15,8 @@ import supersymmetry.common.entities.humanoid.HumanoidDeathPool;
  * State is latched from compact entity data manager values: the selected death animation index is latched once the
  * entity dies, and the active action is updated when the synced action id or sequence changes. Entries are stored in a
  * weak-keyed map so they are released when the corresponding entity is removed and garbage collected; values do not
- * hold strong references to their entity key.
+ * hold strong references to their entity key. The map is only consulted when an entity does not yet carry its cached
+ * state reference, keeping synchronized map lookups off the render hot path.
  */
 public final class HumanoidAnimationState {
 
@@ -68,9 +69,15 @@ public final class HumanoidAnimationState {
      * @return the per-entity animation state
      */
     public static HumanoidAnimationState get(EntityHumanoid entity) {
-        synchronized (STATES) {
-            return STATES.computeIfAbsent(entity, key -> new HumanoidAnimationState());
+        HumanoidAnimationState state = entity.getClientAnimationState();
+        if (state != null) {
+            return state;
         }
+        synchronized (STATES) {
+            state = STATES.computeIfAbsent(entity, key -> new HumanoidAnimationState());
+        }
+        entity.setClientAnimationState(state);
+        return state;
     }
 
     /**
@@ -79,6 +86,9 @@ public final class HumanoidAnimationState {
      * @param entity the entity whose state should be discarded
      */
     public static void remove(EntityHumanoid entity) {
+        if (entity != null) {
+            entity.setClientAnimationState(null);
+        }
         synchronized (STATES) {
             STATES.remove(entity);
         }
@@ -89,6 +99,9 @@ public final class HumanoidAnimationState {
      */
     public static void clearAll() {
         synchronized (STATES) {
+            for (EntityHumanoid entity : STATES.keySet()) {
+                entity.setClientAnimationState(null);
+            }
             STATES.clear();
         }
     }

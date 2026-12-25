@@ -66,9 +66,10 @@ public final class HumanoidFallbackPose {
         }
 
         float partial = MathHelper.clamp(partialTicks, 0F, 1F);
-        for (GeoBone bone : rig.getPresentBones()) {
-            if (!mask.owns(rig.getPresentBoneSlot(bone))) {
-                resetToRest(bone);
+        int presentBoneCount = rig.getPresentBoneCount();
+        for (int i = 0; i < presentBoneCount; i++) {
+            if (!mask.owns(rig.getPresentBoneSlot(i))) {
+                resetToRest(rig.getPresentBone(i));
             }
         }
 

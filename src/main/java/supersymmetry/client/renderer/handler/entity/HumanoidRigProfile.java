@@ -110,6 +110,9 @@ public final class HumanoidRigProfile {
     /** Maps each present rig bone to its rig bone slot for allocation-free ownership checks. */
     private final Map<GeoBone, HumanoidBone> presentBoneSlots;
 
+    /** Present rig bone slots indexed in the same order as {@link #presentBones}, for allocation-free resets. */
+    private final HumanoidBone[] presentBoneSlotArray;
+
     /** Validation errors collected while resolving the model; empty when the rig is valid. */
     private final List<String> validationErrors;
 
@@ -178,14 +181,20 @@ public final class HumanoidRigProfile {
         this.legLeftLower = bones.get("leg_left_lower");
         this.legRightUpper = bones.get("leg_right_upper");
         this.legRightLower = bones.get("leg_right_lower");
-        this.presentBones = Collections.unmodifiableList(new ArrayList<>(bones.values()));
+        List<GeoBone> present = new ArrayList<>(bones.size());
+        HumanoidBone[] slotArray = new HumanoidBone[bones.size()];
         Map<GeoBone, HumanoidBone> boneSlots = new HashMap<>();
+        int boneIndex = 0;
         for (Map.Entry<String, GeoBone> entry : bones.entrySet()) {
             HumanoidBone slot = HumanoidBone.byName(entry.getKey());
+            present.add(entry.getValue());
+            slotArray[boneIndex++] = slot;
             if (slot != null) {
                 boneSlots.put(entry.getValue(), slot);
             }
         }
+        this.presentBones = Collections.unmodifiableList(present);
+        this.presentBoneSlotArray = slotArray;
         this.presentBoneSlots = Collections.unmodifiableMap(boneSlots);
         this.validationErrors = Collections.unmodifiableList(new ArrayList<>(errors));
         this.validationError = String.join("; ", this.validationErrors);
@@ -478,6 +487,35 @@ public final class HumanoidRigProfile {
      */
     public HumanoidBone getPresentBoneSlot(GeoBone bone) {
         return bone == null ? null : this.presentBoneSlots.get(bone);
+    }
+
+    /**
+     * Returns the number of required rig bones found in the model.
+     *
+     * @return the present bone count
+     */
+    public int getPresentBoneCount() {
+        return this.presentBoneSlotArray.length;
+    }
+
+    /**
+     * Returns a present rig bone by its index in {@link #getPresentBones()}.
+     *
+     * @param index the present bone index
+     * @return the present rig bone
+     */
+    public GeoBone getPresentBone(int index) {
+        return this.presentBones.get(index);
+    }
+
+    /**
+     * Returns the rig bone slot for a present rig bone index without a map lookup.
+     *
+     * @param index the present bone index
+     * @return the matching rig bone slot
+     */
+    public HumanoidBone getPresentBoneSlot(int index) {
+        return this.presentBoneSlotArray[index];
     }
 
     /**

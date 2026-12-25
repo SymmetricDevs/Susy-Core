@@ -152,9 +152,10 @@ public final class HumanoidLocomotionPose {
         if (mask.equals(HumanoidBoneMask.FULL_BODY)) {
             return;
         }
-        for (GeoBone bone : rig.getPresentBones()) {
-            if (!mask.owns(rig.getPresentBoneSlot(bone))) {
-                resetToRest(bone);
+        int presentBoneCount = rig.getPresentBoneCount();
+        for (int i = 0; i < presentBoneCount; i++) {
+            if (!mask.owns(rig.getPresentBoneSlot(i))) {
+                resetToRest(rig.getPresentBone(i));
             }
         }
 

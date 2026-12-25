@@ -12,7 +12,9 @@ import supersymmetry.common.entities.humanoid.EntityHumanoid;
  * Position changes are sampled once per client entity tick, projected onto the entity's body-facing basis and smoothed
  * for continuous blending. The gait phase advances by distance travelled in model space, divided by the current
  * stride length, so foot contact stays synchronized with ground speed. Entries are stored in a weak-keyed map and do
- * not hold strong references to entities; the map is cleared when a client world unloads.
+ * not hold strong references to entities; the map is cleared when a client world unloads. The map is only consulted
+ * when an entity does not yet carry its cached state reference, keeping synchronized map lookups off the render hot
+ * path.
  */
 public final class HumanoidLocomotionState {
 
@@ -77,9 +79,15 @@ public final class HumanoidLocomotionState {
      * @return the per-entity locomotion state
      */
     public static HumanoidLocomotionState get(EntityHumanoid entity) {
-        synchronized (STATES) {
-            return STATES.computeIfAbsent(entity, key -> new HumanoidLocomotionState());
+        HumanoidLocomotionState state = entity.getClientLocomotionState();
+        if (state != null) {
+            return state;
         }
+        synchronized (STATES) {
+            state = STATES.computeIfAbsent(entity, key -> new HumanoidLocomotionState());
+        }
+        entity.setClientLocomotionState(state);
+        return state;
     }
 
     /**
@@ -88,6 +96,9 @@ public final class HumanoidLocomotionState {
      * @param entity the entity whose state should be discarded
      */
     public static void remove(EntityHumanoid entity) {
+        if (entity != null) {
+            entity.setClientLocomotionState(null);
+        }
         synchronized (STATES) {
             STATES.remove(entity);
         }
@@ -98,6 +109,9 @@ public final class HumanoidLocomotionState {
      */
     public static void clearAll() {
         synchronized (STATES) {
+            for (EntityHumanoid entity : STATES.keySet()) {
+                entity.setClientLocomotionState(null);
+            }
             STATES.clear();
         }
     }

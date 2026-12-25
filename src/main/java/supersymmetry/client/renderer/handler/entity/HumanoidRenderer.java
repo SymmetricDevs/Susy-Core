@@ -6,6 +6,7 @@ import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.entity.RenderManager;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
+import net.minecraft.util.ResourceLocation;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL14;
@@ -189,61 +190,31 @@ public class HumanoidRenderer extends GeoEntityRenderer<EntityHumanoid> {
     private void renderEffectPasses(GeoModel model, EntityHumanoid animatable, float red, float green, float blue,
                                     float alpha, HumanoidTextureEffectPreset effect, float baseWeight,
                                     float effectWeight) {
-        boolean blendEnabled = GL11.glIsEnabled(GL11.GL_BLEND);
-        int blendSrcRgb = GL11.glGetInteger(GL14.GL_BLEND_SRC_RGB);
-        int blendDstRgb = GL11.glGetInteger(GL14.GL_BLEND_DST_RGB);
-        int blendSrcAlpha = GL11.glGetInteger(GL14.GL_BLEND_SRC_ALPHA);
-        int blendDstAlpha = GL11.glGetInteger(GL14.GL_BLEND_DST_ALPHA);
-        boolean alphaTestEnabled = GL11.glIsEnabled(GL11.GL_ALPHA_TEST);
-        boolean depthEnabled = GL11.glIsEnabled(GL11.GL_DEPTH_TEST);
-        int depthFunc = GL11.glGetInteger(GL11.GL_DEPTH_FUNC);
-        boolean depthMask = GL11.glGetBoolean(GL11.GL_DEPTH_WRITEMASK);
-        boolean polygonOffsetEnabled = GL11.glIsEnabled(GL11.GL_POLYGON_OFFSET_FILL);
+        ResourceLocation entityTexture = this.getEntityTexture(animatable);
+        // Save and restore the full GL attribute state with raw calls so no per-frame glGet* readbacks are required.
+        // Raw GL is used for the temporary state changes so the GlStateManager cache still matches the restored
+        // state when the attribute stack is popped.
+        GL11.glPushAttrib(GL11.GL_ALL_ATTRIB_BITS);
         try {
-            GlStateManager.enableBlend();
-            GlStateManager.tryBlendFuncSeparate(GlStateManager.SourceFactor.SRC_ALPHA,
-                    GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA, GlStateManager.SourceFactor.ONE,
-                    GlStateManager.DestFactor.ZERO);
-            GlStateManager.disableAlpha();
-            GlStateManager.enableDepth();
-            GlStateManager.depthFunc(GL11.GL_LEQUAL);
-            GlStateManager.depthMask(true);
+            GL11.glEnable(GL11.GL_BLEND);
+            GL14.glBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
+            GL11.glDisable(GL11.GL_ALPHA_TEST);
+            GL11.glEnable(GL11.GL_DEPTH_TEST);
+            GL11.glDepthFunc(GL11.GL_LEQUAL);
+            GL11.glDepthMask(true);
 
             if (baseWeight > 0.0F) {
-                Minecraft.getMinecraft().renderEngine.bindTexture(this.getEntityTexture(animatable));
+                Minecraft.getMinecraft().renderEngine.bindTexture(entityTexture);
                 drawModelPass(model, red, green, blue, alpha * baseWeight);
             }
 
             Minecraft.getMinecraft().renderEngine.bindTexture(effect.getTexture());
-            GlStateManager.enablePolygonOffset();
-            GlStateManager.doPolygonOffset(-1.0F, -1.0F);
+            GL11.glEnable(GL11.GL_POLYGON_OFFSET_FILL);
+            GL11.glPolygonOffset(-1.0F, -1.0F);
             drawModelPass(model, red, green, blue, alpha * effectWeight);
         } finally {
-            GlStateManager.doPolygonOffset(0.0F, 0.0F);
-            if (polygonOffsetEnabled) {
-                GlStateManager.enablePolygonOffset();
-            } else {
-                GlStateManager.disablePolygonOffset();
-            }
-            GlStateManager.depthMask(depthMask);
-            GlStateManager.depthFunc(depthFunc);
-            if (depthEnabled) {
-                GlStateManager.enableDepth();
-            } else {
-                GlStateManager.disableDepth();
-            }
-            if (alphaTestEnabled) {
-                GlStateManager.enableAlpha();
-            } else {
-                GlStateManager.disableAlpha();
-            }
-            GlStateManager.tryBlendFuncSeparate(blendSrcRgb, blendDstRgb, blendSrcAlpha, blendDstAlpha);
-            if (blendEnabled) {
-                GlStateManager.enableBlend();
-            } else {
-                GlStateManager.disableBlend();
-            }
-            Minecraft.getMinecraft().renderEngine.bindTexture(this.getEntityTexture(animatable));
+            GL11.glPopAttrib();
+            Minecraft.getMinecraft().renderEngine.bindTexture(entityTexture);
         }
     }
 

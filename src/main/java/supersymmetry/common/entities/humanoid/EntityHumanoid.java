@@ -20,6 +20,8 @@ import software.bernie.geckolib3.core.event.predicate.AnimationEvent;
 import software.bernie.geckolib3.core.manager.AnimationData;
 import software.bernie.geckolib3.core.manager.AnimationFactory;
 import supersymmetry.client.renderer.handler.entity.HumanoidAnimationState;
+import supersymmetry.client.renderer.handler.entity.HumanoidLocomotionState;
+import supersymmetry.client.renderer.handler.entity.HumanoidTextureEffectState;
 
 /**
  * Basic humanoid NPC entity.
@@ -160,6 +162,15 @@ public class EntityHumanoid extends EntityLiving implements IAnimatable {
     /** GeckoLib animation factory for the humanoid controllers. */
     private final AnimationFactory factory = new AnimationFactory(this);
 
+    /** Client-side cached animation state, or {@code null} until first requested. */
+    private transient HumanoidAnimationState clientAnimationState;
+
+    /** Client-side cached locomotion state, or {@code null} until first requested. */
+    private transient HumanoidLocomotionState clientLocomotionState;
+
+    /** Client-side cached texture effect state, or {@code null} until first requested. */
+    private transient HumanoidTextureEffectState clientTextureEffectState;
+
     /**
      * Creates a humanoid entity in the given world.
      *
@@ -247,6 +258,60 @@ public class EntityHumanoid extends EntityLiving implements IAnimatable {
     @Override
     public AnimationFactory getFactory() {
         return this.factory;
+    }
+
+    /**
+     * Returns the cached client-side animation state attached to this entity.
+     *
+     * @return the cached animation state, or {@code null} when it has not been created yet
+     */
+    public HumanoidAnimationState getClientAnimationState() {
+        return this.clientAnimationState;
+    }
+
+    /**
+     * Stores the client-side animation state attached to this entity.
+     *
+     * @param state the new cached animation state, or {@code null} to discard it
+     */
+    public void setClientAnimationState(HumanoidAnimationState state) {
+        this.clientAnimationState = state;
+    }
+
+    /**
+     * Returns the cached client-side locomotion state attached to this entity.
+     *
+     * @return the cached locomotion state, or {@code null} when it has not been created yet
+     */
+    public HumanoidLocomotionState getClientLocomotionState() {
+        return this.clientLocomotionState;
+    }
+
+    /**
+     * Stores the client-side locomotion state attached to this entity.
+     *
+     * @param state the new cached locomotion state, or {@code null} to discard it
+     */
+    public void setClientLocomotionState(HumanoidLocomotionState state) {
+        this.clientLocomotionState = state;
+    }
+
+    /**
+     * Returns the cached client-side texture effect state attached to this entity.
+     *
+     * @return the cached texture effect state, or {@code null} when it has not been created yet
+     */
+    public HumanoidTextureEffectState getClientTextureEffectState() {
+        return this.clientTextureEffectState;
+    }
+
+    /**
+     * Stores the client-side texture effect state attached to this entity.
+     *
+     * @param state the new cached texture effect state, or {@code null} to discard it
+     */
+    public void setClientTextureEffectState(HumanoidTextureEffectState state) {
+        this.clientTextureEffectState = state;
     }
 
     /**

@@ -11,7 +11,8 @@ import supersymmetry.common.entities.humanoid.HumanoidDeathPool;
  * The active effect preset is latched from the death pool entry selected by the synced death animation index, with
  * invalid or unknown presets falling back to no overlay pass. Entries are stored in a weak-keyed map so they are
  * released when the corresponding entity is removed and garbage collected; values do not hold strong references to
- * their entity key.
+ * their entity key. The map is only consulted when an entity does not yet carry its cached state reference, keeping
+ * synchronized map lookups off the render hot path.
  */
 public final class HumanoidTextureEffectState {
 
@@ -40,9 +41,15 @@ public final class HumanoidTextureEffectState {
      * @return the per-entity texture effect state
      */
     public static HumanoidTextureEffectState get(EntityHumanoid entity) {
-        synchronized (STATES) {
-            return STATES.computeIfAbsent(entity, key -> new HumanoidTextureEffectState());
+        HumanoidTextureEffectState state = entity.getClientTextureEffectState();
+        if (state != null) {
+            return state;
         }
+        synchronized (STATES) {
+            state = STATES.computeIfAbsent(entity, key -> new HumanoidTextureEffectState());
+        }
+        entity.setClientTextureEffectState(state);
+        return state;
     }
 
     /**
@@ -51,6 +58,9 @@ public final class HumanoidTextureEffectState {
      * @param entity the entity whose state should be discarded
      */
     public static void remove(EntityHumanoid entity) {
+        if (entity != null) {
+            entity.setClientTextureEffectState(null);
+        }
         synchronized (STATES) {
             STATES.remove(entity);
         }
@@ -61,6 +71,9 @@ public final class HumanoidTextureEffectState {
      */
     public static void clearAll() {
         synchronized (STATES) {
+            for (EntityHumanoid entity : STATES.keySet()) {
+                entity.setClientTextureEffectState(null);
+            }
             STATES.clear();
         }
     }
