@@ -271,7 +271,8 @@ public final class HumanoidRigProfile {
 
             float averageLegLength = (legLeftUpperLength + legLeftLowerLength + legRightUpperLength +
                     legRightLowerLength) * 0.25F;
-            gaitDefaults = new GaitDefaults(averageLegLength * 1.25F, averageLegLength * 1.9F,
+            // Walk stride is 50 percent longer and run stride is twice as long as the original reference ratios.
+            gaitDefaults = new GaitDefaults(averageLegLength * 1.875F, averageLegLength * 3.8F,
                     averageLegLength * 0.10F, averageLegLength * 0.16F);
         }
 

@@ -72,6 +72,15 @@ public final class HumanoidLocomotionPose {
     /** Extra pelvis lowering beyond the geometric stride reach offset, in model units, to keep IK targets reachable. */
     private static final float REACH_BOB_MARGIN = 0.20F;
 
+    /** Fraction of the walk gait cycle each foot spends on the ground. */
+    private static final float WALK_STANCE_FRACTION = 0.5F;
+
+    /**
+     * Fraction of the run gait cycle each foot spends on the ground.
+     * The longer run stride uses a shorter contact time and a flight phase to keep the foot sweep within leg reach.
+     */
+    private static final float RUN_STANCE_FRACTION = 0.25F;
+
     /** Leg swing amplitude at walk speed when foot IK is disabled, in radians. */
     private static final float WALK_LEG_SWING = 0.38F;
 
@@ -168,8 +177,10 @@ public final class HumanoidLocomotionPose {
                 (gait.getRunStrideLength() - gait.getWalkStrideLength()) * runWeight;
         float stepHeight = gait.getWalkStepHeight() +
                 (gait.getRunStepHeight() - gait.getWalkStepHeight()) * runWeight;
+        float stanceFraction = WALK_STANCE_FRACTION +
+                (RUN_STANCE_FRACTION - WALK_STANCE_FRACTION) * runWeight;
         float legLength = averageLegLength(rig);
-        float strideAmplitude = stride * 0.25F;
+        float strideAmplitude = stride * stanceFraction * 0.5F;
         float reachOffset;
         if (legLength > strideAmplitude) {
             reachOffset = legLength -
@@ -177,14 +188,13 @@ public final class HumanoidLocomotionPose {
         } else {
             reachOffset = legLength;
         }
-        float bobAmplitude = Math.max(stepHeight * 0.5F, reachOffset + REACH_BOB_MARGIN);
+        float reachDrop = reachOffset + REACH_BOB_MARGIN;
 
         float theta = TWO_PI * phase;
         float sinTheta = MathHelper.sin(theta);
         float cosTheta = MathHelper.cos(theta);
         float doubleSupport = 0.5F + 0.5F * MathHelper.cos(2.0F * theta);
-        float pelvisBob = -bobAmplitude * moveWeight * doubleSupport;
-        float pelvisSway = -MathHelper.sin(theta) * stepHeight * 0.25F * moveWeight;
+        float pelvisSway = -sinTheta * stepHeight * 0.25F * moveWeight;
 
         float directionX = 0.0F;
         float directionForward = 1.0F;
@@ -201,10 +211,23 @@ public final class HumanoidLocomotionPose {
         }
         float weightedAmplitude = strideAmplitude * moveWeight;
         float weightedStepHeight = stepHeight * moveWeight;
-        float strideOffsetLeft = gaitCurve(leftPhase) * weightedAmplitude;
-        float strideOffsetRight = gaitCurve(rightPhase) * weightedAmplitude;
-        float liftLeft = gaitLift(leftPhase) * weightedStepHeight;
-        float liftRight = gaitLift(rightPhase) * weightedStepHeight;
+        float strideOffsetLeft = gaitCurve(leftPhase, stanceFraction) * weightedAmplitude;
+        float strideOffsetRight = gaitCurve(rightPhase, stanceFraction) * weightedAmplitude;
+        float liftLeft = gaitLift(leftPhase, stanceFraction) * weightedStepHeight;
+        float liftRight = gaitLift(rightPhase, stanceFraction) * weightedStepHeight;
+
+        // Walking lowers the pelvis at double support where the feet are most spread. Running keeps a baseline
+        // lowering for its shorter stance and adds a smaller bob. The geometric clamp guarantees both IK legs can
+        // still reach their targets at every phase and blend weight.
+        float walkDrop = Math.max(stepHeight * 0.5F, reachDrop) * doubleSupport;
+        float runDrop = reachDrop + stepHeight * 0.25F * doubleSupport;
+        float blendedDrop = walkDrop + (runDrop - walkDrop) * runWeight;
+        float horizontalReach = Math.max(Math.abs(strideOffsetLeft), Math.abs(strideOffsetRight)) +
+                Math.abs(pelvisSway);
+        float requiredDrop = (horizontalReach < legLength
+                ? legLength - (float) Math.sqrt(legLength * legLength - horizontalReach * horizontalReach)
+                : legLength) + REACH_BOB_MARGIN * moveWeight;
+        float pelvisBob = -Math.max(blendedDrop * moveWeight, requiredDrop);
 
         float motionLateral = speed > 1.0E-4F ? strafe / speed : 0.0F;
         float motionForward = speed > 1.0E-4F ? forward / speed : 0.0F;
@@ -275,35 +298,37 @@ public final class HumanoidLocomotionPose {
 
     /**
      * Returns the normalized forward foot offset for a leg phase.
-     * During the stance half-cycle the foot moves linearly backward relative to the body, matching the distance
-     * travelled by the entity so planted feet do not slide. During the swing half-cycle it moves smoothly forward
-     * again using a cubic smooth step.
+     * During the stance fraction of the cycle the foot moves linearly backward relative to the body, matching the
+     * distance travelled by the entity so planted feet do not slide. During the swing remainder it moves smoothly
+     * forward again using a cubic smooth step.
      *
-     * @param legPhase the wrapped leg phase in the range {@code [0, 1)}
+     * @param legPhase       the wrapped leg phase in the range {@code [0, 1)}
+     * @param stanceFraction the fraction of the cycle the foot spends in stance
      * @return the normalized offset in the range {@code [-1, 1]}, positive toward the movement direction
      */
-    private static float gaitCurve(float legPhase) {
-        if (legPhase < 0.5F) {
-            return 1.0F - 4.0F * legPhase;
+    private static float gaitCurve(float legPhase, float stanceFraction) {
+        if (legPhase < stanceFraction) {
+            return 1.0F - 2.0F * legPhase / stanceFraction;
         }
-        float t = (legPhase - 0.5F) * 2.0F;
-        float smooth = t * t * (3.0F - 2.0F * t);
+        float swing = (legPhase - stanceFraction) / (1.0F - stanceFraction);
+        float smooth = swing * swing * (3.0F - 2.0F * swing);
         return 2.0F * smooth - 1.0F;
     }
 
     /**
      * Returns the normalized foot lift for a leg phase.
-     * The foot stays on the ground during stance and rises in a smooth sine arc during swing.
+     * The foot stays on the ground during stance and rises in a smooth sine arc during the swing remainder.
      *
-     * @param legPhase the wrapped leg phase in the range {@code [0, 1)}
+     * @param legPhase       the wrapped leg phase in the range {@code [0, 1)}
+     * @param stanceFraction the fraction of the cycle the foot spends in stance
      * @return the lift factor in the range {@code [0, 1]}
      */
-    private static float gaitLift(float legPhase) {
-        if (legPhase < 0.5F) {
+    private static float gaitLift(float legPhase, float stanceFraction) {
+        if (legPhase < stanceFraction) {
             return 0.0F;
         }
-        float t = (legPhase - 0.5F) * 2.0F;
-        return MathHelper.sin((float) Math.PI * t);
+        float swing = (legPhase - stanceFraction) / (1.0F - stanceFraction);
+        return MathHelper.sin((float) Math.PI * swing);
     }
 
     /**
