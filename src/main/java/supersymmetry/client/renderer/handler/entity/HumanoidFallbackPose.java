@@ -5,12 +5,15 @@ import net.minecraft.util.math.MathHelper;
 import software.bernie.geckolib3.core.snapshot.BoneSnapshot;
 import software.bernie.geckolib3.geo.render.built.GeoBone;
 import supersymmetry.common.entities.humanoid.EntityHumanoid;
+import supersymmetry.common.entities.humanoid.HumanoidBone;
+import supersymmetry.common.entities.humanoid.HumanoidBoneMask;
 
 /**
  * Vanilla-style fallback pose for humanoid entities.
  * Applies classic biped sine limb swing, head look and a simple forward torso tilt directly to the GeckoLib rig. It is
  * used when fallback rendering is selected or when rig validation fails. The pose is written absolutely from the
- * bones rest snapshots each call, so it is the same if an entity is rendered multiple times in one frame.
+ * bones rest snapshots each call, so it is the same if an entity is rendered multiple times in one frame. Bones owned
+ * by an active authored clip are left untouched so the authored clip layer keeps priority over fallback motion.
  */
 public final class HumanoidFallbackPose {
 
@@ -29,19 +32,44 @@ public final class HumanoidFallbackPose {
     /** Forward torso lean per unit of limb swing amount, in radians. */
     private static final float LEAN_AMPLITUDE = 0.08F;
 
+    /**
+     * Utility class constructor.
+     */
     private HumanoidFallbackPose() {}
 
     /**
-     * Applies the vanilla-style fallback pose to the given rig.
+     * Applies the vanilla-style fallback pose to all present rig bones.
      *
      * @param rig          the resolved humanoid rig profile
      * @param entity       the rendered humanoid entity
      * @param partialTicks the render partial tick time
      */
     public static void apply(HumanoidRigProfile rig, EntityHumanoid entity, float partialTicks) {
+        apply(rig, entity, partialTicks, HumanoidBoneMask.NONE);
+    }
+
+    /**
+     * Applies the vanilla-style fallback pose to rig bones not owned by the active authored clip layer.
+     * Full-body ownership masks skip the fallback layer entirely. Unowned bones are reset to their rest transforms
+     * and then receive the fallback pose, while owned bones keep the transforms written by GeckoLib.
+     *
+     * @param rig          the resolved humanoid rig profile
+     * @param entity       the rendered humanoid entity
+     * @param partialTicks the render partial tick time
+     * @param ownedMask    the bones owned by the active authored clip layer
+     */
+    public static void apply(HumanoidRigProfile rig, EntityHumanoid entity, float partialTicks,
+                             HumanoidBoneMask ownedMask) {
+        HumanoidBoneMask mask = ownedMask == null ? HumanoidBoneMask.NONE : ownedMask;
+        if (mask.equals(HumanoidBoneMask.FULL_BODY)) {
+            return;
+        }
+
         float partial = MathHelper.clamp(partialTicks, 0F, 1F);
         for (GeoBone bone : rig.getPresentBones()) {
-            resetToRest(bone);
+            if (!mask.owns(rig.getPresentBoneSlot(bone))) {
+                resetToRest(bone);
+            }
         }
 
         float limbSwingAmount = 0F;
@@ -62,19 +90,19 @@ public final class HumanoidFallbackPose {
         float leftArmSwing = MathHelper.cos(swing) * ARM_SWING_AMPLITUDE * limbSwingAmount;
         float rightArmSwing = MathHelper.cos(swing + (float) Math.PI) * ARM_SWING_AMPLITUDE * limbSwingAmount;
 
-        addRotationX(rig.getLegLeftUpper(), legSwing);
-        addRotationX(rig.getLegRightUpper(), rightLegSwing);
-        addRotationX(rig.getArmLeftUpper(), leftArmSwing);
-        addRotationX(rig.getArmRightUpper(), rightArmSwing);
+        addRotationX(mask, rig.getLegLeftUpper(), HumanoidBone.LEG_LEFT_UPPER, legSwing);
+        addRotationX(mask, rig.getLegRightUpper(), HumanoidBone.LEG_RIGHT_UPPER, rightLegSwing);
+        addRotationX(mask, rig.getArmLeftUpper(), HumanoidBone.ARM_LEFT_UPPER, leftArmSwing);
+        addRotationX(mask, rig.getArmRightUpper(), HumanoidBone.ARM_RIGHT_UPPER, rightArmSwing);
 
         float bodyYaw = interpolateYaw(entity.prevRenderYawOffset, entity.renderYawOffset, partial);
         float headYaw = interpolateYaw(entity.prevRotationYawHead, entity.rotationYawHead, partial);
         float netHeadYaw = MathHelper.wrapDegrees(headYaw - bodyYaw);
         float headPitch = entity.prevRotationPitch + (entity.rotationPitch - entity.prevRotationPitch) * partial;
-        addRotationX(rig.getHead(), -headPitch * DEGREES_TO_RADIANS);
-        addRotationY(rig.getHead(), -netHeadYaw * DEGREES_TO_RADIANS);
+        addRotationX(mask, rig.getHead(), HumanoidBone.HEAD, -headPitch * DEGREES_TO_RADIANS);
+        addRotationY(mask, rig.getHead(), HumanoidBone.HEAD, -netHeadYaw * DEGREES_TO_RADIANS);
 
-        addRotationX(rig.getTorsoMiddle(), -LEAN_AMPLITUDE * limbSwingAmount);
+        addRotationX(mask, rig.getTorsoMiddle(), HumanoidBone.TORSO_MIDDLE, -LEAN_AMPLITUDE * limbSwingAmount);
     }
 
     /**
@@ -99,25 +127,29 @@ public final class HumanoidFallbackPose {
     }
 
     /**
-     * Adds a rotation around the x axis to a bone, if present.
+     * Adds a rotation around the x axis to an unowned bone, if present.
      *
+     * @param mask    the active authored clip ownership mask
      * @param bone    the bone to modify, or {@code null}
+     * @param slot    the rig bone slot represented by {@code bone}
      * @param radians the rotation to add in radians
      */
-    private static void addRotationX(GeoBone bone, float radians) {
-        if (bone != null) {
+    private static void addRotationX(HumanoidBoneMask mask, GeoBone bone, HumanoidBone slot, float radians) {
+        if (bone != null && !mask.owns(slot)) {
             bone.setRotationX(bone.getRotationX() + radians);
         }
     }
 
     /**
-     * Adds a rotation around the y axis to a bone, if present.
+     * Adds a rotation around the y axis to an unowned bone, if present.
      *
+     * @param mask    the active authored clip ownership mask
      * @param bone    the bone to modify, or {@code null}
+     * @param slot    the rig bone slot represented by {@code bone}
      * @param radians the rotation to add in radians
      */
-    private static void addRotationY(GeoBone bone, float radians) {
-        if (bone != null) {
+    private static void addRotationY(HumanoidBoneMask mask, GeoBone bone, HumanoidBone slot, float radians) {
+        if (bone != null && !mask.owns(slot)) {
             bone.setRotationY(bone.getRotationY() + radians);
         }
     }

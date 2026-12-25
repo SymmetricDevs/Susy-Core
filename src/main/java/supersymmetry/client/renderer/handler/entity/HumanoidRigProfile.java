@@ -12,6 +12,8 @@ import software.bernie.geckolib3.geo.render.built.GeoCube;
 import software.bernie.geckolib3.geo.render.built.GeoModel;
 import software.bernie.geckolib3.geo.render.built.GeoQuad;
 import software.bernie.geckolib3.geo.render.built.GeoVertex;
+import supersymmetry.common.entities.humanoid.HumanoidBone;
+import supersymmetry.common.entities.humanoid.HumanoidDeathPool;
 
 /**
  * Immutable, resolved description of the shared humanoid rig.
@@ -105,6 +107,9 @@ public final class HumanoidRigProfile {
     /** All required bones that were found in the model, in rig-contract order. */
     private final List<GeoBone> presentBones;
 
+    /** Maps each present rig bone to its rig bone slot for allocation-free ownership checks. */
+    private final Map<GeoBone, HumanoidBone> presentBoneSlots;
+
     /** Validation errors collected while resolving the model; empty when the rig is valid. */
     private final List<String> validationErrors;
 
@@ -138,6 +143,9 @@ public final class HumanoidRigProfile {
     /** Angular limits for the upper torso section. */
     private final TorsoLimits torsoUpperLimits;
 
+    /** Ordered death clip pool associated with this rig. */
+    private final HumanoidDeathPool deathPool;
+
     /**
      * Creates a resolved rig profile.
      *
@@ -151,10 +159,12 @@ public final class HumanoidRigProfile {
      * @param torsoLowerLimits  lower-torso angular limits
      * @param torsoMiddleLimits middle-torso angular limits
      * @param torsoUpperLimits  upper-torso angular limits
+     * @param deathPool         death clip pool associated with this rig
      */
     private HumanoidRigProfile(Map<String, GeoBone> bones, List<String> errors, Limb armLeft, Limb armRight,
                                Limb legLeft, Limb legRight, GaitDefaults gaitDefaults, TorsoLimits torsoLowerLimits,
-                               TorsoLimits torsoMiddleLimits, TorsoLimits torsoUpperLimits) {
+                               TorsoLimits torsoMiddleLimits, TorsoLimits torsoUpperLimits,
+                               HumanoidDeathPool deathPool) {
         this.root = bones.get("root");
         this.torsoLower = bones.get("torso_lower");
         this.torsoMiddle = bones.get("torso_middle");
@@ -169,6 +179,14 @@ public final class HumanoidRigProfile {
         this.legRightUpper = bones.get("leg_right_upper");
         this.legRightLower = bones.get("leg_right_lower");
         this.presentBones = Collections.unmodifiableList(new ArrayList<>(bones.values()));
+        Map<GeoBone, HumanoidBone> boneSlots = new HashMap<>();
+        for (Map.Entry<String, GeoBone> entry : bones.entrySet()) {
+            HumanoidBone slot = HumanoidBone.byName(entry.getKey());
+            if (slot != null) {
+                boneSlots.put(entry.getValue(), slot);
+            }
+        }
+        this.presentBoneSlots = Collections.unmodifiableMap(boneSlots);
         this.validationErrors = Collections.unmodifiableList(new ArrayList<>(errors));
         this.validationError = String.join("; ", this.validationErrors);
         this.valid = this.validationErrors.isEmpty();
@@ -180,15 +198,27 @@ public final class HumanoidRigProfile {
         this.torsoLowerLimits = torsoLowerLimits;
         this.torsoMiddleLimits = torsoMiddleLimits;
         this.torsoUpperLimits = torsoUpperLimits;
+        this.deathPool = deathPool;
     }
 
     /**
-     * Resolves the rig contract and measurements from a loaded GeckoLib model.
+     * Resolves the rig contract and measurements from a loaded GeckoLib model using the shared humanoid death pool.
      *
      * @param model the loaded model to inspect
      * @return the resolved profile, which may be invalid if validation failed
      */
     public static HumanoidRigProfile resolve(GeoModel model) {
+        return resolve(model, HumanoidDeathPool.shared());
+    }
+
+    /**
+     * Resolves the rig contract and measurements from a loaded GeckoLib model with a specific death clip pool.
+     *
+     * @param model     the loaded model to inspect
+     * @param deathPool the ordered death clip pool associated with the rig
+     * @return the resolved profile, which may be invalid if validation failed
+     */
+    public static HumanoidRigProfile resolve(GeoModel model, HumanoidDeathPool deathPool) {
         Map<String, List<GeoBone>> collected = new HashMap<>();
         for (GeoBone topLevelBone : model.topLevelBones) {
             collectBones(topLevelBone, collected);
@@ -246,7 +276,8 @@ public final class HumanoidRigProfile {
         }
 
         return new HumanoidRigProfile(found, errors, armLeft, armRight, legLeft, legRight, gaitDefaults,
-                DEFAULT_TORSO_LOWER_LIMITS, DEFAULT_TORSO_MIDDLE_LIMITS, DEFAULT_TORSO_UPPER_LIMITS);
+                DEFAULT_TORSO_LOWER_LIMITS, DEFAULT_TORSO_MIDDLE_LIMITS, DEFAULT_TORSO_UPPER_LIMITS,
+                deathPool == null ? HumanoidDeathPool.shared() : deathPool);
     }
 
     /**
@@ -439,6 +470,16 @@ public final class HumanoidRigProfile {
     }
 
     /**
+     * Returns the rig bone slot represented by a present bone.
+     *
+     * @param bone a present rig bone
+     * @return the matching rig bone slot, or {@code null} when the bone is not part of the rig contract
+     */
+    public HumanoidBone getPresentBoneSlot(GeoBone bone) {
+        return bone == null ? null : this.presentBoneSlots.get(bone);
+    }
+
+    /**
      * Returns the root bone.
      *
      * @return the root bone, or {@code null} when missing
@@ -625,6 +666,15 @@ public final class HumanoidRigProfile {
      */
     public TorsoLimits getTorsoUpperLimits() {
         return this.torsoUpperLimits;
+    }
+
+    /**
+     * Returns the ordered death clip pool associated with this rig.
+     *
+     * @return the death clip pool
+     */
+    public HumanoidDeathPool getDeathPool() {
+        return this.deathPool;
     }
 
     /**

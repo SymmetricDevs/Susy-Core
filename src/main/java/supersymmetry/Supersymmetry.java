@@ -162,6 +162,7 @@ public class Supersymmetry {
 
         event.registerServerCommand(new CommandFactionHate());
         event.registerServerCommand(new CommandOwnership());
+        event.registerServerCommand(new CommandHumanoidAction());
     }
 
     @Mod.EventHandler

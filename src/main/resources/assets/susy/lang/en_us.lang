@@ -3048,3 +3048,9 @@ susy.shell.tooltip.diagnostic=- %s
 
 susy.blueprint.tooltip.invalid_blueprint=Invalid blueprint
 susy.blueprint.tooltip.shell_type=Type: %s %s
+
+#Humanoid commands
+susy.command.humanoid.action.usage=/humanoidaction <action> [selector]
+susy.command.humanoid.action.unknown=Unknown humanoid action: %s
+susy.command.humanoid.action.none=No living humanoid entity could start that action.
+susy.command.humanoid.action.success=Started humanoid action %s on %d entities.

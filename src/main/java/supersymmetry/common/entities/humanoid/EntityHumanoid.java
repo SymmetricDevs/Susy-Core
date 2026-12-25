@@ -8,39 +8,93 @@ import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.network.datasync.DataParameter;
 import net.minecraft.network.datasync.DataSerializers;
 import net.minecraft.network.datasync.EntityDataManager;
+import net.minecraft.util.DamageSource;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.world.World;
 import net.minecraftforge.common.util.Constants;
 
 import software.bernie.geckolib3.core.IAnimatable;
+import software.bernie.geckolib3.core.PlayState;
+import software.bernie.geckolib3.core.controller.AnimationController;
+import software.bernie.geckolib3.core.event.predicate.AnimationEvent;
 import software.bernie.geckolib3.core.manager.AnimationData;
 import software.bernie.geckolib3.core.manager.AnimationFactory;
+import supersymmetry.client.renderer.handler.entity.HumanoidAnimationState;
 
 /**
  * Basic humanoid NPC entity.
  * This is meant to be used as a base class for fancy NPCs, or for development testing purposes. Entities share the
- * humanoid rig and geometry, and vary by synced texture variant and per-entity render scale.
+ * humanoid rig and geometry, and vary by synced texture variant and per-entity render scale. Authored GeckoLib clips
+ * are used for full-body deaths and masked actions, with their discrete state synchronized through the entity data
+ * manager.
  */
 public class EntityHumanoid extends EntityLiving implements IAnimatable {
 
     /** Default texture variant used when none is specified. */
     public static final String DEFAULT_TEXTURE_VARIANT = "humanoid";
+
+    /** Minimum allowed per-entity render scale multiplier. */
     public static final float MIN_ENTITY_SCALE = 0.125F;
+
+    /** Maximum allowed per-entity render scale multiplier. */
     public static final float MAX_ENTITY_SCALE = 8.0F;
+
     /** Pattern matching allowed texture variant path characters. */
     private static final Pattern TEXTURE_VARIANT_PATTERN = Pattern.compile("[a-z0-9_./-]+");
+
     /** Synced texture variant name used to resolve this entity's texture. */
     private static final DataParameter<String> TEXTURE_VARIANT = EntityDataManager
             .createKey(EntityHumanoid.class, DataSerializers.STRING);
+
     /** Synced per-entity global render scale multiplier. */
     private static final DataParameter<Float> ENTITY_SCALE = EntityDataManager.createKey(EntityHumanoid.class,
             DataSerializers.FLOAT);
+
+    /** Synced id of the classified death cause, encoded as a small byte. */
+    private static final DataParameter<Byte> DEATH_CAUSE = EntityDataManager.createKey(EntityHumanoid.class,
+            DataSerializers.BYTE);
+
+    /** Synced selected death pool index, or {@code -1} before a death selection has been made. */
+    private static final DataParameter<Byte> DEATH_ANIMATION_INDEX = EntityDataManager.createKey(EntityHumanoid.class,
+            DataSerializers.BYTE);
+
+    /** Synced numeric id of the active action, or {@code -1} when no action is active. */
+    private static final DataParameter<Byte> ACTION_ID = EntityDataManager.createKey(EntityHumanoid.class,
+            DataSerializers.BYTE);
+
+    /** Synced byte sequence incremented on every action start so repeated actions restart on clients. */
+    private static final DataParameter<Byte> ACTION_SEQUENCE = EntityDataManager.createKey(EntityHumanoid.class,
+            DataSerializers.BYTE);
+
+    /** NBT key storing the texture variant. */
     private static final String NBT_TEXTURE_VARIANT = "TextureVariant";
+
+    /** NBT key storing the per-entity scale. */
     private static final String NBT_ENTITY_SCALE = "EntityScale";
+
+    /** Entity collision width in blocks. */
     private static final float WIDTH = 0.6F;
+
+    /** Entity collision height in blocks. */
     private static final float HEIGHT = 1.8F;
+
+    /** Server-side action currently playing, or {@code null} when no action is active. */
+    private HumanoidActionDefinition activeAction;
+
+    /** Server-side world time at which the active action expires, or {@code -1} when no action is active. */
+    private long actionExpirationWorldTime = -1L;
+
+    /** Server-side byte sequence counter incremented whenever an action is started. */
+    private byte actionSequenceCounter;
+
+    /** GeckoLib animation factory for the humanoid controllers. */
     private final AnimationFactory factory = new AnimationFactory(this);
 
+    /**
+     * Creates a humanoid entity in the given world.
+     *
+     * @param worldIn the world the entity belongs to
+     */
     public EntityHumanoid(World worldIn) {
         super(worldIn);
         this.setSize(WIDTH, HEIGHT);
@@ -52,10 +106,73 @@ public class EntityHumanoid extends EntityLiving implements IAnimatable {
         super.entityInit();
         this.dataManager.register(TEXTURE_VARIANT, DEFAULT_TEXTURE_VARIANT);
         this.dataManager.register(ENTITY_SCALE, 1.0F);
+        this.dataManager.register(DEATH_CAUSE, (byte) 0);
+        this.dataManager.register(DEATH_ANIMATION_INDEX, (byte) -1);
+        this.dataManager.register(ACTION_ID, (byte) -1);
+        this.dataManager.register(ACTION_SEQUENCE, (byte) 0);
     }
 
+    /**
+     * Registers the GeckoLib controllers for the authored death and action clip layers.
+     *
+     * @param animationData the entity's animation data
+     */
     @Override
-    public void registerControllers(AnimationData animationData) {}
+    public void registerControllers(AnimationData animationData) {
+        animationData.addAnimationController(
+                new AnimationController<EntityHumanoid>(this, "death", 0.0F, this::deathPredicate));
+        animationData.addAnimationController(
+                new AnimationController<EntityHumanoid>(this, "action", 0.0F, this::actionPredicate));
+    }
+
+    /**
+     * Evaluates the authored death clip controller.
+     * The controller resolves the latched death animation index against the ordered death pool and keeps the
+     * selected clip requested until the entity is removed or revived.
+     *
+     * @param event the GeckoLib animation event
+     * @return {@code CONTINUE} while a death clip is active, otherwise {@code STOP}
+     */
+    private PlayState deathPredicate(AnimationEvent<EntityHumanoid> event) {
+        EntityHumanoid entity = event.getAnimatable();
+        HumanoidAnimationState state = HumanoidAnimationState.get(entity);
+        state.updateFromEntity(entity);
+        if (!state.isDeathActive()) {
+            return PlayState.STOP;
+        }
+        HumanoidDeathPool.Entry entry = entity.getDeathPool().resolveEntry(state.getDeathAnimationIndex());
+        if (entry == null) {
+            return PlayState.STOP;
+        }
+        event.getController().setAnimation(state.getDeathAnimationBuilder(entry.getClipName()));
+        return PlayState.CONTINUE;
+    }
+
+    /**
+     * Evaluates the authored action clip controller.
+     * Action clips are suppressed while a death clip is active; repeated starts of the same action force a controller
+     * reload so the clip restarts from the beginning.
+     *
+     * @param event the GeckoLib animation event
+     * @return {@code CONTINUE} while an action is active, otherwise {@code STOP}
+     */
+    private PlayState actionPredicate(AnimationEvent<EntityHumanoid> event) {
+        EntityHumanoid entity = event.getAnimatable();
+        HumanoidAnimationState state = HumanoidAnimationState.get(entity);
+        state.updateFromEntity(entity);
+        if (state.isDeathActive()) {
+            return PlayState.STOP;
+        }
+        HumanoidActionDefinition action = state.getActiveAction();
+        if (action == null) {
+            return PlayState.STOP;
+        }
+        if (state.consumeActionRestart()) {
+            event.getController().markNeedsReload();
+        }
+        event.getController().setAnimation(state.getActionAnimationBuilder(action));
+        return PlayState.CONTINUE;
+    }
 
     @Override
     public AnimationFactory getFactory() {
@@ -98,10 +215,20 @@ public class EntityHumanoid extends EntityLiving implements IAnimatable {
         return normalized;
     }
 
+    /**
+     * Returns the synced per-entity render scale multiplier.
+     *
+     * @return the render scale multiplier
+     */
     public float getEntityScale() {
         return this.dataManager.get(ENTITY_SCALE);
     }
 
+    /**
+     * Sets the synced per-entity render scale multiplier.
+     *
+     * @param scale the desired scale; non-finite values fall back to {@code 1} and values are clamped
+     */
     public void setEntityScale(float scale) {
         this.dataManager.set(ENTITY_SCALE, sanitizeEntityScale(scale));
     }
@@ -117,6 +244,121 @@ public class EntityHumanoid extends EntityLiving implements IAnimatable {
             return 1.0F;
         }
         return MathHelper.clamp(scale, MIN_ENTITY_SCALE, MAX_ENTITY_SCALE);
+    }
+
+    /**
+     * Returns the classified death cause synced for this entity.
+     *
+     * @return the classified death cause, or {@link HumanoidDeathCause#UNKNOWN} when unset or invalid
+     */
+    public HumanoidDeathCause getDeathCause() {
+        return HumanoidDeathCause.fromId(this.dataManager.get(DEATH_CAUSE));
+    }
+
+    /**
+     * Returns the server-selected death pool index synced for this entity.
+     *
+     * @return the death pool index, or {@code -1} before death selection
+     */
+    public int getDeathAnimationIndex() {
+        return this.dataManager.get(DEATH_ANIMATION_INDEX);
+    }
+
+    /**
+     * Returns the ordered death clip pool used for server selection and client resolution.
+     *
+     * @return the humanoid death pool
+     */
+    public HumanoidDeathPool getDeathPool() {
+        return HumanoidDeathPool.shared();
+    }
+
+    /**
+     * Returns the synced numeric id of the currently active action.
+     *
+     * @return the active action numeric id, or {@code -1} when no action is active
+     */
+    public int getSyncedActionId() {
+        return this.dataManager.get(ACTION_ID);
+    }
+
+    /**
+     * Returns the synced action start sequence used by clients to detect repeated starts of the same action.
+     *
+     * @return the signed byte action sequence value
+     */
+    public int getSyncedActionSequence() {
+        return this.dataManager.get(ACTION_SEQUENCE);
+    }
+
+    /**
+     * Starts an authored action on server side, replacing any active action.
+     *
+     * @param action the action definition to start
+     * @return {@code true} when the action was started on the server
+     */
+    public boolean startAction(HumanoidActionDefinition action) {
+        if (action == null || this.world == null || this.world.isRemote || this.dead || this.getHealth() <= 0.0F) {
+            return false;
+        }
+        this.activeAction = action;
+        this.actionExpirationWorldTime = this.world.getTotalWorldTime() + action.getDurationTicks();
+        this.actionSequenceCounter = (byte) (this.actionSequenceCounter + 1);
+        this.dataManager.set(ACTION_ID, (byte) action.getNumericId());
+        this.dataManager.set(ACTION_SEQUENCE, this.actionSequenceCounter);
+        return true;
+    }
+
+    /**
+     * Returns whether this entity currently has an active server-side action.
+     *
+     * @return {@code true} when an action is active
+     */
+    public boolean isActionActive() {
+        return this.activeAction != null;
+    }
+
+    /**
+     * Clears the active action on server side and syncs the cleared action id to clients.
+     */
+    private void clearActiveAction() {
+        this.activeAction = null;
+        this.actionExpirationWorldTime = -1L;
+        if (this.world != null && !this.world.isRemote) {
+            this.dataManager.set(ACTION_ID, (byte) -1);
+        }
+    }
+
+    /**
+     * Updates server-side action expiry before living update processing.
+     * Expired actions are cleared so clients stop the authored action clip and fall back to the remaining layers.
+     */
+    @Override
+    public void onLivingUpdate() {
+        super.onLivingUpdate();
+        if (!this.world.isRemote && this.activeAction != null &&
+                this.world.getTotalWorldTime() >= this.actionExpirationWorldTime) {
+            this.clearActiveAction();
+        }
+    }
+
+    /**
+     * Classifies the lethal damage source and selects a death animation index on server side, then syncs both as
+     * compact entity data values. Client-side status updates and duplicate calls do not overwrite the selection.
+     *
+     * @param cause the lethal damage source
+     */
+    @Override
+    public void onDeath(DamageSource cause) {
+        boolean wasDead = this.dead;
+        super.onDeath(cause);
+        if (!wasDead && this.dead && this.world != null && !this.world.isRemote) {
+            this.clearActiveAction();
+            HumanoidDeathCause classified = HumanoidDeathCause.fromDamageSource(cause);
+            int selectedIndex = this.getDeathPool().selectIndex(this.world.rand, classified);
+            this.dataManager.set(DEATH_CAUSE, (byte) classified.getId());
+            this.dataManager.set(DEATH_ANIMATION_INDEX, (byte) selectedIndex);
+        }
     }
 
     @Override
