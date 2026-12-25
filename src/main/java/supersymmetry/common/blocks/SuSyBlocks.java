@@ -53,7 +53,6 @@ import supersymmetry.common.blocks.active.BlockInvertedActiveWireCoil;
 import supersymmetry.common.blocks.bmrf.*;
 import supersymmetry.common.blocks.rocketry.*;
 import supersymmetry.common.blocks.vehicles.BlockKirovInterior;
-import supersymmetry.common.blocks.warfare.BlockIronCurtainCasing;
 import supersymmetry.common.item.SuSyMetaItems;
 import supersymmetry.common.tileentities.SuSyTileEntities;
 
@@ -205,7 +204,6 @@ public class SuSyBlocks {
     public static BlockKirovInterior KIROV_INTERIOR;
 
     public static ArrayList<VariantBlock<?>> susyBlocks;
-    public static BlockIronCurtainCasing IRON_CURTAIN_CASING;
 
     public static void init() {
         for (SusyStoneVariantBlock.StoneVariant shape : SusyStoneVariantBlock.StoneVariant.values()) {
