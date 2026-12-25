@@ -43,7 +43,6 @@ import supersymmetry.api.items.CargoItemStackHandler;
 import supersymmetry.api.rocketry.ICargoInventory;
 import supersymmetry.api.space.Planetoid;
 import supersymmetry.api.space.dimension.WorldProviderSpace;
-import supersymmetry.api.warfare.simulation.GlobalClock;
 import supersymmetry.common.entities.EntityAbstractRocket;
 import supersymmetry.common.entities.EntityDropPod;
 import supersymmetry.common.entities.EntityEarthLandingSystem;
@@ -55,8 +54,6 @@ import supersymmetry.common.item.SuSyArmorItem;
 import supersymmetry.common.network.SPacketFirstJoin;
 import supersymmetry.common.rocketry.LanderSpawnEntry;
 import supersymmetry.common.rocketry.LanderSpawnQueue;
-import supersymmetry.common.sound.SoundPropagation;
-import supersymmetry.common.warfare.simulations.Simulations;
 import supersymmetry.common.world.PlanetoidHandler;
 import supersymmetry.common.world.WorldProviderPlanet;
 import supersymmetry.common.world.atmosphere.AtmosphereWorldData;
@@ -100,8 +97,7 @@ public class EventHandlers {
 
     @SubscribeEvent
     public static void onWorldLoad(WorldEvent.Load event) {
-        World world = event.getWorld();
-        GameRules gameRules = world.getGameRules();
+        GameRules gameRules = event.getWorld().getGameRules();
 
         if (!gameRules.hasRule("doInvasions")) {
             gameRules.addGameRule("doInvasions", "true", GameRules.ValueType.BOOLEAN_VALUE);
@@ -114,35 +110,6 @@ public class EventHandlers {
         if (!gameRules.hasRule("factionTagger")) {
             gameRules.addGameRule("factionTagger", "false", GameRules.ValueType.BOOLEAN_VALUE);
         }
-
-        if (!world.isRemote) {
-            // The clock lives in the overworld's map storage and must exist before any simulation
-            // loaded from that world is reconstructed
-            if (world.provider.getDimension() == 0) {
-                GlobalClock.load(world);
-            }
-            // Load existing simulation data, or create it the first time this world is loaded
-            Simulations.get(world);
-        }
-    }
-
-    @SubscribeEvent
-    public static void onWorldUnload(WorldEvent.Unload event) {
-        if (!event.getWorld().isRemote) {
-            Simulations.unload(event.getWorld());
-        }
-    }
-
-    @SubscribeEvent
-    public static void onServerTick(TickEvent.ServerTickEvent event) {
-        if (event.phase != TickEvent.Phase.END) {
-            return;
-        }
-
-        // One global tick for the whole server, not one per dimension.
-        GlobalClock.tick();
-        Simulations.tick();
-        SoundPropagation.tickServer();
     }
 
     @SubscribeEvent

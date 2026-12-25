@@ -79,41 +79,5 @@
         "stream" : false
       }
     ]
-  },
-  "block.artillery.shot.near" : {
-    "category" : "block",
-    "sounds" : [
-      {
-        "name" : "susy:artillery_shot_near",
-        "stream" : false
-      }
-    ]
-  },
-  "block.artillery.shot.far" : {
-    "category" : "block",
-    "sounds" : [
-      {
-        "name" : "susy:artillery_shot_far",
-        "stream" : false
-      }
-    ]
-  },
-  "block.artillery.impact.near" : {
-    "category" : "block",
-    "sounds" : [
-      {
-        "name" : "susy:artillery_impact_near",
-        "stream" : false
-      }
-    ]
-  },
-  "block.artillery.impact.far" : {
-    "category" : "block",
-    "sounds" : [
-      {
-        "name" : "susy:artillery_impact_far",
-        "stream" : false
-      }
-    ]
   }
 }
