@@ -87,6 +87,8 @@ import supersymmetry.client.renderer.handler.VariantCoverableBlockRenderer;
 import supersymmetry.client.renderer.particles.SusyParticleBlueTracer;
 import supersymmetry.client.renderer.particles.SusyParticleGreenTracer;
 import supersymmetry.client.renderer.particles.SusyParticleRedTracer;
+import supersymmetry.client.renderer.handler.entity.HumanoidAnimationState;
+import supersymmetry.client.renderer.handler.entity.HumanoidTextureEffectState;
 import supersymmetry.client.renderer.particles.SusyParticleRocketFlame;
 import supersymmetry.client.renderer.pipe.TanklessFluidPipeRenderer;
 import supersymmetry.client.renderer.textures.SuSyConnectedTextures;
@@ -434,6 +436,8 @@ public class ClientProxy extends CommonProxy {
         if (Minecraft.getMinecraft().world == event.getWorld()) {
             RenderMaskManager.clearDisabled();
             ActiveFluidVisualHandler.clearAll();
+            HumanoidAnimationState.clearAll();
+            HumanoidTextureEffectState.clearAll();
         }
     }
 

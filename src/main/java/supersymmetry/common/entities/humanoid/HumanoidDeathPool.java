@@ -9,14 +9,14 @@ import java.util.Random;
 
 /**
  * Weighted, ordered pool of humanoid death animation definitions shared by the server and client.
- * The server selects an entry index on death; the client resolves the same index to the ordered clip name. Invalid
- * indices fall back to the first entry in the pool.
+ * The server selects an entry index on death; the client resolves the same index to the ordered clip name and its
+ * optional texture effect preset. Invalid indices fall back to the first entry in the pool.
  */
 public final class HumanoidDeathPool {
 
     /** Shared death pool for the reference humanoid rig. */
     private static final HumanoidDeathPool SHARED = new HumanoidDeathPool(Arrays.asList(
-            new Entry("death_fall_forward", 1, HumanoidBoneMask.FULL_BODY),
+            new Entry("death_fall_forward", 1, HumanoidBoneMask.FULL_BODY, "charred"),
             new Entry("death_fall_backward", 1, HumanoidBoneMask.FULL_BODY)));
 
     /** Ordered entries in this pool. */
@@ -122,14 +122,29 @@ public final class HumanoidDeathPool {
         /** Bones owned by this death clip. */
         private final HumanoidBoneMask ownershipMask;
 
+        /** Optional client-side texture effect preset id, or {@code null} when the entry has no texture effect. */
+        private final String effectPresetId;
+
         /**
-         * Creates a death pool entry.
+         * Creates a death pool entry without a texture effect.
          *
          * @param clipName      the GeckoLib animation name
          * @param weight        the positive selection weight
          * @param ownershipMask the bones owned by the clip
          */
         public Entry(String clipName, int weight, HumanoidBoneMask ownershipMask) {
+            this(clipName, weight, ownershipMask, null);
+        }
+
+        /**
+         * Creates a death pool entry with an optional texture effect preset.
+         *
+         * @param clipName       the GeckoLib animation name
+         * @param weight         the positive selection weight
+         * @param ownershipMask  the bones owned by the clip
+         * @param effectPresetId optional client-side texture effect preset id, or {@code null}
+         */
+        public Entry(String clipName, int weight, HumanoidBoneMask ownershipMask, String effectPresetId) {
             if (clipName == null || clipName.isEmpty()) {
                 throw new IllegalArgumentException("clipName must not be empty");
             }
@@ -139,6 +154,7 @@ public final class HumanoidDeathPool {
             this.clipName = clipName;
             this.weight = weight;
             this.ownershipMask = Objects.requireNonNull(ownershipMask, "ownershipMask");
+            this.effectPresetId = effectPresetId == null || effectPresetId.isEmpty() ? null : effectPresetId;
         }
 
         /**
@@ -166,6 +182,15 @@ public final class HumanoidDeathPool {
          */
         public HumanoidBoneMask getOwnershipMask() {
             return this.ownershipMask;
+        }
+
+        /**
+         * Returns the optional client-side texture effect preset id.
+         *
+         * @return the effect preset id, or {@code null} when this entry has no texture effect
+         */
+        public String getEffectPresetId() {
+            return this.effectPresetId;
         }
     }
 }
