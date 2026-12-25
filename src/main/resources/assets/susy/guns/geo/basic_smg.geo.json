@@ -2873,6 +2873,15 @@
 					]
 				},
 				{
+					"name": "hold_locators",
+					"parent": "gun",
+					"pivot": [0, -14, 0],
+					"locators": {
+						"leftarm_hold": [0, 1, 8.7],
+						"rightarm_hold": [0, 6, 16]
+					}
+				},
+				{
 					"name": "left_hand_and_mag",
 					"parent": "all",
 					"pivot": [-6.5, -3.3, -7.3]

@@ -381,5 +381,23 @@
         "stream": false
       }
     ]
+  },
+  "improved_sniper_rifle.fire": {
+    "category": "player",
+    "sounds": [
+      {
+        "name": "susy:guns/improved_sniper_rifle.fire",
+        "stream": false
+      }
+    ]
+  },
+  "improved_sniper_rifle.equip": {
+    "category": "player",
+    "sounds": [
+      {
+        "name": "susy:guns/improved_sniper_rifle.equip",
+        "stream": false
+      }
+    ]
   }
 }

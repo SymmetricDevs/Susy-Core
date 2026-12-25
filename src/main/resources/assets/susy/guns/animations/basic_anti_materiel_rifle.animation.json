@@ -155,13 +155,16 @@
 				},
 				"leftarm_pos": {
 					"rotation": {
-						"0.4583": {
-							"pre": [0, 0, 0],
+						"0.0": {
 							"post": [0, 0, 0],
 							"lerp_mode": "catmullrom"
 						},
+						"0.4583": {
+							"post": [23.4342, -0.6586, -9.9431],
+							"lerp_mode": "catmullrom"
+						},
 						"0.625": {
-							"post": [14.17, 0.2, 5.78],
+							"post": [25.019, -0.2455, -4.2313],
 							"lerp_mode": "catmullrom"
 						},
 						"0.8333": {
@@ -184,9 +187,12 @@
 						}
 					},
 					"position": {
-						"0.4583": {
-							"pre": [0, 0, 0],
+						"0.0": {
 							"post": [0, 0, 0],
+							"lerp_mode": "catmullrom"
+						},
+						"0.4583": {
+							"post": [5, -2, 3],
 							"lerp_mode": "catmullrom"
 						},
 						"0.625": {

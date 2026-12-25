@@ -33,7 +33,6 @@ import net.minecraft.client.renderer.tileentity.TileEntityItemStackRenderer;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import net.minecraft.client.resources.IResource;
 import net.minecraft.client.resources.IResourceManager;
-import net.minecraft.client.shader.Framebuffer;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.EnumHandSide;
@@ -91,9 +90,17 @@ public final class GunItemStackRenderer extends TileEntityItemStackRenderer impl
     private static final String MAGAZINE_INSERTED_SUFFIX = "_inserted";
     private static final String ATTACH_PREFIX = "attach_";
     private static final String RETICLE_LOCATOR = "reticle";
-    private static final String OPTIC_FRAME_BONE = "frame";
-    private static final String OPTIC_GLASS_BONE = "glass";
-    private static final String OPTIC_FRONT_GLASS_BONE = "glass_front";
+    private static final float RETICLE_TEXTURE_SIZE = 1f / 16f; // 1 Blockbench unit = 256px
+    private static final ResourceLocation SCOPE_RETICLE_TEXTURE = new ResourceLocation(Supersymmetry.MODID,
+            "guns/textures/scope_reticle.png");
+    private static final ResourceLocation OLD_SCOPE_RETICLE_TEXTURE = new ResourceLocation(Supersymmetry.MODID,
+            "guns/textures/old_scope_reticle.png");
+    private static final ResourceLocation RED_DOT_RETICLE_TEXTURE = new ResourceLocation(Supersymmetry.MODID,
+            "guns/textures/red_dot_reticle.png");
+    private static final ResourceLocation HOLOGRAPHIC_RETICLE_TEXTURE = new ResourceLocation(Supersymmetry.MODID,
+            "guns/textures/holographic_reticle.png");
+    private static final String SCOPE_HIDDEN_BONE = "aim_hidden";
+    private static final float SCOPE_AIM_THRESHOLD = 0.8f;
     private static final String REAR_SIGHT_BONE = "rear_sight";
     private static final String FRONT_SIGHT_BONE = "front_sight";
     private static final String STOCK_BONE = "stock";
@@ -407,6 +414,11 @@ public final class GunItemStackRenderer extends TileEntityItemStackRenderer impl
     }
 
     private static void renderMountedAttachments(GunModel gun, ItemStack stack, float partialTicks) {
+        renderMountedAttachments(gun, stack, partialTicks, 0f);
+    }
+
+    private static void renderMountedAttachments(GunModel gun, ItemStack stack, float partialTicks,
+                                                 float aimProgress) {
         for (AttachmentSlot slot : AttachmentSlot.values()) {
             ItemStack att = getSupportedAttachment(stack, slot);
             if (att == null) continue;
@@ -416,7 +428,7 @@ public final class GunItemStackRenderer extends TileEntityItemStackRenderer impl
             if (anchorTransform == null) continue;
             GlStateManager.pushMatrix();
             multMatrix(anchorTransform);
-            renderAttachmentModel(attModel, att, partialTicks);
+            renderAttachmentModel(attModel, att, partialTicks, aimProgress);
             GlStateManager.popMatrix();
         }
     }
@@ -439,72 +451,27 @@ public final class GunItemStackRenderer extends TileEntityItemStackRenderer impl
     }
 
     private static void renderAttachmentModel(GunModel attModel, ItemStack attStack, float partialTicks) {
+        renderAttachmentModel(attModel, attStack, partialTicks, 0f);
+    }
+
+    private static void renderAttachmentModel(GunModel attModel, ItemStack attStack, float partialTicks,
+                                              float aimProgress) {
         GeoModel model = attModel.getModel();
         if (model == null) return;
 
-        boolean hasGlass = attModel.bonesByName.containsKey(OPTIC_GLASS_BONE) ||
-                attModel.bonesByName.containsKey(OPTIC_FRONT_GLASS_BONE);
-        if (hasGlass) {
-            attModel.setBoneHidden(OPTIC_FRAME_BONE, false);
-            attModel.setBoneHidden(OPTIC_GLASS_BONE, true);
-            attModel.setBoneHidden(OPTIC_FRONT_GLASS_BONE, true);
-        }
+        boolean scoped = aimProgress > SCOPE_AIM_THRESHOLD;
+        attModel.setBoneHidden(SCOPE_HIDDEN_BONE, scoped);
         drawGeoModel(attModel, model, attStack, partialTicks);
-
-        if (hasGlass) {
-            renderOpticGlassAndReticle(attModel, model, attStack, partialTicks);
+        if (scoped) {
+            drawOpticReticle(attModel, attStack);
         }
+        attModel.setBoneHidden(SCOPE_HIDDEN_BONE, false);
     }
 
     private static void drawGeoModel(GunModel geoModel, GeoModel model, ItemStack stack, float partialTicks) {
         Tessellator.getInstance().getBuffer().setTranslation(0.0D, 0.0D, 0.0D);
         Minecraft.getMinecraft().getTextureManager().bindTexture(geoModel.texture);
         INSTANCE.render(model, stack, partialTicks, 1, 1, 1, 1);
-    }
-
-    private static void renderOpticGlassAndReticle(GunModel attModel, GeoModel model, ItemStack attStack,
-                                                   float partialTicks) {
-        attModel.setBoneHidden(OPTIC_FRAME_BONE, true);
-        attModel.setBoneHidden(OPTIC_GLASS_BONE, false);
-        attModel.setBoneHidden(OPTIC_FRONT_GLASS_BONE, true);
-
-        GlStateManager.enableBlend();
-        GlStateManager.tryBlendFuncSeparate(GlStateManager.SourceFactor.SRC_ALPHA,
-                GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA, GlStateManager.SourceFactor.ONE,
-                GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
-        GlStateManager.disableAlpha();
-        GlStateManager.disableCull();
-        GlStateManager.depthMask(false);
-
-        if (attModel.bonesByName.containsKey(OPTIC_GLASS_BONE)) {
-            Framebuffer fb = Minecraft.getMinecraft().getFramebuffer();
-            if (fb != null && fb.isStencilEnabled()) {
-                RenderUtil.useStencil(() -> drawGeoModel(attModel, model, attStack, partialTicks),
-                        () -> drawOpticReticle(attModel, attStack), true);
-            } else {
-                drawGeoModel(attModel, model, attStack, partialTicks);
-                drawOpticReticle(attModel, attStack);
-            }
-        }
-
-        if (attModel.bonesByName.containsKey(OPTIC_FRONT_GLASS_BONE)) {
-            attModel.setBoneHidden(OPTIC_GLASS_BONE, true);
-            attModel.setBoneHidden(OPTIC_FRONT_GLASS_BONE, false);
-            drawGeoModel(attModel, model, attStack, partialTicks);
-        }
-
-        GlStateManager.depthMask(true);
-        GlStateManager.enableAlpha();
-        GlStateManager.enableCull();
-        GlStateManager.tryBlendFuncSeparate(GlStateManager.SourceFactor.SRC_ALPHA,
-                GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA, GlStateManager.SourceFactor.ONE,
-                GlStateManager.DestFactor.ZERO);
-        GlStateManager.disableBlend();
-        GlStateManager.color(1f, 1f, 1f, 1f);
-
-        attModel.setBoneHidden(OPTIC_FRAME_BONE, false);
-        attModel.setBoneHidden(OPTIC_GLASS_BONE, false);
-        attModel.setBoneHidden(OPTIC_FRONT_GLASS_BONE, false);
     }
 
     private static void drawOpticReticle(GunModel attModel, ItemStack attStack) {
@@ -520,66 +487,62 @@ public final class GunItemStackRenderer extends TileEntityItemStackRenderer impl
         }
     }
 
+    @Nullable private static ResourceLocation reticleTexture(SuSyAttachmentBehaviour.ReticleType reticleType) {
+        return switch (reticleType) {
+            case SCOPE -> SCOPE_RETICLE_TEXTURE;
+            case OLD_SCOPE -> OLD_SCOPE_RETICLE_TEXTURE;
+            case RED_DOT -> RED_DOT_RETICLE_TEXTURE;
+            case HOLOGRAPHIC -> HOLOGRAPHIC_RETICLE_TEXTURE;
+            default -> null;
+        };
+    }
+
     private static void renderReticle(Vector3f c, SuSyAttachmentBehaviour.ReticleType reticleType) {
-        if (reticleType == SuSyAttachmentBehaviour.ReticleType.NONE) {
+        ResourceLocation texture = reticleTexture(reticleType);
+        if (texture == null) {
             return;
         }
+        GlStateManager.enableBlend();
+        GlStateManager.tryBlendFuncSeparate(GlStateManager.SourceFactor.SRC_ALPHA,
+                GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA, GlStateManager.SourceFactor.ONE,
+                GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
+        GlStateManager.disableAlpha();
         GlStateManager.disableCull();
+        GlStateManager.depthMask(false);
         RenderUtil.useLightMap(240f, 240f, () -> {
-            GlStateManager.disableTexture2D();
+            Minecraft.getMinecraft().getTextureManager().bindTexture(texture);
+            GlStateManager.enableTexture2D();
             GlStateManager.disableLighting();
             GlStateManager.color(1f, 1f, 1f, 1f);
 
             Tessellator tessellator = Tessellator.getInstance();
             BufferBuilder buffer = tessellator.getBuffer();
             buffer.setTranslation(0.0D, 0.0D, 0.0D);
-            buffer.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_COLOR);
+            buffer.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX_COLOR);
 
-            float x = c.x;
-            float y = c.y;
+            // the texture is 256 px square and spans 4 blockbench units, centred on the reticle locator
+            float half = RETICLE_TEXTURE_SIZE * 0.5f;
+            float x0 = c.x - half;
+            float x1 = c.x + half;
+            float y0 = c.y - half;
+            float y1 = c.y + half;
             float z = c.z;
-
-            // FIXME: make this use textures and add more reticles (holographic, stadiametric, etc)
-            if (reticleType == SuSyAttachmentBehaviour.ReticleType.SCOPE) {
-                float thin = 0.0007f;
-                float thick = 0.0016f;
-                float gap = 0.0025f;
-                float inner = 0.018f;
-                float outer = 0.045f;
-                drawReticleQuad(buffer, x - 0.036f, y - thin, x - gap, y + thin, z, 0.05f, 0.05f, 0.05f, 0.92f);
-                drawReticleQuad(buffer, x + gap, y - thin, x + 0.036f, y + thin, z, 0.05f, 0.05f, 0.05f, 0.92f);
-                drawReticleQuad(buffer, x - thin, y + gap, x + thin, y + 0.036f, z, 0.05f, 0.05f, 0.05f, 0.92f);
-                drawReticleQuad(buffer, x - thin, y - 0.036f, x + thin, y - gap, z, 0.05f, 0.05f, 0.05f, 0.92f);
-                drawReticleQuad(buffer, x - outer, y - thick, x - inner, y + thick, z, 0.03f, 0.03f, 0.03f, 0.96f);
-                drawReticleQuad(buffer, x + inner, y - thick, x + outer, y + thick, z, 0.03f, 0.03f, 0.03f, 0.96f);
-                drawReticleQuad(buffer, x - thick, y - outer, x + thick, y - inner, z, 0.03f, 0.03f, 0.03f, 0.96f);
-                for (float dy : new float[] { -0.006f, -0.011f, -0.016f }) {
-                    drawReticleQuad(buffer, x - 0.0032f, y + dy - 0.0005f, x + 0.0032f, y + dy + 0.0005f, z,
-                            0.05f, 0.05f, 0.05f, 0.92f);
-                }
-                drawReticleQuad(buffer, x - 0.0025f, y - 0.0025f, x + 0.0025f, y + 0.0025f, z, 1.0f, 0.15f, 0.15f,
-                        0.45f);
-                drawReticleQuad(buffer, x - 0.0013f, y - 0.0013f, x + 0.0013f, y + 0.0013f, z, 1.0f, 0.25f, 0.20f,
-                        0.95f);
-            } else {
-                drawReticleQuad(buffer, x - 0.0038f, y - 0.0038f, x + 0.0038f, y + 0.0038f, z, 1.0f, 0.12f, 0.12f,
-                        0.40f);
-                drawReticleQuad(buffer, x - 0.0018f, y - 0.0018f, x + 0.0018f, y + 0.0018f, z, 1.0f, 0.22f, 0.18f,
-                        0.98f);
-            }
+            buffer.pos(x0, y1, z).tex(0f, 0f).color(1f, 1f, 1f, 1f).endVertex();
+            buffer.pos(x1, y1, z).tex(1f, 0f).color(1f, 1f, 1f, 1f).endVertex();
+            buffer.pos(x1, y0, z).tex(1f, 1f).color(1f, 1f, 1f, 1f).endVertex();
+            buffer.pos(x0, y0, z).tex(0f, 1f).color(1f, 1f, 1f, 1f).endVertex();
 
             tessellator.draw();
             GlStateManager.enableLighting();
-            GlStateManager.enableTexture2D();
         });
-    }
-
-    private static void drawReticleQuad(BufferBuilder buf, float x0, float y0, float x1, float y1, float z,
-                                        float r, float g, float b, float a) {
-        buf.pos(x0, y0, z).color(r, g, b, a).endVertex();
-        buf.pos(x1, y0, z).color(r, g, b, a).endVertex();
-        buf.pos(x1, y1, z).color(r, g, b, a).endVertex();
-        buf.pos(x0, y1, z).color(r, g, b, a).endVertex();
+        GlStateManager.depthMask(true);
+        GlStateManager.enableAlpha();
+        GlStateManager.enableCull();
+        GlStateManager.tryBlendFuncSeparate(GlStateManager.SourceFactor.SRC_ALPHA,
+                GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA, GlStateManager.SourceFactor.ONE,
+                GlStateManager.DestFactor.ZERO);
+        GlStateManager.disableBlend();
+        GlStateManager.color(1f, 1f, 1f, 1f);
     }
 
     public static void renderFirstPerson(ItemStack stack, EnumHandSide primary,
@@ -607,7 +570,7 @@ public final class GunItemStackRenderer extends TileEntityItemStackRenderer impl
         Tessellator.getInstance().getBuffer().setTranslation(0.0D, 0.0D, 0.0D);
         Minecraft.getMinecraft().getTextureManager().bindTexture(gun.texture);
         INSTANCE.render(gun.getModel(), stack, partialTicks, 1, 1, 1, 1);
-        renderMountedAttachments(gun, stack, partialTicks);
+        renderMountedAttachments(gun, stack, partialTicks, aimProgress);
 
         // effects author their own locators; drawing them in the gun's matrix keeps them on the muzzle at any FOV
         renderMuzzleFlashes(gun, partialTicks);
@@ -890,11 +853,15 @@ public final class GunItemStackRenderer extends TileEntityItemStackRenderer impl
     }
 
     private static Vector3f readPosition(JsonElement element) {
-        if (element == null || !element.isJsonArray() || element.getAsJsonArray().size() < 3) {
+        JsonElement position = element;
+        if (position != null && position.isJsonObject()) {
+            position = position.getAsJsonObject().get("offset");
+        }
+        if (position == null || !position.isJsonArray() || position.getAsJsonArray().size() < 3) {
             return null;
         }
 
-        JsonArray array = element.getAsJsonArray();
+        JsonArray array = position.getAsJsonArray();
         try {
             // Model coordinates are in sixteenths of a block, the unit the model loader uses for cubes. The loader
             // mirrors X so the model faces the way GeckoLib renders it, so a locator has to be mirrored as well to

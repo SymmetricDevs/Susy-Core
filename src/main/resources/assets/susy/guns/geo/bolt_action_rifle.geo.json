@@ -1695,7 +1695,7 @@
 					]
 				},
 				{
-					"name": "sight",
+					"name": "front_sight",
 					"parent": "gun",
 					"pivot": [0, 1, -0.4],
 					"cubes": [
@@ -2419,6 +2419,15 @@
 					"cubes": [
 						{"origin": [-0.5, 6.8, 6.15], "size": [1, 1, 4], "uv": [0, 17]}
 					]
+				},
+				{
+					"name": "hold_locators",
+					"parent": "gun",
+					"pivot": [0, -14, 0],
+					"locators": {
+						"leftarm_hold": [0, 6, -1],
+						"rightarm_hold": [0, 6, 12]
+					}
 				},
 				{
 					"name": "idle_view",

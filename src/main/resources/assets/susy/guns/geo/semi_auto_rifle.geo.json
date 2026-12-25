@@ -82,7 +82,8 @@
 					"pivot": [9, -6, -16],
 					"rotation": [180, 0, -180],
 					"locators": {
-						"muzzle": [14, 8.85, -50.3]
+						"muzzle": [14, 8.85, -50.3],
+						"attach_optics": [14, 9.9, -16.5]
 					}
 				},
 				{
@@ -1466,7 +1467,7 @@
 					]
 				},
 				{
-					"name": "sight",
+					"name": "front_sight",
 					"parent": "gun",
 					"pivot": [14, 1, -29],
 					"cubes": [
@@ -1870,6 +1871,15 @@
 							}
 						}
 					]
+				},
+				{
+					"name": "hold_locators",
+					"parent": "gun",
+					"pivot": [0, -14, 0],
+					"locators": {
+						"leftarm_hold": [15, 7, -30],
+						"rightarm_hold": [14, 7, -17]
+					}
 				},
 				{
 					"name": "idle_view",

@@ -361,8 +361,7 @@ public class SuSyMetaItems {
                 .addComponents(gun(850, 1, 12f, 37, CALIBER_7_5x55)
                         .magazine(5, 5, 104).setReloadMode(GunReloadMode.STRIPPER_CLIP).setRecoil(0.4f)
                         .modes(BOLT_ACTION)
-                        .aimTime(11).setPenetration(18).attachments(AttachmentSlot.TOP)
-                        .mount(AttachmentSlot.TOP, AttachmentMountType.SCOPE_MOUNT).build());
+                        .aimTime(11).setPenetration(18).attachments().build());
         PUMP_SHOTGUN = metaItem.addItem(108, "pump_shotgun").setMaxStackSize(1)
                 .addComponents(gun(350, 25, 20f, 12, CALIBER_18_SHOTGUN)
                         .magazine(5, 5, 200).setReloadMode(GunReloadMode.INTEGRAL_MAGAZINE).setRecoil(0.35f)
@@ -398,7 +397,7 @@ public class SuSyMetaItems {
         ADVANCED_SMG = metaItem.addItem(115, "advanced_smg").setMaxStackSize(1)
                 .addComponents(gun(400, 4, 7f, 2, CALIBER_11x24).aimTime(5)
                         .modes(FULL_AUTO, SEMI_AUTO, BURST).magazine(30, 50, 65).burst(3, 2)
-                        .setPenetration(8).setRecoil(0.06f).attachments(ASSAULT_RIFLE_SLOTS).build());
+                        .setPenetration(8).setRecoil(0.06f).attachments(AttachmentSlot.MUZZLE, AttachmentSlot.TOP, AttachmentSlot.STOCK).build());
         BASIC_ASSAULT_RIFLE = metaItem.addItem(116, "basic_assault_rifle").setMaxStackSize(1)
                 .addComponents(gun(700, 3, 9f, 2, CALIBER_5_5x45)
                         .modes(FULL_AUTO, SEMI_AUTO).setRecoil(0.15f).magazine(20, 50, 65).aimTime(7)
@@ -500,7 +499,7 @@ public class SuSyMetaItems {
         SCOPE_3X = metaItem.addItem(300, "scope_3x").setMaxStackSize(1)
                 .addComponents(SuSyAttachmentBehaviour.builder(AttachmentSlot.TOP)
                         .modifiers(1f, 1f, 1f, 1.25f, 3f)
-                        .reticle(SuSyAttachmentBehaviour.ReticleType.SCOPE)
+                        .reticle(SuSyAttachmentBehaviour.ReticleType.OLD_SCOPE)
                         .mountType(AttachmentMountType.SCOPE_MOUNT).setMass(270)
                         .build());
 
@@ -684,7 +683,7 @@ public class SuSyMetaItems {
     private static final AttachmentSlot[] ASSAULT_RIFLE_SLOTS = { AttachmentSlot.TOP, AttachmentSlot.UNDERSIDE,
             AttachmentSlot.MUZZLE, AttachmentSlot.LATERAL, AttachmentSlot.STOCK };
     private static final AttachmentSlot[] SNIPER_RIFLE_SLOTS = { AttachmentSlot.TOP, AttachmentSlot.UNDERSIDE,
-            AttachmentSlot.MUZZLE, AttachmentSlot.LATERAL };
+            AttachmentSlot.MUZZLE };
     private static final AttachmentSlot[] ANTI_MATERIEL_RIFLE_SLOTS = { AttachmentSlot.TOP, AttachmentSlot.UNDERSIDE };
 
     private static void addExtraBehaviours() {

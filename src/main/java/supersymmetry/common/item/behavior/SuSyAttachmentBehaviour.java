@@ -103,6 +103,7 @@ public class SuSyAttachmentBehaviour implements IItemBehaviour {
         NONE,
         RED_DOT,
         HOLOGRAPHIC,
+        OLD_SCOPE,
         SCOPE
     }
 

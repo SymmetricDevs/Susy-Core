@@ -20,7 +20,10 @@
 					"parent": "all",
 					"pivot": [0, -14, 0],
 					"locators": {
-						"muzzle": [0, 5.65, 22.7]
+						"muzzle": [0, 5.65, 22.7],
+						"attach_optics": [0, 6.4, -3.1],
+						"attach_underside": [0, 3.3, 3.6],
+						"attach_muzzle": [0, 5.65, 23.14375]
 					}
 				},
 				{
@@ -2809,6 +2812,15 @@
 							}
 						}
 					]
+				},
+				{
+					"name": "hold_locators",
+					"parent": "gun",
+					"pivot": [0, -14, 0],
+					"locators": {
+						"leftarm_hold": [0, 3, 1],
+						"rightarm_hold": [0, 2.5, -9]
+					}
 				},
 				{
 					"name": "left_hand_and_mag",
