@@ -88,6 +88,7 @@ import supersymmetry.client.renderer.particles.SusyParticleBlueTracer;
 import supersymmetry.client.renderer.particles.SusyParticleGreenTracer;
 import supersymmetry.client.renderer.particles.SusyParticleRedTracer;
 import supersymmetry.client.renderer.handler.entity.HumanoidAnimationState;
+import supersymmetry.client.renderer.handler.entity.HumanoidLocomotionState;
 import supersymmetry.client.renderer.handler.entity.HumanoidTextureEffectState;
 import supersymmetry.client.renderer.particles.SusyParticleRocketFlame;
 import supersymmetry.client.renderer.pipe.TanklessFluidPipeRenderer;
@@ -437,6 +438,7 @@ public class ClientProxy extends CommonProxy {
             RenderMaskManager.clearDisabled();
             ActiveFluidVisualHandler.clearAll();
             HumanoidAnimationState.clearAll();
+            HumanoidLocomotionState.clearAll();
             HumanoidTextureEffectState.clearAll();
         }
     }

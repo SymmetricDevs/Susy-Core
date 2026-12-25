@@ -73,4 +73,42 @@ public class SusyConfig {
             "AUTHORED_ONLY plays only authored GeckoLib clips and leaves unanimated bones at rest.",
             "Default: HYBRID" })
     public static HumanoidAnimationMode humanoidAnimationMode = HumanoidAnimationMode.HYBRID;
+
+    /**
+     * Whether HYBRID mode uses the procedural locomotion layer. Disabling this while in HYBRID mode falls back to the
+     * vanilla-style biped pose while leaving authored clips working.
+     */
+    @Config.Comment({
+            "Whether HYBRID mode uses procedural locomotion for humanoid NPCs.",
+            "When false, HYBRID falls back to the vanilla-style biped pose; authored clips still apply.",
+            "Default: true" })
+    public static boolean humanoidProceduralLocomotion = true;
+
+    /**
+     * Whether procedural locomotion drives the legs with analytic two-bone foot IK. When false, the legs use simple
+     * procedural swing instead.
+     */
+    @Config.Comment({
+            "Whether procedural humanoid locomotion uses two-bone foot IK.",
+            "When false, legs use a simple procedural swing instead of planted foot IK.",
+            "Default: true" })
+    public static boolean humanoidFootIK = true;
+
+    /**
+     * Whether procedural locomotion applies the distributed torso lean/twist solver to the torso chain.
+     */
+    @Config.Comment({
+            "Whether procedural humanoid locomotion leans and twists the torso chain.",
+            "When false, the torso sections stay at their rest pose.",
+            "Default: true" })
+    public static boolean humanoidTorsoSolver = true;
+
+    /**
+     * Whether procedural locomotion turns the head toward the entity's look direction.
+     */
+    @Config.Comment({
+            "Whether procedural humanoid locomotion applies head look-at tracking.",
+            "When false, the head stays at its rest pose unless an authored clip owns it.",
+            "Default: true" })
+    public static boolean humanoidLookAt = true;
 }

@@ -33,6 +33,9 @@ public class HumanoidRenderer extends GeoEntityRenderer<EntityHumanoid> {
     /** Shared humanoid model provider used to access the resolved rig profile. */
     private final HumanoidModel humanoidModel;
 
+    /** Procedural locomotion pose solver used by HYBRID rendering. */
+    private final HumanoidLocomotionPose locomotionPose = new HumanoidLocomotionPose();
+
     /**
      * Creates a new renderer for humanoid NPCs.
      *
@@ -85,8 +88,9 @@ public class HumanoidRenderer extends GeoEntityRenderer<EntityHumanoid> {
 
     /**
      * Applies the selected humanoid pose after GeckoLib animations have been evaluated.
-     * Bones owned by the active authored death or action clip are excluded from the fallback pose so authored
-     * transforms are preserved.
+     * Bones owned by the active authored death or action clip are excluded from the pose layer so authored
+     * transforms are preserved. HYBRID mode uses the procedural locomotion layer unless it is disabled, in which case
+     * the vanilla-style fallback pose is used.
      *
      * @param animatable   the rendered humanoid
      * @param partialTicks the render partial tick time
@@ -112,8 +116,11 @@ public class HumanoidRenderer extends GeoEntityRenderer<EntityHumanoid> {
                 HumanoidFallbackPose.apply(rig, animatable, partialTicks, ownedMask);
                 break;
             case HYBRID:
-                // Procedural locomotion is implemented in a later step; keep the fallback pose active in the meantime.
-                HumanoidFallbackPose.apply(rig, animatable, partialTicks, ownedMask);
+                if (SusyConfig.humanoidProceduralLocomotion) {
+                    this.locomotionPose.apply(rig, animatable, partialTicks, ownedMask);
+                } else {
+                    HumanoidFallbackPose.apply(rig, animatable, partialTicks, ownedMask);
+                }
                 break;
             case AUTHORED_ONLY:
             default:
