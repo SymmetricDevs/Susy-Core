@@ -5,6 +5,21 @@ import net.minecraftforge.common.config.Config;
 @Config(modid = Supersymmetry.MODID, name = Supersymmetry.MODID + "/" + Supersymmetry.MODID)
 public class SusyConfig {
 
+    /**
+     * Rendering and animation mode selected for humanoid NPCs.
+     */
+    public enum HumanoidAnimationMode {
+
+        /** Uses the full hybrid animation pipeline (procedural locomotion plus authored clips). */
+        HYBRID,
+
+        /** Uses the vanilla-style biped fallback pose instead of procedural layers. */
+        FALLBACK,
+
+        /** Applies only authored GeckoLib clips and leaves unanimated bones at rest. */
+        AUTHORED_ONLY
+    }
+
     @Config.Comment({ "Whether or not to disable Long-Distance Item Pipe recipes.", "Default: true" })
     @Config.RequiresMcRestart
     public static boolean disableLdItemPipes = true;
@@ -45,4 +60,17 @@ public class SusyConfig {
             "Default: 128" })
     @Config.RangeDouble(min = 0.0)
     public static double techgunsParticleCullDistance = 128.0;
+
+    // Client-side only config, stored in the server config file for consistency with the rest of the mod's options.
+    /**
+     * Humanoid NPC animation mode. HYBRID uses the procedural animation pipeline, FALLBACK uses the
+     * vanilla-style biped pose, and AUTHORED_ONLY plays only authored GeckoLib clips.
+     */
+    @Config.Comment({
+            "Humanoid NPC animation mode.",
+            "HYBRID uses procedural locomotion plus authored clips.",
+            "FALLBACK uses the vanilla-style biped fallback pose.",
+            "AUTHORED_ONLY plays only authored GeckoLib clips and leaves unanimated bones at rest.",
+            "Default: HYBRID" })
+    public static HumanoidAnimationMode humanoidAnimationMode = HumanoidAnimationMode.HYBRID;
 }
