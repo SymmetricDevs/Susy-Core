@@ -134,10 +134,6 @@ public class Supersymmetry {
 
     @Mod.EventHandler
     public void onServerStarting(@NotNull FMLServerStartingEvent event) {
-        // Refresh GT’s cached ore-dictionary recipe inputs so that entries added by Groovy scripts after GT has
-        // initialized its recipes are recognized by GT recipe matching.
-        gregtech.api.recipes.ingredients.GTRecipeOreInput.refreshStackCache();
-
         CommandHordeBase hordeCommand = new CommandHordeBase();
         CommandRecipemapDump jeidump = new CommandRecipemapDump();
         CommandUntranslatedKeys untranslatedKeys = new CommandUntranslatedKeys();
