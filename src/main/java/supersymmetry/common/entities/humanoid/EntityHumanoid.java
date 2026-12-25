@@ -79,6 +79,24 @@ public class EntityHumanoid extends EntityLiving implements IAnimatable {
      */
     public static final String NBT_DEBUG_LOCOMOTION = "DebugLocomotion";
 
+    /**
+     * NBT key enabling the debug walking circle.
+     * When set to a nonzero boolean, the entity walks around a circle of {@link #DEBUG_CIRCLE_RADIUS} blocks centred
+     * beside its spawn position. Takes precedence over {@link #NBT_DEBUG_LOCOMOTION}.
+     */
+    public static final String NBT_DEBUG_CIRCLE_WALK = "DebugCircleWalk";
+
+    /**
+     * NBT key enabling the debug running circle.
+     * When set to a nonzero boolean, the entity runs around a circle of {@link #DEBUG_CIRCLE_RADIUS} blocks centred
+     * beside its spawn position. Takes precedence over {@link #NBT_DEBUG_CIRCLE_WALK} and
+     * {@link #NBT_DEBUG_LOCOMOTION}.
+     */
+    public static final String NBT_DEBUG_CIRCLE_RUN = "DebugCircleRun";
+
+    /** Radius in blocks of the debug circle locomotion paths. */
+    private static final double DEBUG_CIRCLE_RADIUS = 5.0D;
+
     /** Distance in blocks travelled by each segment of the debug locomotion loop. */
     private static final double DEBUG_SEGMENT_DISTANCE = 10.0D;
 
@@ -123,6 +141,21 @@ public class EntityHumanoid extends EntityLiving implements IAnimatable {
 
     /** Entity Z position at the end of the previous debug locomotion tick. */
     private double debugLastZ;
+
+    /** Whether the debug walking circle is enabled through NBT. */
+    private boolean debugCircleWalk;
+
+    /** Whether the debug running circle is enabled through NBT. */
+    private boolean debugCircleRun;
+
+    /** Whether the debug circle centre has been initialized for this tick sequence. */
+    private boolean debugCircleInitialized;
+
+    /** World X coordinate of the debug circle centre. */
+    private double debugCircleCenterX;
+
+    /** World Z coordinate of the debug circle centre. */
+    private double debugCircleCenterZ;
 
     /** GeckoLib animation factory for the humanoid controllers. */
     private final AnimationFactory factory = new AnimationFactory(this);
@@ -367,23 +400,55 @@ public class EntityHumanoid extends EntityLiving implements IAnimatable {
     }
 
     /**
-     * Updates server-side action expiry and the optional debug locomotion loop before living update processing.
+     * Updates server-side action expiry and any enabled debug locomotion behaviour before living update processing.
      * Expired actions are cleared so clients stop the authored action clip and fall back to the remaining layers.
      */
     @Override
     public void onLivingUpdate() {
-        if (!this.world.isRemote && this.debugLocomotion && this.isEntityAlive()) {
-            this.prepareDebugLocomotion();
+        boolean debugCircle = this.debugCircleWalk || this.debugCircleRun;
+        if (!this.world.isRemote && this.isEntityAlive()) {
+            if (debugCircle) {
+                this.prepareDebugCircle();
+            } else if (this.debugLocomotion) {
+                this.prepareDebugLocomotion();
+            }
         }
         super.onLivingUpdate();
         if (!this.world.isRemote) {
-            if (this.debugLocomotion && this.isEntityAlive()) {
+            if (this.debugLocomotion && !debugCircle && this.isEntityAlive()) {
                 this.advanceDebugLocomotion();
             }
             if (this.activeAction != null && this.world.getTotalWorldTime() >= this.actionExpirationWorldTime) {
                 this.clearActiveAction();
             }
         }
+    }
+
+    /**
+     * Steers the entity one step along a circle of {@link #DEBUG_CIRCLE_RADIUS} blocks centred beside its initial
+     * position, turning its body and head to face the movement direction.
+     * The circle uses the running speed when {@link #NBT_DEBUG_CIRCLE_RUN} is set, otherwise the walking speed.
+     */
+    private void prepareDebugCircle() {
+        if (!this.debugCircleInitialized) {
+            this.debugCircleInitialized = true;
+            double yawRadians = Math.toRadians(this.rotationYaw);
+            this.debugCircleCenterX = this.posX - DEBUG_CIRCLE_RADIUS * Math.cos(yawRadians);
+            this.debugCircleCenterZ = this.posZ - DEBUG_CIRCLE_RADIUS * Math.sin(yawRadians);
+        }
+        double speed = this.debugCircleRun ? DEBUG_RUN_SPEED : DEBUG_WALK_SPEED;
+        double angle = Math.atan2(this.posZ - this.debugCircleCenterZ,
+                this.posX - this.debugCircleCenterX);
+        double nextAngle = angle + speed / DEBUG_CIRCLE_RADIUS;
+        double targetX = this.debugCircleCenterX + DEBUG_CIRCLE_RADIUS * Math.cos(nextAngle);
+        double targetZ = this.debugCircleCenterZ + DEBUG_CIRCLE_RADIUS * Math.sin(nextAngle);
+        this.motionX = targetX - this.posX;
+        this.motionZ = targetZ - this.posZ;
+
+        float yaw = MathHelper.wrapDegrees((float) Math.toDegrees(nextAngle));
+        this.rotationYaw = yaw;
+        this.rotationYawHead = yaw;
+        this.renderYawOffset = yaw;
     }
 
     /**
@@ -475,6 +540,12 @@ public class EntityHumanoid extends EntityLiving implements IAnimatable {
         if (this.debugLocomotion) {
             compound.setBoolean(NBT_DEBUG_LOCOMOTION, true);
         }
+        if (this.debugCircleWalk) {
+            compound.setBoolean(NBT_DEBUG_CIRCLE_WALK, true);
+        }
+        if (this.debugCircleRun) {
+            compound.setBoolean(NBT_DEBUG_CIRCLE_RUN, true);
+        }
     }
 
     @Override
@@ -489,6 +560,14 @@ public class EntityHumanoid extends EntityLiving implements IAnimatable {
         if (compound.hasKey(NBT_DEBUG_LOCOMOTION, Constants.NBT.TAG_ANY_NUMERIC)) {
             this.debugLocomotion = compound.getBoolean(NBT_DEBUG_LOCOMOTION);
             this.debugLocomotionInitialized = false;
+        }
+        if (compound.hasKey(NBT_DEBUG_CIRCLE_WALK, Constants.NBT.TAG_ANY_NUMERIC)) {
+            this.debugCircleWalk = compound.getBoolean(NBT_DEBUG_CIRCLE_WALK);
+            this.debugCircleInitialized = false;
+        }
+        if (compound.hasKey(NBT_DEBUG_CIRCLE_RUN, Constants.NBT.TAG_ANY_NUMERIC)) {
+            this.debugCircleRun = compound.getBoolean(NBT_DEBUG_CIRCLE_RUN);
+            this.debugCircleInitialized = false;
         }
     }
 }
