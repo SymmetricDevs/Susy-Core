@@ -18,16 +18,24 @@ import org.jspecify.annotations.Nullable;
  * Straight-ray voxel DDA raycaster.
  * <p>
  * This is a low-allocation alternative to {@code World#rayTraceBlocks}. It walks the voxel grid
- * incrementally, avoids constructing positions or vectors during traversal, and caches the current
- * chunk. Callback mode allocates nothing on the hot path for air-only casts; the
+ * incrementally, avoids constructing positions or vectors during traversal, and can cache the
+ * current chunk when caching is enabled. Callback mode avoids allocation for air-only casts; casts
+ * that encounter non-air blocks may still allocate positions, vectors, and block-hook results. The
  * {@code rayTraceBlocks} overloads return vanilla-compatible {@link RayTraceResult} values.
  * <p>
- * All state is local to a cast, so the class is reentrant and has no shared mutable state
+ * All state is local to a cast, so the class is reentrant and has no shared mutable state. Caching
+ * is opt-in per call: callers performing bursts of casts may pass {@code useCache = true} and a
+ * caller-owned {@link RaycastWorkspace} to reuse its single-chunk cache across consecutive rays.
+ * Without {@code useCache}, no chunk cache is used.
  */
 public final class VoxelRaycaster {
 
     /** Air state used for out-of-height cells and fast-path air checks. */
     private static final IBlockState AIR_STATE = Blocks.AIR.getDefaultState();
+
+    /** Callback that stops each cast immediately upon the first result. */
+    private static final RayHitConsumer STOP_ON_HIT = (type, blockX, blockY, blockZ, state, side, hitX, hitY,
+                                                       hitZ, distance) -> false;
 
     private VoxelRaycaster() {}
 
@@ -64,7 +72,7 @@ public final class VoxelRaycaster {
                                     boolean returnLastUncollidableBlock, RayHitConsumer consumer) {
         return castBlockInternal(world, startX, startY, startZ, endX, endY, endZ,
                 stopOnLiquid, ignoreBlockWithoutBoundingBox, returnLastUncollidableBlock,
-                RaycastOptions.DEFAULT_MAX_STEPS, consumer, null);
+                RaycastOptions.DEFAULT_MAX_STEPS, false, null, consumer, null);
     }
 
     /**
@@ -93,12 +101,48 @@ public final class VoxelRaycaster {
     public static boolean castBlock(World world, double startX, double startY, double startZ,
                                     double endX, double endY, double endZ, RaycastOptions options,
                                     RayHitConsumer consumer) {
+        return castBlock(world, startX, startY, startZ, endX, endY, endZ, options, false, null, consumer);
+    }
+
+    /**
+     * Casts a straight ray using callback-style results, explicit options, and optional caching.
+     *
+     * @param world
+     *                  world to trace in
+     * @param startX
+     *                  ray start X coordinate
+     * @param startY
+     *                  ray start Y coordinate
+     * @param startZ
+     *                  ray start Z coordinate
+     * @param endX
+     *                  ray end X coordinate
+     * @param endY
+     *                  ray end Y coordinate
+     * @param endZ
+     *                  ray end Z coordinate
+     * @param options
+     *                  cast options
+     * @param useCache
+     *                  whether to use chunk caching for this cast; when {@code false}, no chunk
+     *                  cache is used and {@code workspace} is ignored
+     * @param workspace
+     *                  optional per-caller chunk cache, used only when {@code useCache} is
+     *                  {@code true}; may be {@code null}
+     * @param consumer
+     *                  hit callback
+     * @return {@code true} if a result was delivered to the callback
+     */
+    public static boolean castBlock(World world, double startX, double startY, double startZ,
+                                    double endX, double endY, double endZ, RaycastOptions options,
+                                    boolean useCache, @Nullable RaycastWorkspace workspace,
+                                    RayHitConsumer consumer) {
         if (options == null) {
             return false;
         }
         return castBlockInternal(world, startX, startY, startZ, endX, endY, endZ,
                 options.stopOnLiquid(), options.ignoreBlockWithoutBoundingBox(),
-                options.returnLastUncollidableBlock(), options.maxSteps(), consumer, null);
+                options.returnLastUncollidableBlock(), options.maxSteps(), useCache, workspace, consumer, null);
     }
 
     /**
@@ -118,10 +162,38 @@ public final class VoxelRaycaster {
      */
     public static boolean castBlock(World world, Vec3d start, Vec3d end, RaycastOptions options,
                                     RayHitConsumer consumer) {
+        return castBlock(world, start, end, options, false, null, consumer);
+    }
+
+    /**
+     * Casts a straight ray using callback-style results, explicit options, and optional caching.
+     *
+     * @param world
+     *                  world to trace in
+     * @param start
+     *                  ray start
+     * @param end
+     *                  ray end
+     * @param options
+     *                  cast options
+     * @param useCache
+     *                  whether to use chunk caching for this cast; when {@code false}, no chunk
+     *                  cache is used and {@code workspace} is ignored
+     * @param workspace
+     *                  optional per-caller chunk cache, used only when {@code useCache} is
+     *                  {@code true}; may be {@code null}
+     * @param consumer
+     *                  hit callback
+     * @return {@code true} if a result was delivered to the callback
+     */
+    public static boolean castBlock(World world, Vec3d start, Vec3d end, RaycastOptions options,
+                                    boolean useCache, @Nullable RaycastWorkspace workspace,
+                                    RayHitConsumer consumer) {
         if (start == null || end == null) {
             return false;
         }
-        return castBlock(world, start.x, start.y, start.z, end.x, end.y, end.z, options, consumer);
+        return castBlock(world, start.x, start.y, start.z, end.x, end.y, end.z, options, useCache, workspace,
+                consumer);
     }
 
     /**
@@ -226,14 +298,215 @@ public final class VoxelRaycaster {
      * @return vanilla result, or {@code null} on a miss
      */
     @Nullable public static RayTraceResult rayTraceBlocks(World world, Vec3d start, Vec3d end, RaycastOptions options) {
+        return rayTraceBlocks(world, start, end, options, false, null);
+    }
+
+    /**
+     * Vanilla-compatible straight-ray cast with explicit options and optional caching.
+     *
+     * @param world
+     *                  world to trace in
+     * @param start
+     *                  ray start
+     * @param end
+     *                  ray end
+     * @param options
+     *                  cast options
+     * @param useCache
+     *                  whether to use chunk caching for this cast; when {@code false}, no chunk
+     *                  cache is used and {@code workspace} is ignored
+     * @param workspace
+     *                  optional per-caller chunk cache, used only when {@code useCache} is
+     *                  {@code true}; may be {@code null}
+     * @return vanilla result, or {@code null} on a miss
+     */
+    @Nullable public static RayTraceResult rayTraceBlocks(World world, Vec3d start, Vec3d end, RaycastOptions options,
+                                                boolean useCache, @Nullable RaycastWorkspace workspace) {
         if (start == null || end == null || options == null) {
             return null;
         }
         ResultSlot resultSlot = new ResultSlot();
         boolean hit = castBlockInternal(world, start.x, start.y, start.z, end.x, end.y, end.z,
                 options.stopOnLiquid(), options.ignoreBlockWithoutBoundingBox(),
-                options.returnLastUncollidableBlock(), options.maxSteps(), null, resultSlot);
+                options.returnLastUncollidableBlock(), options.maxSteps(), useCache, workspace, null, resultSlot);
         return hit ? resultSlot.result : null;
+    }
+
+    /**
+     * Returns whether a straight cast produces a collision result without allocating a result object.
+     * <p>
+     * The {@code returnLastUncollidableBlock} option is ignored because only actual collision results
+     * count as hits; use {@link #rayTraceBlocks} if a final miss result is also needed.
+     *
+     * @param world
+     *                world to trace in
+     * @param start
+     *                ray start
+     * @param end
+     *                ray end
+     * @param options
+     *                cast options
+     * @return {@code true} if a collision result was produced
+     */
+    public static boolean hasBlockHit(World world, Vec3d start, Vec3d end, RaycastOptions options) {
+        return hasBlockHit(world, start, end, options, false, null);
+    }
+
+    /**
+     * Returns whether a straight cast produces a collision result without allocating a result object.
+     * <p>
+     * The {@code returnLastUncollidableBlock} option is ignored because only actual collision results
+     * count as hits; use {@link #rayTraceBlocks} if a final miss result is also needed.
+     *
+     * @param world
+     *                  world to trace in
+     * @param start
+     *                  ray start
+     * @param end
+     *                  ray end
+     * @param options
+     *                  cast options
+     * @param useCache
+     *                  whether to use chunk caching for this cast; when {@code false}, no chunk
+     *                  cache is used and {@code workspace} is ignored
+     * @param workspace
+     *                  optional per-caller chunk cache, used only when {@code useCache} is
+     *                  {@code true}; may be {@code null}
+     * @return {@code true} if a collision result was produced
+     */
+    public static boolean hasBlockHit(World world, Vec3d start, Vec3d end, RaycastOptions options,
+                                      boolean useCache, @Nullable RaycastWorkspace workspace) {
+        if (world == null || start == null || end == null || options == null) {
+            return false;
+        }
+        return castBlockInternal(world, start.x, start.y, start.z, end.x, end.y, end.z,
+                options.stopOnLiquid(), options.ignoreBlockWithoutBoundingBox(), false,
+                options.maxSteps(), useCache, workspace, STOP_ON_HIT, null);
+    }
+
+    /**
+     * Returns whether there is an unobstructed line of sight between two points.
+     * <p>
+     * Blocks without a collision bounding box and liquids are ignored, matching the common
+     * {@code rayTraceBlocks(start, end, false, true, false) == null} check.
+     *
+     * @param world
+     *              world to trace in
+     * @param start
+     *              ray start
+     * @param end
+     *              ray end
+     * @return {@code true} if no colliding block obstructs the ray
+     */
+    public static boolean hasLineOfSight(World world, Vec3d start, Vec3d end) {
+        return hasLineOfSight(world, start, end, false, null);
+    }
+
+    /**
+     * Returns whether there is an unobstructed line of sight between two points.
+     * <p>
+     * Blocks without a collision bounding box and liquids are ignored, matching the common
+     * {@code rayTraceBlocks(start, end, false, true, false) == null} check.
+     *
+     * @param world
+     *                  world to trace in
+     * @param start
+     *                  ray start
+     * @param end
+     *                  ray end
+     * @param useCache
+     *                  whether to use chunk caching for this cast; when {@code false}, no chunk
+     *                  cache is used and {@code workspace} is ignored
+     * @param workspace
+     *                  optional per-caller chunk cache, used only when {@code useCache} is
+     *                  {@code true}; may be {@code null}
+     * @return {@code true} if no colliding block obstructs the ray
+     */
+    public static boolean hasLineOfSight(World world, Vec3d start, Vec3d end,
+                                         boolean useCache, @Nullable RaycastWorkspace workspace) {
+        if (world == null || start == null || end == null) {
+            return false;
+        }
+        return !castBlockInternal(world, start.x, start.y, start.z, end.x, end.y, end.z,
+                false, true, false, RaycastOptions.DEFAULT_MAX_STEPS, useCache, workspace, STOP_ON_HIT, null);
+    }
+
+    /**
+     * Casts a batch of straight rays using primitive coordinate arrays and optional shared caching.
+     * <p>
+     * Each ray invokes {@code consumer} for its results; returning {@code false} from the consumer
+     * stops that ray, while {@code true} continues traversal for that ray. Rays are cast in array
+     * order. When {@code useCache} is {@code true}, the rays share the supplied workspace chunk
+     * cache; when {@code false}, no chunk cache is used and {@code workspace} is ignored. No
+     * per-ray adapter or result objects are allocated; air-only casts avoid allocation, while
+     * non-air cells may still allocate positions, vectors, and block-hook results.
+     *
+     * @param world
+     *                  world to trace in
+     * @param startX
+     *                  array of ray start X coordinates
+     * @param startY
+     *                  array of ray start Y coordinates
+     * @param startZ
+     *                  array of ray start Z coordinates
+     * @param endX
+     *                  array of ray end X coordinates
+     * @param endY
+     *                  array of ray end Y coordinates
+     * @param endZ
+     *                  array of ray end Z coordinates
+     * @param offset
+     *                  first array index to cast
+     * @param count
+     *                  number of rays to cast
+     * @param options
+     *                  cast options applied to every ray
+     * @param useCache
+     *                  whether to use chunk caching for this batch; when {@code false}, no chunk
+     *                  cache is used and {@code workspace} is ignored
+     * @param workspace
+     *                  optional per-caller chunk cache shared by the batch, used only when
+     *                  {@code useCache} is {@code true}; may be {@code null}
+     * @param consumer
+     *                  batch hit callback
+     * @return the number of rays that produced a result
+     */
+    public static int castBlockBatch(World world,
+                                     double[] startX, double[] startY, double[] startZ,
+                                     double[] endX, double[] endY, double[] endZ,
+                                     int offset, int count, RaycastOptions options,
+                                     boolean useCache, @Nullable RaycastWorkspace workspace,
+                                     RayBatchHitConsumer consumer) {
+        if (world == null || options == null || consumer == null ||
+                startX == null || startY == null || startZ == null ||
+                endX == null || endY == null || endZ == null) {
+            return 0;
+        }
+        int length = startX.length;
+        if (startY.length != length || startZ.length != length ||
+                endX.length != length || endY.length != length || endZ.length != length) {
+            throw new IllegalArgumentException("All batch coordinate arrays must have the same length");
+        }
+        if (offset < 0 || count < 0 || offset > length - count) {
+            throw new IllegalArgumentException("Invalid batch range: offset=" + offset +
+                    ", count=" + count + ", length=" + length);
+        }
+        if (count == 0) {
+            return 0;
+        }
+
+        BatchHitAdapter adapter = new BatchHitAdapter(consumer);
+        int hits = 0;
+        int end = offset + count;
+        for (int i = offset; i < end; i++) {
+            adapter.rayIndex = i;
+            if (castBlockInternal(world, startX[i], startY[i], startZ[i], endX[i], endY[i], endZ[i],
+                    options.stopOnLiquid(), options.ignoreBlockWithoutBoundingBox(),
+                    options.returnLastUncollidableBlock(), options.maxSteps(), useCache, workspace, adapter, null)) {
+                hits++;
+            }
+        }
+        return hits;
     }
 
     /**
@@ -268,7 +541,7 @@ public final class VoxelRaycaster {
         ResultSlot resultSlot = new ResultSlot();
         boolean hit = castBlockInternal(world, startX, startY, startZ, endX, endY, endZ,
                 stopOnLiquid, ignoreBlockWithoutBoundingBox, returnLastUncollidableBlock,
-                RaycastOptions.DEFAULT_MAX_STEPS, null, resultSlot);
+                RaycastOptions.DEFAULT_MAX_STEPS, false, null, null, resultSlot);
         return hit ? resultSlot.result : null;
     }
 
@@ -297,6 +570,11 @@ public final class VoxelRaycaster {
      *                                      whether the last non-collidable block is returned as a miss result
      * @param maxSteps
      *                                      DDA loop budget
+     * @param useCache
+     *                                      whether to cache the current chunk during traversal
+     * @param workspace
+     *                                      optional per-caller chunk cache, used only when
+     *                                      {@code useCache} is {@code true}
      * @param consumer
      *                                      hit callback for callback mode, or {@code null} in result mode
      * @param resultSlot
@@ -307,6 +585,7 @@ public final class VoxelRaycaster {
                                              double endX, double endY, double endZ,
                                              boolean stopOnLiquid, boolean ignoreBlockWithoutBoundingBox,
                                              boolean returnLastUncollidableBlock, int maxSteps,
+                                             boolean useCache, @Nullable RaycastWorkspace workspace,
                                              @Nullable RayHitConsumer consumer, @Nullable ResultSlot resultSlot) {
         if (world == null || (consumer == null && resultSlot == null)) {
             return false;
@@ -370,12 +649,20 @@ public final class VoxelRaycaster {
             } else {
                 int chunkX = cellX >> 4;
                 int chunkZ = cellZ >> 4;
-                if (cachedChunk == null || chunkX != cachedChunkX || chunkZ != cachedChunkZ) {
-                    cachedChunk = world.getChunk(chunkX, chunkZ);
-                    cachedChunkX = chunkX;
-                    cachedChunkZ = chunkZ;
+                Chunk chunk;
+                if (useCache) {
+                    if (cachedChunk == null || chunkX != cachedChunkX || chunkZ != cachedChunkZ) {
+                        cachedChunk = workspace != null ?
+                                workspace.getChunk(world, chunkX, chunkZ) :
+                                world.getChunk(chunkX, chunkZ);
+                        cachedChunkX = chunkX;
+                        cachedChunkZ = chunkZ;
+                    }
+                    chunk = cachedChunk;
+                } else {
+                    chunk = world.getChunk(chunkX, chunkZ);
                 }
-                state = cachedChunk.getBlockState(cellX, cellY, cellZ);
+                state = chunk.getBlockState(cellX, cellY, cellZ);
             }
 
             if (state.getBlock() == Blocks.AIR) {
@@ -580,5 +867,33 @@ public final class VoxelRaycaster {
 
         /** Captured vanilla result, if any. */
         @Nullable private RayTraceResult result;
+    }
+
+    /**
+     * Bridges a batched callback to the single-ray callback interface for one batch call.
+     */
+    private static final class BatchHitAdapter implements RayHitConsumer {
+
+        /** Batch callback receiving hits. */
+        private final RayBatchHitConsumer consumer;
+        /** Current ray index within the batch arrays. */
+        private int rayIndex;
+
+        /**
+         * Creates an adapter for the given batch callback.
+         *
+         * @param consumer
+         *                 batch callback receiving hits
+         */
+        BatchHitAdapter(RayBatchHitConsumer consumer) {
+            this.consumer = consumer;
+        }
+
+        @Override
+        public boolean onHit(RayTraceResult.Type type, int blockX, int blockY, int blockZ, IBlockState state,
+                             @Nullable EnumFacing side, double hitX, double hitY, double hitZ, double distance) {
+            return consumer.onHit(rayIndex, type, blockX, blockY, blockZ, state, side, hitX, hitY, hitZ,
+                    distance);
+        }
     }
 }

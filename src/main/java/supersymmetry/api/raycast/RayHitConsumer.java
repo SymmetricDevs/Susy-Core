@@ -7,9 +7,10 @@ import net.minecraft.util.math.RayTraceResult;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Allocation-free callback invoked when {@link VoxelRaycaster} produces a result.
+ * Callback invoked when {@link VoxelRaycaster} produces a result.
  * The callback receives primitive hit data so callers can inspect or collect hits without
- * constructing {@code BlockPos}, {@code Vec3d}, or {@code RayTraceResult} objects.
+ * constructing {@code BlockPos}, {@code Vec3d}, or {@code RayTraceResult} objects. The callback
+ * itself is allocation-free; the raycaster may still allocate for non-air block hooks.
  */
 @FunctionalInterface
 public interface RayHitConsumer {
