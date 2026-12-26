@@ -37,6 +37,12 @@ public final class VoxelRaycaster {
     private static final RayHitConsumer STOP_ON_HIT = (type, blockX, blockY, blockZ, state, side, hitX, hitY,
                                                        hitZ, distance) -> false;
 
+    /**
+     * Maximum number of cell visits performed by one {@link #castBlockBatch} call. Processing stops
+     * early when this budget is exhausted.
+     */
+    public static final int MAX_BATCH_WORK = 200_000;
+
     private VoxelRaycaster() {}
 
     /**
@@ -72,7 +78,7 @@ public final class VoxelRaycaster {
                                     boolean returnLastUncollidableBlock, RayHitConsumer consumer) {
         return castBlockInternal(world, startX, startY, startZ, endX, endY, endZ,
                 stopOnLiquid, ignoreBlockWithoutBoundingBox, returnLastUncollidableBlock,
-                RaycastOptions.DEFAULT_MAX_STEPS, false, null, consumer, null);
+                RaycastOptions.DEFAULT_MAX_STEPS, false, null, consumer, null, null);
     }
 
     /**
@@ -142,7 +148,7 @@ public final class VoxelRaycaster {
         }
         return castBlockInternal(world, startX, startY, startZ, endX, endY, endZ,
                 options.stopOnLiquid(), options.ignoreBlockWithoutBoundingBox(),
-                options.returnLastUncollidableBlock(), options.maxSteps(), useCache, workspace, consumer, null);
+                options.returnLastUncollidableBlock(), options.maxSteps(), useCache, workspace, consumer, null, null);
     }
 
     /**
@@ -328,7 +334,8 @@ public final class VoxelRaycaster {
         ResultSlot resultSlot = new ResultSlot();
         boolean hit = castBlockInternal(world, start.x, start.y, start.z, end.x, end.y, end.z,
                 options.stopOnLiquid(), options.ignoreBlockWithoutBoundingBox(),
-                options.returnLastUncollidableBlock(), options.maxSteps(), useCache, workspace, null, resultSlot);
+                options.returnLastUncollidableBlock(), options.maxSteps(), useCache, workspace, null, resultSlot,
+                null);
         return hit ? resultSlot.result : null;
     }
 
@@ -381,7 +388,7 @@ public final class VoxelRaycaster {
         }
         return castBlockInternal(world, start.x, start.y, start.z, end.x, end.y, end.z,
                 options.stopOnLiquid(), options.ignoreBlockWithoutBoundingBox(), false,
-                options.maxSteps(), useCache, workspace, STOP_ON_HIT, null);
+                options.maxSteps(), useCache, workspace, STOP_ON_HIT, null, null);
     }
 
     /**
@@ -428,7 +435,7 @@ public final class VoxelRaycaster {
             return false;
         }
         return !castBlockInternal(world, start.x, start.y, start.z, end.x, end.y, end.z,
-                false, true, false, RaycastOptions.DEFAULT_MAX_STEPS, useCache, workspace, STOP_ON_HIT, null);
+                false, true, false, RaycastOptions.DEFAULT_MAX_STEPS, useCache, workspace, STOP_ON_HIT, null, null);
     }
 
     /**
@@ -440,6 +447,9 @@ public final class VoxelRaycaster {
      * cache; when {@code false}, no chunk cache is used and {@code workspace} is ignored. No
      * per-ray adapter or result objects are allocated; air-only casts avoid allocation, while
      * non-air cells may still allocate positions, vectors, and block-hook results.
+     * <p>
+     * The batch shares a total work budget of {@link #MAX_BATCH_WORK} cell visits; processing stops
+     * early if the budget is exhausted.
      *
      * @param world
      *                  world to trace in
@@ -496,13 +506,18 @@ public final class VoxelRaycaster {
         }
 
         BatchHitAdapter adapter = new BatchHitAdapter(consumer);
+        WorkBudget workBudget = new WorkBudget(MAX_BATCH_WORK);
         int hits = 0;
         int end = offset + count;
         for (int i = offset; i < end; i++) {
+            if (!workBudget.hasRemaining()) {
+                break;
+            }
             adapter.rayIndex = i;
             if (castBlockInternal(world, startX[i], startY[i], startZ[i], endX[i], endY[i], endZ[i],
                     options.stopOnLiquid(), options.ignoreBlockWithoutBoundingBox(),
-                    options.returnLastUncollidableBlock(), options.maxSteps(), useCache, workspace, adapter, null)) {
+                    options.returnLastUncollidableBlock(), options.maxSteps(), useCache, workspace, adapter, null,
+                    workBudget)) {
                 hits++;
             }
         }
@@ -541,7 +556,7 @@ public final class VoxelRaycaster {
         ResultSlot resultSlot = new ResultSlot();
         boolean hit = castBlockInternal(world, startX, startY, startZ, endX, endY, endZ,
                 stopOnLiquid, ignoreBlockWithoutBoundingBox, returnLastUncollidableBlock,
-                RaycastOptions.DEFAULT_MAX_STEPS, false, null, null, resultSlot);
+                RaycastOptions.DEFAULT_MAX_STEPS, false, null, null, resultSlot, null);
         return hit ? resultSlot.result : null;
     }
 
@@ -579,6 +594,9 @@ public final class VoxelRaycaster {
      *                                      hit callback for callback mode, or {@code null} in result mode
      * @param resultSlot
      *                                      result holder for result mode, or {@code null} in callback mode
+     * @param workBudget
+     *                                      optional batch cell-visit budget, or {@code null} for an
+     *                                      unbudgeted single-ray cast
      * @return {@code true} if a result was delivered or captured
      */
     private static boolean castBlockInternal(World world, double startX, double startY, double startZ,
@@ -586,7 +604,8 @@ public final class VoxelRaycaster {
                                              boolean stopOnLiquid, boolean ignoreBlockWithoutBoundingBox,
                                              boolean returnLastUncollidableBlock, int maxSteps,
                                              boolean useCache, @Nullable RaycastWorkspace workspace,
-                                             @Nullable RayHitConsumer consumer, @Nullable ResultSlot resultSlot) {
+                                             @Nullable RayHitConsumer consumer, @Nullable ResultSlot resultSlot,
+                                             @Nullable WorkBudget workBudget) {
         if (world == null || (consumer == null && resultSlot == null)) {
             return false;
         }
@@ -640,9 +659,16 @@ public final class VoxelRaycaster {
         IBlockState lastState = null;
 
         boolean firstCell = true;
-        int remaining = maxSteps;
+        int remaining = Math.min(maxSteps, RaycastOptions.MAX_STEPS_LIMIT);
 
         while (true) {
+            if (workBudget != null && !workBudget.consume()) {
+                boolean lastDelivered = deliverLast(returnLastUncollidableBlock, lastValid, lastBlockX, lastBlockY,
+                        lastBlockZ, lastState, lastSide, lastHitX, lastHitY, lastHitZ,
+                        startX, startY, startZ, consumer, resultSlot);
+                return delivered || lastDelivered;
+            }
+
             IBlockState state;
             if (cellY < 0 || cellY >= 256) {
                 state = AIR_STATE;
@@ -867,6 +893,47 @@ public final class VoxelRaycaster {
 
         /** Captured vanilla result, if any. */
         @Nullable private RayTraceResult result;
+    }
+
+    /**
+     * Shared cell-visit budget for one batched cast call.
+     */
+    private static final class WorkBudget {
+
+        /** Remaining cell visits allowed. */
+        private int remaining;
+
+        /**
+         * Creates a budget with the given number of cell visits.
+         *
+         * @param limit
+         *              maximum cell visits allowed
+         */
+        WorkBudget(int limit) {
+            this.remaining = limit;
+        }
+
+        /**
+         * Returns whether at least one cell visit remains.
+         *
+         * @return {@code true} if work remains
+         */
+        boolean hasRemaining() {
+            return remaining > 0;
+        }
+
+        /**
+         * Consumes one cell visit if available.
+         *
+         * @return {@code true} if a visit was consumed
+         */
+        boolean consume() {
+            if (remaining <= 0) {
+                return false;
+            }
+            remaining--;
+            return true;
+        }
     }
 
     /**

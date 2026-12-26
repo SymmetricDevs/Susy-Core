@@ -9,6 +9,9 @@ public final class RaycastOptions {
     /** Default iteration budget used by vanilla {@code World#rayTraceBlocks}. */
     public static final int DEFAULT_MAX_STEPS = 200;
 
+    /** Hard upper bound on the DDA loop budget; larger values are clamped to this limit. */
+    public static final int MAX_STEPS_LIMIT = 1000;
+
     /** Vanilla default options: no liquid stop, no bounding-box filtering, no last uncollidable result. */
     public static final RaycastOptions DEFAULT = new RaycastOptions(false, false, false);
 
@@ -48,7 +51,9 @@ public final class RaycastOptions {
      *                                      no collision is found
      * @param maxSteps
      *                                      DDA loop budget; the loop is inclusive to match vanilla's
-     *                                      {@code while (k1-- >= 0)} with {@code k1 = 200}
+     *                                      {@code while (k1-- >= 0)} with {@code k1 = 200}. Values
+     *                                      above {@link #MAX_STEPS_LIMIT} are clamped to that
+     *                                      limit.
      */
     public RaycastOptions(boolean stopOnLiquid, boolean ignoreBlockWithoutBoundingBox,
                           boolean returnLastUncollidableBlock, int maxSteps) {
@@ -58,7 +63,7 @@ public final class RaycastOptions {
         this.stopOnLiquid = stopOnLiquid;
         this.ignoreBlockWithoutBoundingBox = ignoreBlockWithoutBoundingBox;
         this.returnLastUncollidableBlock = returnLastUncollidableBlock;
-        this.maxSteps = maxSteps;
+        this.maxSteps = Math.min(maxSteps, MAX_STEPS_LIMIT);
     }
 
     /**
