@@ -229,7 +229,8 @@ public abstract class PlanetSimulation extends WorldSavedData {
 
         // The queue is a min-heap, so the earliest event is always first. Events are due when their
         // timestamp is at or before the current time
-        while (!eventQueue.isEmpty() && eventQueue.first().getTimestamp() <= now && processed < MAX_EVENTS_PER_TICK && tickCost < BUDGET) {
+        while (!eventQueue.isEmpty() && eventQueue.first().getTimestamp() <= now && processed < MAX_EVENTS_PER_TICK &&
+                tickCost < BUDGET) {
             SimulationEvent event = eventQueue.dequeue();
             processed++;
             changed = true;

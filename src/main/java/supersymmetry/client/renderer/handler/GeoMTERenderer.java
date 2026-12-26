@@ -115,7 +115,6 @@ public enum GeoMTERenderer implements IGeoRenderer<IAnimatableMTE> {
         GlStateManager.popMatrix();
     }
 
-
     private static float interpolateAngle(float previous, float current, float partialTicks) {
         float difference = current - previous;
 
@@ -129,24 +128,19 @@ public enum GeoMTERenderer implements IGeoRenderer<IAnimatableMTE> {
         float yaw = interpolateAngle(
                 aimable.getPreviousAimYaw(),
                 aimable.getAimYaw(),
-                partialTicks
-        );
+                partialTicks);
 
-        float pitch = aimable.getPreviousAimPitch()
-                + (aimable.getAimPitch() - aimable.getPreviousAimPitch()) * partialTicks;
+        float pitch = aimable.getPreviousAimPitch() +
+                (aimable.getAimPitch() - aimable.getPreviousAimPitch()) * partialTicks;
 
         final float finalYaw = yaw;
         final float finalPitch = pitch;
 
-        model.getBone(aimable.getYawBoneName()).ifPresent(bone ->
-                bone.setRotationY((float) Math.toRadians(finalYaw))
-        );
+        model.getBone(aimable.getYawBoneName()).ifPresent(bone -> bone.setRotationY((float) Math.toRadians(finalYaw)));
 
-        model.getBone(aimable.getPitchBoneName()).ifPresent(bone ->
-                bone.setRotationX((float) Math.toRadians(finalPitch))
-        );
+        model.getBone(aimable.getPitchBoneName())
+                .ifPresent(bone -> bone.setRotationX((float) Math.toRadians(finalPitch)));
     }
-
 
     private static class ModelDispatcher extends AnimatedGeoModel<IAnimatableMTE> {
 
