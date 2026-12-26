@@ -432,7 +432,9 @@ public final class VoxelRaycaster {
      */
     public static boolean hasLineOfSight(World world, Vec3d start, Vec3d end,
                                          boolean useCache, @Nullable RaycastWorkspace workspace) {
-        if (world == null || start == null || end == null) {
+        if (world == null || start == null || end == null ||
+                !Double.isFinite(start.x) || !Double.isFinite(start.y) || !Double.isFinite(start.z) ||
+                !Double.isFinite(end.x) || !Double.isFinite(end.y) || !Double.isFinite(end.z)) {
             return false;
         }
         return !castBlockInternal(world, start.x, start.y, start.z, end.x, end.y, end.z,
