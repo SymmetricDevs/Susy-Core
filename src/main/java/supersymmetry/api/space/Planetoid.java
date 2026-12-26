@@ -1,5 +1,6 @@
 package supersymmetry.api.space;
 
+import static java.lang.Math.sqrt;
 import static supersymmetry.api.rocketry.NozzleFlow.GAS_CONSTANT;
 
 import java.util.Objects;
@@ -25,6 +26,7 @@ public class Planetoid extends CelestialObject {
     private double atmosphereMolarMass;
     private double groundTemperature;
     private double atmosphereSpecificHeat;
+    private double surfaceViscosity;
     /// the altitude where a body is considered to have reached orbit (if it has sufficient speed)
     private double lowOrbitAltitude;
     private double rotationPeriod;
@@ -74,12 +76,22 @@ public class Planetoid extends CelestialObject {
         return this;
     }
 
+    /**
+     * Sets a planetoid's atmospheric properties.
+     * @param surfacePressure in Pa
+     * @param atmosphereMolarMass in kg/mol
+     * @param groundTemperature in K
+     * @param atmosphereSpecificHeat in J/kg*K
+     * @param surfaceViscosity in Pa*s
+     * @return
+     */
     public Planetoid setAtmosphereStats(double surfacePressure, double atmosphereMolarMass,
-                                        double groundTemperature, double atmosphereSpecificHeat) {
+                                        double groundTemperature, double atmosphereSpecificHeat, double surfaceViscosity) {
         this.surfacePressure = surfacePressure;
         this.atmosphereMolarMass = atmosphereMolarMass;
         this.groundTemperature = groundTemperature;
         this.atmosphereSpecificHeat = atmosphereSpecificHeat;
+        this.surfaceViscosity = surfaceViscosity
         return this;
     }
 
@@ -111,12 +123,34 @@ public class Planetoid extends CelestialObject {
         return atmosphereSpecificHeat;
     }
 
+    public double getSurfaceViscosity() { return surfaceViscosity; }
+
     public double getLowOrbitAltitude() {
         return lowOrbitAltitude;
     }
 
     public double getRotationPeriod() {
         return rotationPeriod;
+    }
+
+    public double getAdiabaticIndex() {
+        return this.getAtmosphereSpecificHeat() / (this.getAtmosphereSpecificHeat() - (GAS_CONSTANT / this.getAtmosphereMolarMass()));
+    }
+
+    /**
+     * Returns the surface atmospheric density in kg/m^3
+     * @return
+     */
+    public double getSurfaceAtmosphereDensity() {
+        return this.getSurfacePressure() * this.getAtmosphereMolarMass() / (GAS_CONSTANT * getGroundTemperature())
+    }
+
+    /**
+     * Calculates the speed of sound at the surface of the planetoid assuming an ideal gas.
+     * @return
+     */
+    public double getSurfaceSpeedOfSound() {
+        return sqrt(this.getAdiabaticIndex() * (GAS_CONSTANT / this.getAtmosphereMolarMass()) * this.groundTemperature);
     }
 
     public ItemStack getDisplayItem() {

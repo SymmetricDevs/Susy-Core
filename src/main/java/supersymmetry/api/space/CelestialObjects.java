@@ -53,7 +53,7 @@ public class CelestialObjects {
 
         EARTH = new Planetoid("earth", 1., 0., 0., 0., 0., SUN, PlanetType.TERRESTRIAL)
                 .setDimension(0)
-                .setAtmosphereStats(101325., 0.02896968, 288.15, 1004.68506)
+                .setAtmosphereStats(101325., 0.02896968, 288.15, 1004.68506, 0.00001789)
                 .setLowOrbitAltitude(300000).setRotationPeriod(1);
 
         MOON = new Planetoid("moon", 0.0123, 0., 1., 0., 0., EARTH, PlanetType.TERRESTRIAL)

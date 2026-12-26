@@ -1,6 +1,7 @@
 package supersymmetry.api.util;
 
 import static java.lang.Math.sqrt;
+import static supersymmetry.api.rocketry.NozzleFlow.GAS_CONSTANT;
 
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
@@ -462,4 +463,29 @@ public class BallisticsMathHelper {
                 Math.sin(pitchRad),
                 -Math.cos(yawRad) * cosPitch);
     }
+
+    // Atmospheric drag calculations for near-surface projectiles
+
+    /**
+     * Calculates the Mach number of a projectile near the surface of a planet.
+     * @param planetoid
+     * @param speed
+     * @return
+     */
+    private static double surfaceMachNumber(Planetoid planetoid, double speed) {
+        return speed / planetoid.getSurfaceSpeedOfSound()
+    }
+
+    /**
+     * Calculates the Reynold number of a projectile near the surface of a planet
+     * @param planetoid
+     * @param speed
+     * @param characteristicLength
+     * @return
+     */
+    private static double surfaceReynoldsNumber(Planetoid planetoid, double speed, double characteristicLength, ) {
+        return planetoid.getSurfaceAirDensity() * speed * characteristicLength / planetoid.getSurfaceViscosity()
+    }
+
+    
 }
