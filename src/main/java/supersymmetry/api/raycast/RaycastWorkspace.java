@@ -14,7 +14,9 @@ import org.jspecify.annotations.Nullable;
  * fields: it holds strong references to the cached world and chunk, and a cached chunk may become
  * stale if it is unloaded. It must not be shared by concurrent threads.
  * <p>
- * Caching is opt-in: a workspace is only consulted by casts called with {@code useCache == true}.
+ * Cross-ray caching is opt-in: a workspace is only consulted by casts called with
+ * {@code useCache == true}. Every cast still caches its current chunk locally, so omitting a
+ * workspace does not force a chunk lookup for each traversed cell.
  */
 public final class RaycastWorkspace implements AutoCloseable {
 

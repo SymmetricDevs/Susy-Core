@@ -1674,7 +1674,7 @@ metaitem.standard_catalyst_bed_cracking.name=Cracking Catalyst Bed
 
 # Debug Tools
 metaitem.finger.gun.name=Finger Gun
-metaitem.finger.gun.tooltip=Debug tool: right-click to cast and compare a raycast.
+metaitem.finger.gun.tooltip=Debug tool: right-click to cast and compare block and entity raycasts.
 
 # Armors
 metaitem.jet_wingpack.name=Jet Wingpack

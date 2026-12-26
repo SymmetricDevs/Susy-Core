@@ -23,10 +23,11 @@ import org.jspecify.annotations.Nullable;
  * that encounter non-air blocks may still allocate positions, vectors, and block-hook results. The
  * {@code rayTraceBlocks} overloads return vanilla-compatible {@link RayTraceResult} values.
  * <p>
- * All state is local to a cast, so the class is reentrant and has no shared mutable state. Caching
- * is opt-in per call: callers performing bursts of casts may pass {@code useCache = true} and a
- * caller-owned {@link RaycastWorkspace} to reuse its single-chunk cache across consecutive rays.
- * Without {@code useCache}, no chunk cache is used.
+ * All state is local to a cast, so the class is reentrant and has no shared mutable state. Each cast
+ * always caches its current chunk locally for the duration of that cast. Cross-ray caching is opt-in
+ * per call: callers performing bursts of casts may pass {@code useCache = true} and a caller-owned
+ * {@link RaycastWorkspace} to reuse its single-chunk cache across consecutive rays. Without
+ * {@code useCache}, {@code workspace} is ignored and only the per-cast chunk cache is used.
  */
 public final class VoxelRaycaster {
 
@@ -130,8 +131,8 @@ public final class VoxelRaycaster {
      * @param options
      *                  cast options
      * @param useCache
-     *                  whether to use chunk caching for this cast; when {@code false}, no chunk
-     *                  cache is used and {@code workspace} is ignored
+     *                  whether to share the chunk cache across rays; when {@code false},
+     *                  {@code workspace} is ignored and only the per-cast chunk cache is used
      * @param workspace
      *                  optional per-caller chunk cache, used only when {@code useCache} is
      *                  {@code true}; may be {@code null}
@@ -183,8 +184,8 @@ public final class VoxelRaycaster {
      * @param options
      *                  cast options
      * @param useCache
-     *                  whether to use chunk caching for this cast; when {@code false}, no chunk
-     *                  cache is used and {@code workspace} is ignored
+     *                  whether to share the chunk cache across rays; when {@code false},
+     *                  {@code workspace} is ignored and only the per-cast chunk cache is used
      * @param workspace
      *                  optional per-caller chunk cache, used only when {@code useCache} is
      *                  {@code true}; may be {@code null}
@@ -319,8 +320,8 @@ public final class VoxelRaycaster {
      * @param options
      *                  cast options
      * @param useCache
-     *                  whether to use chunk caching for this cast; when {@code false}, no chunk
-     *                  cache is used and {@code workspace} is ignored
+     *                  whether to share the chunk cache across rays; when {@code false},
+     *                  {@code workspace} is ignored and only the per-cast chunk cache is used
      * @param workspace
      *                  optional per-caller chunk cache, used only when {@code useCache} is
      *                  {@code true}; may be {@code null}
@@ -374,8 +375,8 @@ public final class VoxelRaycaster {
      * @param options
      *                  cast options
      * @param useCache
-     *                  whether to use chunk caching for this cast; when {@code false}, no chunk
-     *                  cache is used and {@code workspace} is ignored
+     *                  whether to share the chunk cache across rays; when {@code false},
+     *                  {@code workspace} is ignored and only the per-cast chunk cache is used
      * @param workspace
      *                  optional per-caller chunk cache, used only when {@code useCache} is
      *                  {@code true}; may be {@code null}
@@ -422,8 +423,8 @@ public final class VoxelRaycaster {
      * @param end
      *                  ray end
      * @param useCache
-     *                  whether to use chunk caching for this cast; when {@code false}, no chunk
-     *                  cache is used and {@code workspace} is ignored
+     *                  whether to share the chunk cache across rays; when {@code false},
+     *                  {@code workspace} is ignored and only the per-cast chunk cache is used
      * @param workspace
      *                  optional per-caller chunk cache, used only when {@code useCache} is
      *                  {@code true}; may be {@code null}
@@ -443,10 +444,10 @@ public final class VoxelRaycaster {
      * <p>
      * Each ray invokes {@code consumer} for its results; returning {@code false} from the consumer
      * stops that ray, while {@code true} continues traversal for that ray. Rays are cast in array
-     * order. When {@code useCache} is {@code true}, the rays share the supplied workspace chunk
-     * cache; when {@code false}, no chunk cache is used and {@code workspace} is ignored. No
-     * per-ray adapter or result objects are allocated; air-only casts avoid allocation, while
-     * non-air cells may still allocate positions, vectors, and block-hook results.
+     * order. Each ray caches its current chunk locally. When {@code useCache} is {@code true}, the
+     * rays also share the supplied workspace chunk cache; when {@code false}, {@code workspace} is
+     * ignored. No per-ray adapter or result objects are allocated; air-only casts avoid allocation,
+     * while non-air cells may still allocate positions, vectors, and block-hook results.
      * <p>
      * The batch shares a total work budget of {@link #MAX_BATCH_WORK} cell visits; processing stops
      * early if the budget is exhausted.
@@ -472,8 +473,8 @@ public final class VoxelRaycaster {
      * @param options
      *                  cast options applied to every ray
      * @param useCache
-     *                  whether to use chunk caching for this batch; when {@code false}, no chunk
-     *                  cache is used and {@code workspace} is ignored
+     *                  whether to share the chunk cache across rays; when {@code false},
+     *                  {@code workspace} is ignored
      * @param workspace
      *                  optional per-caller chunk cache shared by the batch, used only when
      *                  {@code useCache} is {@code true}; may be {@code null}
@@ -586,7 +587,9 @@ public final class VoxelRaycaster {
      * @param maxSteps
      *                                      DDA loop budget
      * @param useCache
-     *                                      whether to cache the current chunk during traversal
+     *                                      whether to share the chunk cache across rays; the
+     *                                      current chunk is always cached locally during
+     *                                      traversal
      * @param workspace
      *                                      optional per-caller chunk cache, used only when
      *                                      {@code useCache} is {@code true}
@@ -675,20 +678,14 @@ public final class VoxelRaycaster {
             } else {
                 int chunkX = cellX >> 4;
                 int chunkZ = cellZ >> 4;
-                Chunk chunk;
-                if (useCache) {
-                    if (cachedChunk == null || chunkX != cachedChunkX || chunkZ != cachedChunkZ) {
-                        cachedChunk = workspace != null ?
-                                workspace.getChunk(world, chunkX, chunkZ) :
-                                world.getChunk(chunkX, chunkZ);
-                        cachedChunkX = chunkX;
-                        cachedChunkZ = chunkZ;
-                    }
-                    chunk = cachedChunk;
-                } else {
-                    chunk = world.getChunk(chunkX, chunkZ);
+                if (cachedChunk == null || chunkX != cachedChunkX || chunkZ != cachedChunkZ) {
+                    cachedChunk = useCache && workspace != null ?
+                            workspace.getChunk(world, chunkX, chunkZ) :
+                            world.getChunk(chunkX, chunkZ);
+                    cachedChunkX = chunkX;
+                    cachedChunkZ = chunkZ;
                 }
-                state = chunk.getBlockState(cellX, cellY, cellZ);
+                state = cachedChunk.getBlockState(cellX, cellY, cellZ);
             }
 
             if (state.getBlock() == Blocks.AIR) {
