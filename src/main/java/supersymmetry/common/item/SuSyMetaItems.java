@@ -65,6 +65,7 @@ public class SuSyMetaItems {
     public static MetaValueItem ENTITY_PROMOTER;
     public static MetaValueItem HYPER_DEFOLIANT;
     public static MetaValueItem SKYWATCH_CHIP;
+    public static MetaValueItem FINGER_GUN;
 
     public static MetaValueItem DATA_CARD;
     public static MetaValueItem DATA_CARD_ACTIVE;
@@ -218,6 +219,8 @@ public class SuSyMetaItems {
                 .addComponents(new HyperDefoliantBehavior());
         SKYWATCH_CHIP = metaItem.addItem(30, "skywatch_chip").setMaxStackSize(1)
                 .addComponents(SkywatchChipBehaviour.INSTANCE);
+        FINGER_GUN = metaItem.addItem(31, "finger.gun").setMaxStackSize(1)
+                .addComponents(new FingerGunBehavior());
     }
 
     private static void addExtraBehaviours() {

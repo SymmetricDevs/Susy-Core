@@ -1672,6 +1672,10 @@ susy.catalyst_group.standard_catalysts.name=Standard Catalyst
 susy.catalyst_group.cracking_catalyst_beds.name=Cracking Catalyst
 metaitem.standard_catalyst_bed_cracking.name=Cracking Catalyst Bed
 
+# Debug Tools
+metaitem.finger.gun.name=Finger Gun
+metaitem.finger.gun.tooltip=Debug tool: right-click to cast and compare a raycast.
+
 # Armors
 metaitem.jet_wingpack.name=Jet Wingpack
 metaitem.jet_wingpack.tooltip=Hold shift to brake when engine activated
