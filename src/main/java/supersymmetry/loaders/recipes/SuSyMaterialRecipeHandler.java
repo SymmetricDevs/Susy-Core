@@ -35,6 +35,7 @@ import gregtech.common.items.ToolItems;
 import gregtech.loaders.recipe.handlers.RecyclingRecipeHandler;
 import supersymmetry.api.recipes.SuSyRecipeMaps;
 import supersymmetry.api.unification.material.info.SuSyMaterialFlags;
+import supersymmetry.api.unification.material.properties.ElasticityProperty;
 import supersymmetry.api.unification.material.properties.FiberProperty;
 import supersymmetry.api.unification.material.properties.MillBallProperty;
 import supersymmetry.api.unification.material.properties.SuSyPropertyKey;
@@ -73,6 +74,8 @@ public class SuSyMaterialRecipeHandler {
                 SuSyMaterialRecipeHandler::processInductionMelt);
         addProcessingHandler(PropertyKey.DUST, OrePrefix.dust, SuSyMaterialFlags.RESISTANCE_MELT,
                 SuSyMaterialRecipeHandler::processResistanceMelt);
+        SusyOrePrefix.linerConical.addProcessingHandler(SuSyPropertyKey.ELASTICITY,
+                SuSyMaterialRecipeHandler::processLinerConical);
     }
 
     public static <T extends IMaterialProperty> void addProcessingHandler(PropertyKey<T> propertyKey, OrePrefix prefix,
@@ -354,5 +357,9 @@ public class SuSyMaterialRecipeHandler {
         SuSyRecipeMaps.SINTERING_RECIPES.recipeBuilder().notConsumable(SuSyMetaItems.SHAPE_MOLD_TARGET)
                 .input(OrePrefix.dust, mat, 8).output(SusyOrePrefix.target, mat, 1).EUt(VA[MV]).duration(200)
                 .buildAndRegister();
+    }
+
+    public static void processLinerConical(OrePrefix linerConicalPrefix, Material mat, ElasticityProperty property) {
+        //TODO: Recipes for conical shaped charge liners
     }
 }
