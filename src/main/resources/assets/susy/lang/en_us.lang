@@ -413,6 +413,9 @@ item.material.oreprefix.electrode=%s Electrode
 item.material.oreprefix.millBall=%s Mill Ball
 item.material.oreprefix.pin=%s Pin
 item.material.oreprefix.target=%s Sputtering Target
+item.material.oreprefix.linerConical=%s Conical Shaped Charge Liner
+item.material.oreprefix.ballast=%s Ballast
+item.material.oreprefix.bearingBall=%s Ball Bearings
 
 susy.fluid.supercritical=Supercritical %s
 susy.fluid.impure_slurry=Impure %s Slurry
@@ -2844,5 +2847,55 @@ susy.warfare.artillery.targetx=Target X
 susy.warfare.artillery.targety=Target Y
 susy.warfare.artillery.targetz=Target Z
 susy.warfare.artillery.anglemode=High angle
+susy.warfare.artillery.propellant_charges=Propellant charges
 susy.warfare.artillery.flight_time=Flight time: %s s
 susy.warfare.artillery.unhittable=Target not hittable
+
+metaitem.blueprint.warhead.name=Warhead Blueprint
+
+metaitem.shell.artillery.50mm.name=50 mm Artillery Shell
+metaitem.shell.artillery.380mm.name=380 mm Artillery Shell
+
+metaitem.fuze.impact.name=Impact Fuze
+metaitem.fuze.distance.name=Distance Fuze
+metaitem.fuze.altitude.name=Altitude Fuze
+metaitem.fuze.delayed.name=Delayed Fuze
+
+susy.machine.warhead_workshop.name=Warhead Workshop
+susy.warhead_workshop.slot.design=Design component slot
+susy.warhead_workshop.slot.blueprint_storage=Blueprint storage slot
+susy.warhead_workshop.slot.fuze=Fuze slot
+susy.warhead_workshop.slot.blueprint=Blueprint to encode
+susy.warhead_workshop.slot.casing=Casing plate material
+susy.warhead_workshop.button.encode=Encode design on blueprint
+susy.warhead_workshop.blueprint.missing=Place a warhead blueprint in the blueprint slot
+susy.warhead_workshop.blueprint.missing_envelope=Select a payload envelope
+susy.warhead_workshop.blueprint.invalid_component=Invalid design component: %s
+susy.warhead_workshop.blueprint.invalid_design=Invalid payload design: %s
+susy.warhead_workshop.blueprint.missing_casing=Place a casing plate in the casing slot
+susy.warhead_workshop.blueprint.invalid_casing=Casing material has no usable density
+susy.warhead_workshop.blueprint.created=Blueprint encoded
+
+susy.shell.tooltip.invalid_payload=Invalid shell payload
+susy.shell.tooltip.envelope_mismatch=Payload envelope does not match shell size
+susy.shell.tooltip.casing=Casing: %s
+susy.shell.tooltip.casing_missing=Casing material missing
+susy.shell.tooltip.casing_invalid=Casing material is not registered: %s
+susy.shell.tooltip.casing_invalid_density=Casing material has no usable density
+susy.shell.tooltip.fuze=Fuze: %s
+susy.shell.tooltip.fuze.metres=Fuze: %s (%s m)
+susy.shell.tooltip.fuze.milliseconds=Fuze: %s (%s ms)
+susy.shell.tooltip.fuze_none=Fuze: None
+susy.shell.tooltip.volume=Volume used: %s / %s L (%s L void)
+susy.shell.tooltip.mass=Total mass: %s kg
+susy.shell.tooltip.component.forgot=Some dev forgot to give their component a proper tooltip :)
+susy.shell.tooltip.component=%s. %s
+susy.shell.tooltip.component.conical_liner=Conical liner: %s (%s L, %s kg)
+susy.shell.tooltip.component.explosive_charge=Explosive charge: %s (%s L, %s kg)
+susy.shell.tooltip.component.ballast=Ballast: %s (%s L, %s kg)
+susy.shell.tooltip.component.frag=Frag shot: %s (%s L, %s kg)
+susy.shell.tooltip.component.empty_space=Empty cavity
+susy.shell.tooltip.diagnostic=- %s
+
+susy.blueprint.tooltip.invalid_blueprint=Invalid blueprint
+susy.blueprint.tooltip.shell_type=Type: %s %s
