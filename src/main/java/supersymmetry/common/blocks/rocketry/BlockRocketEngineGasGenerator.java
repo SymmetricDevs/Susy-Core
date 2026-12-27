@@ -82,5 +82,6 @@ public class BlockRocketEngineGasGenerator extends
     public void addInformation(@NotNull ItemStack stack, @Nullable World player, @NotNull List<String> tooltip,
                                @NotNull ITooltipFlag advanced) {
         tooltip.add(I18n.format("susy.tooltip.mass", getMass(stack)));
+        tooltip.add(I18n.format("susy.tooltip.gas_generator_efficiency", getState(stack).getEfficiency() * 100));
     }
 }

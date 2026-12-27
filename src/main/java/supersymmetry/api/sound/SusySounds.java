@@ -17,6 +17,10 @@ public class SusySounds {
     public static SoundEvent METAL_DOOR_CLOSE;
     public static SoundEvent METAL_DRAWER_OPEN;
     public static SoundEvent OXYGEN_SENSOR_BEEP;
+    public static SoundEvent ARTILLERY_SHOT_NEAR;
+    public static SoundEvent ARTILLERY_SHOT_FAR;
+    public static SoundEvent ARTILLERY_IMPACT_NEAR;
+    public static SoundEvent ARTILLERY_IMPACT_FAR;
 
     public static void registerSounds() {
         ROCKET_LOOP = registerSound("entity.rocket_loop");
@@ -28,6 +32,10 @@ public class SusySounds {
         METAL_DOOR_CLOSE = registerSound("block.metal_door_close");
         METAL_DRAWER_OPEN = registerSound("block.metal_drawer_open");
         OXYGEN_SENSOR_BEEP = registerSound("item.oxygen_sensor_beep");
+        ARTILLERY_SHOT_NEAR = registerSound("block.artillery.shot.near");
+        ARTILLERY_SHOT_FAR = registerSound("block.artillery.shot.far");
+        ARTILLERY_IMPACT_NEAR = registerSound("block.artillery.impact.near");
+        ARTILLERY_IMPACT_FAR = registerSound("block.artillery.impact.far");
     }
 
     private static SoundEvent registerSound(String soundNameIn) {

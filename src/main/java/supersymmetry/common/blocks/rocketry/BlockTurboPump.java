@@ -106,5 +106,7 @@ public class BlockTurboPump extends VariantHorizontalRotatableBlock<BlockTurboPu
     public void addInformation(@NotNull ItemStack stack, @Nullable World player, @NotNull List<String> tooltip,
                                @NotNull ITooltipFlag advanced) {
         tooltip.add(I18n.format("susy.tooltip.mass", getMass(stack)));
+        tooltip.add(I18n.format("susy.tooltip.turbopump_throughput", getState(stack).getThroughput()));
+        tooltip.add(I18n.format("susy.tooltip.min_nozzle_length", getState(stack).getMinNozzleLength()));
     }
 }
