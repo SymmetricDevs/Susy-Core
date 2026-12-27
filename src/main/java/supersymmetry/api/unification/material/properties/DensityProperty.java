@@ -46,7 +46,8 @@ public final class DensityProperty implements IMaterialProperty {
      */
     @Override
     public void verifyProperty(MaterialProperties properties) {
-        if (!properties.hasProperty(PropertyKey.INGOT) && !properties.hasProperty(PropertyKey.DUST) && !properties.hasProperty(PropertyKey.FLUID)) {
+        if (!properties.hasProperty(PropertyKey.INGOT) && !properties.hasProperty(PropertyKey.DUST) &&
+                !properties.hasProperty(PropertyKey.FLUID)) {
             throw new IllegalStateException("Material " + properties.getMaterial() +
                     " must already have an ingot, dust or fluid property to have a density property!");
         }

@@ -1,11 +1,16 @@
 package supersymmetry.common.warfare.ammunition;
 
-import gregtech.api.items.metaitem.stats.IItemBehaviour;
-import gregtech.api.unification.material.Material;
+import java.util.List;
+import java.util.Locale;
+
 import net.minecraft.client.resources.I18n;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.text.TextFormatting;
+
 import org.jspecify.annotations.Nullable;
+
+import gregtech.api.items.metaitem.stats.IItemBehaviour;
+import gregtech.api.unification.material.Material;
 import supersymmetry.api.util.SusyUnits;
 import supersymmetry.api.warfare.payload.*;
 import supersymmetry.common.warfare.payload.PayloadDerivationEngine;
@@ -13,16 +18,12 @@ import supersymmetry.common.warfare.payload.components.ConicalLinerComponent;
 import supersymmetry.common.warfare.payload.components.EmptySpaceComponent;
 import supersymmetry.common.warfare.payload.components.ExplosiveChargeComponent;
 
-import java.util.List;
-import java.util.Locale;
-
 public final class WarheadBlueprintBehaviour implements IItemBehaviour {
 
     public WarheadBlueprintBehaviour() {}
 
     @Override
     public void addInformation(ItemStack stack, List<String> lines) {
-
         Payload payload;
         PayloadProfile profile;
         try {
@@ -35,8 +36,7 @@ public final class WarheadBlueprintBehaviour implements IItemBehaviour {
 
         lines.add(TextFormatting.GRAY + I18n.format("susy.blueprint.tooltip.shell_type",
                 payload.getEnvelope().getName(),
-                payload.getEnvelope().getType().getName()
-        ));
+                payload.getEnvelope().getType().getName()));
 
         PayloadEnvelope envelope = profile.getEnvelope();
         addCasingInformation(stack, envelope, lines);
@@ -61,7 +61,7 @@ public final class WarheadBlueprintBehaviour implements IItemBehaviour {
     }
 
     private static void addCasingInformation(ItemStack stack, @Nullable PayloadEnvelope envelope,
-                                               List<String> lines) {
+                                             List<String> lines) {
         String casingKey = WarheadBlueprintData.getCasingMaterialKey(stack);
         if (casingKey == null) {
             lines.add(TextFormatting.RED + I18n.format("susy.shell.tooltip.casing_missing"));
@@ -134,5 +134,4 @@ public final class WarheadBlueprintBehaviour implements IItemBehaviour {
             case INFO -> TextFormatting.GRAY.toString();
         };
     }
-
 }

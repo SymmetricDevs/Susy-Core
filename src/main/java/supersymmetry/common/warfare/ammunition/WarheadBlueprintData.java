@@ -46,12 +46,12 @@ public final class WarheadBlueprintData {
     /**
      * Writes a complete blueprint design to an item stack, preserving unrelated item NBT.
      *
-     * @param stack      blueprint item stack
-     * @param name       blueprint display name
-     * @param payload    payload design to store
-     * @param fuze       selected fuze item, or {@code null} for none
-     * @param fuzeValue  fuze configuration value
-     * @param casing     casing material, or {@code null} for none
+     * @param stack     blueprint item stack
+     * @param name      blueprint display name
+     * @param payload   payload design to store
+     * @param fuze      selected fuze item, or {@code null} for none
+     * @param fuzeValue fuze configuration value
+     * @param casing    casing material, or {@code null} for none
      * @throws NullPointerException if {@code stack}, {@code name}, or {@code payload} is {@code null}
      */
     public static void write(ItemStack stack, String name, Payload payload, @Nullable ItemStack fuze,

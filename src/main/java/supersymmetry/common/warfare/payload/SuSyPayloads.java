@@ -67,12 +67,16 @@ public final class SuSyPayloads {
                 BombShellEnvelopeType.REFERENCE_DIAMETER_MILLIMETRES, "100 mm", SuSyMetaItems.BOMB_SHELL_100MM);
 
         // Artillery envelopes registration
-        PayloadEnvelopeRegistry.registerEnvelope(artilleryShell, ARTILLERY_SHELL_380MM, 380.0D, "380 mm", SuSyMetaItems.ARTILLERY_SHELL_380MM);
+        PayloadEnvelopeRegistry.registerEnvelope(artilleryShell, ARTILLERY_SHELL_380MM, 380.0D, "380 mm",
+                SuSyMetaItems.ARTILLERY_SHELL_380MM);
 
         // Bomb envelopes registration
-        PayloadEnvelopeRegistry.registerEnvelope(bombShell, BOMB_SHELL_200MM, 200.0D, "200 mm", SuSyMetaItems.BOMB_SHELL_200MM);
-        PayloadEnvelopeRegistry.registerEnvelope(bombShell, BOMB_SHELL_400MM, 400.0D, "400 mm", SuSyMetaItems.BOMB_SHELL_400MM);
-        PayloadEnvelopeRegistry.registerEnvelope(bombShell, BOMB_SHELL_1000MM, 1000.0D, "1000 mm", SuSyMetaItems.BOMB_SHELL_1000MM);
+        PayloadEnvelopeRegistry.registerEnvelope(bombShell, BOMB_SHELL_200MM, 200.0D, "200 mm",
+                SuSyMetaItems.BOMB_SHELL_200MM);
+        PayloadEnvelopeRegistry.registerEnvelope(bombShell, BOMB_SHELL_400MM, 400.0D, "400 mm",
+                SuSyMetaItems.BOMB_SHELL_400MM);
+        PayloadEnvelopeRegistry.registerEnvelope(bombShell, BOMB_SHELL_1000MM, 1000.0D, "1000 mm",
+                SuSyMetaItems.BOMB_SHELL_1000MM);
 
         PayloadFactory.freeze();
         PayloadComponentTypeRegistry.freeze();

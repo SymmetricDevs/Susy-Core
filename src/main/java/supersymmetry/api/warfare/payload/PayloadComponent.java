@@ -3,13 +3,14 @@ package supersymmetry.api.warfare.payload;
 import java.util.Locale;
 import java.util.Objects;
 
-import gregtech.api.unification.material.Material;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraftforge.common.util.Constants;
 import net.minecraftforge.common.util.INBTSerializable;
 
 import org.jspecify.annotations.Nullable;
+
+import gregtech.api.unification.material.Material;
 import supersymmetry.api.util.SusyUnits;
 
 /**
@@ -134,7 +135,7 @@ public abstract class PayloadComponent implements INBTSerializable<NBTTagCompoun
      *
      * @param envelope selected payload envelope, or {@code null} when none was selected
      * @return the item quantity consumed by this component slot, at least one
-     * @throws IllegalStateException    if this component is fractional and no envelope was supplied
+     * @throws IllegalStateException if this component is fractional and no envelope was supplied
      */
     public int getItemCost(@Nullable PayloadEnvelope envelope) {
         if (!requiresEnvelope()) {

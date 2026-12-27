@@ -1,14 +1,15 @@
 package supersymmetry.common.mui.widget;
 
-import gregtech.api.gui.GuiTextures;
-import gregtech.api.gui.widgets.SlotWidget;
+import java.util.function.BooleanSupplier;
+
 import net.minecraft.network.PacketBuffer;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 import net.minecraftforge.items.IItemHandlerModifiable;
-import supersymmetry.api.gui.SusyGuiTextures;
 
-import java.util.function.BooleanSupplier;
+import gregtech.api.gui.GuiTextures;
+import gregtech.api.gui.widgets.SlotWidget;
+import supersymmetry.api.gui.SusyGuiTextures;
 
 public class HighlightedSlotWidget extends SlotWidget {
 
@@ -16,7 +17,7 @@ public class HighlightedSlotWidget extends SlotWidget {
     private boolean highlighted;
 
     public HighlightedSlotWidget(IItemHandlerModifiable itemHandler, int slotIndex, int x, int y,
-                          BooleanSupplier highlightedSupplier) {
+                                 BooleanSupplier highlightedSupplier) {
         super(itemHandler, slotIndex, x, y, true, true);
         this.highlightedSupplier = highlightedSupplier;
         setBackgroundTexture(GuiTextures.SLOT);

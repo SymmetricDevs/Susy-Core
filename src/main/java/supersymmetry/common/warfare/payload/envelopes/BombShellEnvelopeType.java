@@ -1,6 +1,7 @@
 package supersymmetry.common.warfare.payload.envelopes;
 
 import net.minecraft.util.ResourceLocation;
+
 import supersymmetry.api.warfare.payload.PayloadEnvelopeType;
 
 public class BombShellEnvelopeType extends PayloadEnvelopeType {
@@ -42,5 +43,4 @@ public class BombShellEnvelopeType extends PayloadEnvelopeType {
         double ratio = sizeRatioToReference(caliberMillimetres);
         return ceilCount(ratio * ratio * ratio);
     }
-
 }

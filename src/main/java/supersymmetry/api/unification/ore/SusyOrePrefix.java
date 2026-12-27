@@ -143,13 +143,18 @@ public class SusyOrePrefix {
             SuSyMaterialIconType.linerConical, ENABLE_UNIFICATION, mat -> mat.hasProperty(SuSyPropertyKey.ELASTICITY));
 
     public static final OrePrefix chargeExplosive = new OrePrefix("chargeExplosive", GTValues.M * 18, null,
-            SuSyMaterialIconType.chargeExplosive, ENABLE_UNIFICATION, mat -> mat.hasProperty(SuSyPropertyKey.EXPLOSIVE));
+            SuSyMaterialIconType.chargeExplosive, ENABLE_UNIFICATION,
+            mat -> mat.hasProperty(SuSyPropertyKey.EXPLOSIVE));
 
     public static final OrePrefix ballast = new OrePrefix("ballast", GTValues.M * 18, null,
-            SuSyMaterialIconType.ballast, ENABLE_UNIFICATION, material -> material.hasProperty(SuSyPropertyKey.DENSITY) && !material.hasProperty(SuSyPropertyKey.EXPLOSIVE));
+            SuSyMaterialIconType.ballast, ENABLE_UNIFICATION,
+            material -> material.hasProperty(SuSyPropertyKey.DENSITY) &&
+                    !material.hasProperty(SuSyPropertyKey.EXPLOSIVE));
 
     public static final OrePrefix bearingBall = new OrePrefix("bearingBall", GTValues.M * 1, null,
-            SuSyMaterialIconType.bearingBall, ENABLE_UNIFICATION, material -> material.hasProperty(SuSyPropertyKey.DENSITY) && !material.hasProperty(SuSyPropertyKey.EXPLOSIVE));
+            SuSyMaterialIconType.bearingBall, ENABLE_UNIFICATION,
+            material -> material.hasProperty(SuSyPropertyKey.DENSITY) &&
+                    !material.hasProperty(SuSyPropertyKey.EXPLOSIVE));
 
     static {
         millBall.maxStackSize = 1;

@@ -1,5 +1,28 @@
 package supersymmetry.common.metatileentities.multi.warfare;
 
+import static supersymmetry.common.warfare.payload.SuSyPayloads.ARTILLERY_SHELL_50MM;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+import java.util.function.IntConsumer;
+import java.util.function.Predicate;
+
+import net.minecraft.block.state.IBlockState;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.util.EnumFacing;
+import net.minecraft.util.NonNullList;
+import net.minecraft.util.ResourceLocation;
+import net.minecraft.util.text.TextComponentTranslation;
+import net.minecraftforge.common.util.Constants;
+import net.minecraftforge.items.IItemHandlerModifiable;
+
+import org.jetbrains.annotations.NotNull;
+import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.Nullable;
+
 import gregtech.api.gui.GuiTextures;
 import gregtech.api.gui.ModularUI;
 import gregtech.api.gui.Widget;
@@ -27,19 +50,6 @@ import gregtech.client.renderer.ICubeRenderer;
 import gregtech.client.renderer.texture.Textures;
 import gregtech.common.blocks.BlockMetalCasing;
 import gregtech.common.blocks.MetaBlocks;
-import net.minecraft.block.state.IBlockState;
-import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.util.EnumFacing;
-import net.minecraft.util.NonNullList;
-import net.minecraft.util.ResourceLocation;
-import net.minecraft.util.text.TextComponentTranslation;
-import net.minecraftforge.common.util.Constants;
-import net.minecraftforge.items.IItemHandlerModifiable;
-import org.jetbrains.annotations.NotNull;
-import org.jspecify.annotations.NonNull;
-import org.jspecify.annotations.Nullable;
 import supersymmetry.api.metatileentity.multiblock.IWarheadAssembler;
 import supersymmetry.api.recipes.SuSyRecipeMaps;
 import supersymmetry.api.recipes.logic.WarheadWorkshopRecipeLogic;
@@ -53,14 +63,6 @@ import supersymmetry.common.warfare.payload.AssembledPayload;
 import supersymmetry.common.warfare.payload.PayloadDerivationEngine;
 import supersymmetry.common.warfare.payload.SuSyPayloads;
 import supersymmetry.common.warfare.payload.components.EmptySpaceComponentType;
-
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Objects;
-import java.util.function.IntConsumer;
-import java.util.function.Predicate;
-
-import static supersymmetry.common.warfare.payload.SuSyPayloads.ARTILLERY_SHELL_50MM;
 
 public class MetaTileEntityWarheadWorkshop extends RecipeMapMultiblockController implements IWarheadAssembler {
 
@@ -113,7 +115,7 @@ public class MetaTileEntityWarheadWorkshop extends RecipeMapMultiblockController
         super.updateFormedValid();
     }
 
-    //TODO: Proper structure
+    // TODO: Proper structure
     @Override
     protected @NotNull BlockPattern createStructurePattern() {
         return FactoryBlockPattern.start()
@@ -129,13 +131,11 @@ public class MetaTileEntityWarheadWorkshop extends RecipeMapMultiblockController
     }
 
     public TraceabilityPredicate inputAbility() {
-        return autoAbilities(false, false).
-                or(abilities(MultiblockAbility.IMPORT_ITEMS).setMaxGlobalLimited(9));
+        return autoAbilities(false, false).or(abilities(MultiblockAbility.IMPORT_ITEMS).setMaxGlobalLimited(9));
     }
 
     public TraceabilityPredicate outputAbility() {
-        return autoAbilities(false, false).
-                or(abilities(MultiblockAbility.EXPORT_ITEMS).setMaxGlobalLimited(1));
+        return autoAbilities(false, false).or(abilities(MultiblockAbility.EXPORT_ITEMS).setMaxGlobalLimited(1));
     }
 
     private static IBlockState getCasingState() {
@@ -147,8 +147,7 @@ public class MetaTileEntityWarheadWorkshop extends RecipeMapMultiblockController
         return Textures.SOLID_STEEL_CASING;
     }
 
-    @NonNull
-    @Override
+    @NonNull @Override
     protected ICubeRenderer getFrontOverlay() {
         return SusyTextures.AFS_OVERLAY;
     }
@@ -183,8 +182,7 @@ public class MetaTileEntityWarheadWorkshop extends RecipeMapMultiblockController
                 this.fuzeInventory,
                 0,
                 170, 50,
-                true, true
-        ).setBackgroundTexture(GuiTextures.SLOT)
+                true, true).setBackgroundTexture(GuiTextures.SLOT)
                 .setTooltipText("susy.warhead_workshop.slot.fuze"));
 
         // Value slot for fuze
@@ -200,8 +198,7 @@ public class MetaTileEntityWarheadWorkshop extends RecipeMapMultiblockController
                 this.blueprintInventory,
                 0,
                 170, 70,
-                true, true
-        ).setBackgroundTexture(GuiTextures.SLOT)
+                true, true).setBackgroundTexture(GuiTextures.SLOT)
                 .setTooltipText("susy.warhead_workshop.slot.blueprint"));
 
         // Item slot for the casing plate template
@@ -209,16 +206,15 @@ public class MetaTileEntityWarheadWorkshop extends RecipeMapMultiblockController
                 this.casingInventory,
                 0,
                 170, 90,
-                true, true
-        ).setBackgroundTexture(GuiTextures.SLOT)
+                true, true).setBackgroundTexture(GuiTextures.SLOT)
                 .setTooltipText("susy.warhead_workshop.slot.casing"));
 
         // Button to program the blueprint
         builder.widget(new ClickButtonWidget(
                 158, 74, 10, 10,
                 "",
-                clickData -> makeBlueprint(clickData, entityPlayer)
-        ).setTooltipText("susy.warhead_workshop.button.encode"));
+                clickData -> makeBlueprint(clickData, entityPlayer))
+                .setTooltipText("susy.warhead_workshop.button.encode"));
 
         // Selector widgets are placed after buttons and slots so they stay on top of them in the UI.
         // Otherwise, it would be impossible to pick options that end up on top of slots.
@@ -578,6 +574,7 @@ public class MetaTileEntityWarheadWorkshop extends RecipeMapMultiblockController
 
     /**
      * Computes the cost of the items from the selected blueprint
+     * 
      * @return List containing the inputs of the recipe
      */
     @Override
@@ -598,8 +595,7 @@ public class MetaTileEntityWarheadWorkshop extends RecipeMapMultiblockController
             inputs.add(new GTRecipeOreInput(
                     OrePrefix.plate,
                     WarheadBlueprintData.getCasingMaterial(getSelectedBlueprint()),
-                    payload.getEnvelope().getCasingPlateCount()
-            ));
+                    payload.getEnvelope().getCasingPlateCount()));
 
             // If the selected blueprint has a fuze, we add it
             ItemStack fuze = WarheadBlueprintData.getFuze(getSelectedBlueprint());
@@ -624,7 +620,9 @@ public class MetaTileEntityWarheadWorkshop extends RecipeMapMultiblockController
 
     @Override
     public int getDuration() {
-        return (int) Math.max(WarheadBlueprintData.readPayload(getSelectedBlueprint()).getEnvelope().getVolumeCubicMetres() * 200, 20);
+        return (int) Math.max(
+                WarheadBlueprintData.readPayload(getSelectedBlueprint()).getEnvelope().getVolumeCubicMetres() * 200,
+                20);
     }
 
     @Override

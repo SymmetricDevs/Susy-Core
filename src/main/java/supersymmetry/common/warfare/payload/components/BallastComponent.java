@@ -1,14 +1,18 @@
 package supersymmetry.common.warfare.payload.components;
 
-import gregtech.api.GregTechAPI;
-import gregtech.api.unification.OreDictUnifier;
-import gregtech.api.unification.material.Material;
+import java.util.Objects;
+
 import net.minecraft.client.resources.I18n;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.common.util.Constants;
+
 import org.jspecify.annotations.Nullable;
+
+import gregtech.api.GregTechAPI;
+import gregtech.api.unification.OreDictUnifier;
+import gregtech.api.unification.material.Material;
 import supersymmetry.api.unification.material.properties.DensityProperty;
 import supersymmetry.api.unification.material.properties.SuSyMaterialProperties;
 import supersymmetry.api.unification.ore.SusyOrePrefix;
@@ -17,8 +21,6 @@ import supersymmetry.api.warfare.payload.PayloadComponent;
 import supersymmetry.api.warfare.payload.PayloadEnvelope;
 import supersymmetry.api.warfare.payload.PayloadValidationContext;
 import supersymmetry.api.warfare.payload.VolumeSpec;
-
-import java.util.Objects;
 
 public final class BallastComponent extends PayloadComponent {
 
@@ -37,7 +39,7 @@ public final class BallastComponent extends PayloadComponent {
     }
 
     BallastComponent(BallastComponentType type, VolumeSpec volumeSpec, String materialKey,
-                          @Nullable Material material) {
+                     @Nullable Material material) {
         super(type, volumeSpec);
         this.materialKey = requireNonEmpty(materialKey);
         if (material != null && !this.materialKey.equals(material.getRegistryName())) {
@@ -151,5 +153,4 @@ public final class BallastComponent extends PayloadComponent {
                 formatResolvedVolume(this, envelope),
                 formatResolvedMass(this, envelope));
     }
-
 }

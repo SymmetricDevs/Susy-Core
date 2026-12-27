@@ -2,6 +2,7 @@ package supersymmetry.common.warfare.simulations.trajectories;
 
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.math.Vec3d;
+
 import supersymmetry.api.warfare.simulation.trajectory.ITrajectory;
 
 public class TrajectoryMissile implements ITrajectory {
@@ -22,19 +23,21 @@ public class TrajectoryMissile implements ITrajectory {
         this.h = Math.abs(h);
         this.startTime = startTime;
         this.endTime = endTime;
-        this.totalTime = (endTime-startTime)*SECONDS_PER_TICK;
+        this.totalTime = (endTime - startTime) * SECONDS_PER_TICK;
     }
 
     @Override
     public Vec3d getPosAtTime(long time) {
-        double t = time*SECONDS_PER_TICK;
-        return finalPos.subtract(initialPos).normalize().scale(v*t).add(0, h*Math.pow(Math.sin(Math.PI*t/this.totalTime), 0.1), 0);
+        double t = time * SECONDS_PER_TICK;
+        return finalPos.subtract(initialPos).normalize().scale(v * t).add(0,
+                h * Math.pow(Math.sin(Math.PI * t / this.totalTime), 0.1), 0);
     }
 
     @Override
     public Vec3d getVelocityAtTime(long time) {
-        double t = time*SECONDS_PER_TICK;
-        return finalPos.subtract(initialPos).normalize().scale(v).add(0, h*0.1*Math.PI/this.totalTime*Math.cos(Math.PI*t/this.totalTime)*Math.pow(Math.sin(Math.PI*t/this.totalTime), -0.9), 0);
+        double t = time * SECONDS_PER_TICK;
+        return finalPos.subtract(initialPos).normalize().scale(v).add(0, h * 0.1 * Math.PI / this.totalTime *
+                Math.cos(Math.PI * t / this.totalTime) * Math.pow(Math.sin(Math.PI * t / this.totalTime), -0.9), 0);
     }
 
     @Override

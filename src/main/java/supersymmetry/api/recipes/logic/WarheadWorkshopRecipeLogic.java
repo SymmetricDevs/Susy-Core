@@ -1,17 +1,19 @@
 package supersymmetry.api.recipes.logic;
 
+import static gregtech.api.GTValues.MV;
+import static gregtech.api.GTValues.VA;
+
+import net.minecraftforge.items.IItemHandlerModifiable;
+
+import org.jetbrains.annotations.Nullable;
+
 import gregtech.api.capability.IMultipleTankHandler;
 import gregtech.api.capability.impl.MultiblockRecipeLogic;
 import gregtech.api.metatileentity.multiblock.RecipeMapMultiblockController;
 import gregtech.api.recipes.Recipe;
 import gregtech.api.util.EnumValidationResult;
 import gregtech.api.util.ValidationResult;
-import net.minecraftforge.items.IItemHandlerModifiable;
-import org.jetbrains.annotations.Nullable;
 import supersymmetry.api.metatileentity.multiblock.IWarheadAssembler;
-
-import static gregtech.api.GTValues.MV;
-import static gregtech.api.GTValues.VA;
 
 public class WarheadWorkshopRecipeLogic extends MultiblockRecipeLogic {
 
@@ -23,7 +25,8 @@ public class WarheadWorkshopRecipeLogic extends MultiblockRecipeLogic {
         this(tileEntity, VA[MV]);
     }
 
-    public <T extends RecipeMapMultiblockController & IWarheadAssembler> WarheadWorkshopRecipeLogic(T tileEntity, int EUt) {
+    public <T extends RecipeMapMultiblockController & IWarheadAssembler> WarheadWorkshopRecipeLogic(T tileEntity,
+                                                                                                    int EUt) {
         this.assembler = tileEntity;
         this.assemblyEUt = EUt;
         super(tileEntity);
@@ -54,5 +57,4 @@ public class WarheadWorkshopRecipeLogic extends MultiblockRecipeLogic {
                                           IMultipleTankHandler fluidInputs) {
         return assembler.shouldLookForRecipe() ? getRecipe() : null;
     }
-
 }

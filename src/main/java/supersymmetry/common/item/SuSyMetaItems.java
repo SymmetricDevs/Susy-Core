@@ -249,10 +249,14 @@ public class SuSyMetaItems {
         ARTILLERY_SHELL_380MM = metaItem.addItem(37, "shell.artillery.380mm").setMaxStackSize(1)
                 .addComponents(new PayloadShellBehaviour(SuSyPayloads.ARTILLERY_SHELL_380MM));
 
-        BOMB_SHELL_100MM = metaItem.addItem(38, "shell.bomb.100mm").setMaxStackSize(32).addComponents(new PayloadShellBehaviour(SuSyPayloads.BOMB_SHELL_100MM));
-        BOMB_SHELL_200MM = metaItem.addItem(39, "shell.bomb.200mm").setMaxStackSize(16).addComponents(new PayloadShellBehaviour(SuSyPayloads.BOMB_SHELL_200MM));
-        BOMB_SHELL_400MM = metaItem.addItem(40, "shell.bomb.400mm").setMaxStackSize(8).addComponents(new PayloadShellBehaviour(SuSyPayloads.BOMB_SHELL_400MM));
-        BOMB_SHELL_1000MM = metaItem.addItem(41, "shell.bomb.1000mm").setMaxStackSize(1).addComponents(new PayloadShellBehaviour(SuSyPayloads.BOMB_SHELL_1000MM));
+        BOMB_SHELL_100MM = metaItem.addItem(38, "shell.bomb.100mm").setMaxStackSize(32)
+                .addComponents(new PayloadShellBehaviour(SuSyPayloads.BOMB_SHELL_100MM));
+        BOMB_SHELL_200MM = metaItem.addItem(39, "shell.bomb.200mm").setMaxStackSize(16)
+                .addComponents(new PayloadShellBehaviour(SuSyPayloads.BOMB_SHELL_200MM));
+        BOMB_SHELL_400MM = metaItem.addItem(40, "shell.bomb.400mm").setMaxStackSize(8)
+                .addComponents(new PayloadShellBehaviour(SuSyPayloads.BOMB_SHELL_400MM));
+        BOMB_SHELL_1000MM = metaItem.addItem(41, "shell.bomb.1000mm").setMaxStackSize(1)
+                .addComponents(new PayloadShellBehaviour(SuSyPayloads.BOMB_SHELL_1000MM));
     }
 
     private static void addExtraBehaviours() {

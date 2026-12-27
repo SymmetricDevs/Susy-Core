@@ -6,7 +6,5 @@ public interface IPayloadVector {
 
     void setPayload(@Nullable Payload payload);
 
-    @Nullable
-    Payload getPayload();
-
+    @Nullable Payload getPayload();
 }

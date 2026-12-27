@@ -360,6 +360,6 @@ public class SuSyMaterialRecipeHandler {
     }
 
     public static void processLinerConical(OrePrefix linerConicalPrefix, Material mat, ElasticityProperty property) {
-        //TODO: Recipes for conical shaped charge liners
+        // TODO: Recipes for conical shaped charge liners
     }
 }

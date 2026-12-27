@@ -8,11 +8,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
-import gregtech.api.items.metaitem.MetaItem.MetaValueItem;
-
 import net.minecraft.util.ResourceLocation;
 
 import org.jspecify.annotations.Nullable;
+
+import gregtech.api.items.metaitem.MetaItem.MetaValueItem;
 
 /**
  * Registry of payload envelope types and their finite catalogue of size classes.
@@ -242,8 +242,7 @@ public final class PayloadEnvelopeRegistry {
                 .toList();
     }
 
-    @Nullable
-    public static PayloadEnvelope getEnvelopeByName(PayloadEnvelopeType type, String name) {
+    @Nullable public static PayloadEnvelope getEnvelopeByName(PayloadEnvelopeType type, String name) {
         for (PayloadEnvelope envelope : getEnvelopes(type)) {
             if (envelope.getName().equals(name)) {
                 return envelope;
@@ -252,8 +251,7 @@ public final class PayloadEnvelopeRegistry {
         return null;
     }
 
-    @Nullable
-    public static PayloadEnvelopeType getEnvelopeTypeByName(String name) {
+    @Nullable public static PayloadEnvelopeType getEnvelopeTypeByName(String name) {
         for (PayloadEnvelopeType type : getTypes()) {
             if (type.getName().equals(name)) {
                 return type;

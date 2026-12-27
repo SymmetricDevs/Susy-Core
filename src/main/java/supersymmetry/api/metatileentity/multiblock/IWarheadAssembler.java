@@ -1,10 +1,10 @@
 package supersymmetry.api.metatileentity.multiblock;
 
-import gregtech.api.items.metaitem.MetaItem.MetaValueItem;
-import gregtech.api.recipes.ingredients.GTRecipeInput;
+import java.util.List;
+
 import net.minecraft.item.ItemStack;
 
-import java.util.List;
+import gregtech.api.recipes.ingredients.GTRecipeInput;
 
 public interface IWarheadAssembler {
 
@@ -17,5 +17,4 @@ public interface IWarheadAssembler {
     int getSelectedSlotIndex();
 
     boolean shouldLookForRecipe();
-
 }

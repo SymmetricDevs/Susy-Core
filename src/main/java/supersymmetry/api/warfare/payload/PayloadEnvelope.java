@@ -2,10 +2,12 @@ package supersymmetry.api.warfare.payload;
 
 import java.util.Objects;
 
-import gregtech.api.items.metaitem.MetaItem.MetaValueItem;
 import net.minecraft.util.ResourceLocation;
+
 import org.jetbrains.annotations.NotNull;
 import org.jspecify.annotations.Nullable;
+
+import gregtech.api.items.metaitem.MetaItem.MetaValueItem;
 
 /**
  * A registered payload cavity size class.
@@ -41,7 +43,8 @@ public final class PayloadEnvelope {
      * @throws IllegalArgumentException if the size-class value is invalid, below the type's
      *                                  reference value, or produces an out-of-range derived value
      */
-    public PayloadEnvelope(ResourceLocation id, PayloadEnvelopeType type, double sizeClassValue, String name, MetaValueItem metaItem) {
+    public PayloadEnvelope(ResourceLocation id, PayloadEnvelopeType type, double sizeClassValue, String name,
+                           MetaValueItem metaItem) {
         this.id = Objects.requireNonNull(id, "Payload envelope id must not be null");
         this.type = Objects.requireNonNull(type, "Payload envelope type must not be null");
         if (!Double.isFinite(sizeClassValue) || sizeClassValue <= 0.0D) {
@@ -112,13 +115,11 @@ public final class PayloadEnvelope {
         return fractionalComponentItemMultiplier;
     }
 
-    @NotNull
-    public String getName() {
+    @NotNull public String getName() {
         return this.name;
     }
 
-    @NotNull
-    public MetaValueItem getMetaitem() {
+    @NotNull public MetaValueItem getMetaitem() {
         return this.metaItem;
     }
 

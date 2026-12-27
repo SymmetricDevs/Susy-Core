@@ -50,5 +50,4 @@ public interface ITrajectory extends INBTSerializable<NBTTagCompound> {
     default double elapsedSeconds(long time) {
         return (time - getInitialTime()) * SECONDS_PER_TICK;
     }
-
 }

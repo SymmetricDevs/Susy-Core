@@ -1,19 +1,21 @@
 package supersymmetry.common.warfare.payload.components;
 
+import static supersymmetry.api.util.SuSyUtility.susyId;
+
+import java.util.Objects;
+
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.ResourceLocation;
+
+import org.jspecify.annotations.Nullable;
+
 import gregtech.api.unification.OreDictUnifier;
 import gregtech.api.unification.material.Material;
 import gregtech.api.unification.ore.OrePrefix;
 import gregtech.api.unification.stack.UnificationEntry;
-import net.minecraft.item.ItemStack;
-import net.minecraft.util.ResourceLocation;
-import org.jspecify.annotations.Nullable;
 import supersymmetry.api.unification.ore.SusyOrePrefix;
 import supersymmetry.api.warfare.payload.PayloadComponentType;
 import supersymmetry.api.warfare.payload.VolumeSpec;
-
-import java.util.Objects;
-
-import static supersymmetry.api.util.SuSyUtility.susyId;
 
 public final class BallastComponentType extends PayloadComponentType<BallastComponent> {
 
@@ -65,5 +67,4 @@ public final class BallastComponentType extends PayloadComponentType<BallastComp
     protected BallastComponent createComponent() {
         return new BallastComponent(this);
     }
-
 }
