@@ -247,7 +247,7 @@ public final class BallisticShotRaycaster {
 
         ShotHitData data = new ShotHitData();
         boolean traverseBlocks = path != null || blockConsumer != null;
-        double trajectoryEndTime = Double.POSITIVE_INFINITY;
+        double trajectoryEndTime;
         if (traverseBlocks) {
             BallisticRaycaster.castInternal(world, startX, startY, startZ,
                     velocityX, velocityY, velocityZ, gravity, options, useCache, workspace,

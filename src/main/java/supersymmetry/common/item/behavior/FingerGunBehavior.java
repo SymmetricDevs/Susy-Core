@@ -189,13 +189,7 @@ public class FingerGunBehavior implements IItemBehaviour {
             return 0.0D;
         }
         double value = (coordinate - min) / size;
-        if (value < 0.0D) {
-            return 0.0D;
-        }
-        if (value > 1.0D) {
-            return 1.0D;
-        }
-        return value;
+        return Math.clamp(value, 0.0D, 1.0D);
     }
 
     private static final class EntityHitData {

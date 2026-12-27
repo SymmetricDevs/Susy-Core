@@ -748,12 +748,11 @@ public final class BallisticRaycaster {
         }
         double horizontalSquared = velocityX * velocityX + velocityZ * velocityZ;
         double horizontalSpeed = Math.sqrt(horizontalSquared);
-        double startVertical = velocityY;
         double endVertical = velocityY - gravity * time;
-        double startTerm = speedAntiderivative(horizontalSquared, horizontalSpeed, startVertical);
+        double startTerm = speedAntiderivative(horizontalSquared, horizontalSpeed, velocityY);
         double endTerm = speedAntiderivative(horizontalSquared, horizontalSpeed, endVertical);
         double length = (startTerm - endTerm) / gravity;
-        return length > 0.0D ? length : 0.0D;
+        return Math.max(length, 0.0D);
     }
 
     /**

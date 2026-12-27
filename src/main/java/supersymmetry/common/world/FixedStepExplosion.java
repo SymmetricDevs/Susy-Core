@@ -165,8 +165,8 @@ public final class FixedStepExplosion extends Explosion {
         RayRandom rayRandom = new RayRandom();
 
         double maxRayPower = size * (MIN_RAY_POWER_FACTOR + RAY_POWER_FACTOR_RANGE);
-        int maxSamples = Math.min(FixedStepOptions.MAX_SAMPLES_LIMIT,
-                Math.max(MIN_SAMPLE_LIMIT, (int) Math.floor(maxRayPower / SAMPLE_POWER_DECAY) + 2));
+        int maxSamples = Math.clamp((int) Math.floor(maxRayPower / SAMPLE_POWER_DECAY) + 2,
+                MIN_SAMPLE_LIMIT, FixedStepOptions.MAX_SAMPLES_LIMIT);
         FixedStepOptions options = new FixedStepOptions(FixedStepOptions.DEFAULT_STEP_LENGTH,
                 Double.POSITIVE_INFINITY, maxSamples, false);
         ExplosionCostCallback callback = new ExplosionCostCallback(this, world, exploder, affectedCells);
@@ -198,8 +198,7 @@ public final class FixedStepExplosion extends Explosion {
         int minZ = MathHelper.floor(z - (double) diameter - 1.0D);
         int maxZ = MathHelper.floor(z + (double) diameter + 1.0D);
         List<Entity> entities = world.getEntitiesWithinAABBExcludingEntity(exploder,
-                new AxisAlignedBB((double) minX, (double) minY, (double) minZ,
-                        (double) maxX, (double) maxY, (double) maxZ));
+                new AxisAlignedBB(minX, minY, minZ, maxX, maxY, maxZ));
         ForgeEventFactory.onExplosionDetonate(world, this, entities, diameter);
         Vec3d center = new Vec3d(x, y, z);
 
@@ -214,14 +213,14 @@ public final class FixedStepExplosion extends Explosion {
             double dx = entity.posX - x;
             double dy = entity.posY + (double) entity.getEyeHeight() - y;
             double dz = entity.posZ - z;
-            double distance = (double) MathHelper.sqrt(dx * dx + dy * dy + dz * dz);
+            double distance = MathHelper.sqrt(dx * dx + dy * dy + dz * dz);
             if (distance == 0.0D) {
                 continue;
             }
             dx /= distance;
             dy /= distance;
             dz /= distance;
-            double density = (double) world.getBlockDensity(center, entity.getEntityBoundingBox());
+            double density = world.getBlockDensity(center, entity.getEntityBoundingBox());
             double impact = (1.0D - distanceRatio) * density;
             entity.attackEntityFrom(DamageSource.causeExplosionDamage(this),
                     (float) ((int) ((impact * impact + impact) / 2.0D * 7.0D * (double) diameter + 1.0D)));
@@ -232,8 +231,7 @@ public final class FixedStepExplosion extends Explosion {
             entity.motionX += dx * knockback;
             entity.motionY += dy * knockback;
             entity.motionZ += dz * knockback;
-            if (entity instanceof EntityPlayer) {
-                EntityPlayer player = (EntityPlayer) entity;
+            if (entity instanceof EntityPlayer player) {
                 if (!player.isSpectator() && (!player.isCreative() || !player.capabilities.isFlying)) {
                     getPlayerKnockbackMap().put(player, new Vec3d(dx * impact, dy * impact, dz * impact));
                 }
@@ -243,7 +241,7 @@ public final class FixedStepExplosion extends Explosion {
 
     @Override
     public void doExplosionB(boolean spawnParticles) {
-        world.playSound((EntityPlayer) null, x, y, z, SoundEvents.ENTITY_GENERIC_EXPLODE,
+        world.playSound(null, x, y, z, SoundEvents.ENTITY_GENERIC_EXPLODE,
                 SoundCategory.BLOCKS, 4.0F,
                 (1.0F + (effectRandom.nextFloat() - effectRandom.nextFloat()) * 0.2F) * 0.7F);
 
@@ -260,19 +258,19 @@ public final class FixedStepExplosion extends Explosion {
             IBlockState state = world.getBlockState(pos);
             Block block = state.getBlock();
             if (spawnParticles) {
-                double particleX = (double) ((float) pos.getX() + effectRandom.nextFloat());
-                double particleY = (double) ((float) pos.getY() + effectRandom.nextFloat());
-                double particleZ = (double) ((float) pos.getZ() + effectRandom.nextFloat());
+                double particleX = (float) pos.getX() + effectRandom.nextFloat();
+                double particleY = (float) pos.getY() + effectRandom.nextFloat();
+                double particleZ = (float) pos.getZ() + effectRandom.nextFloat();
                 double dx = particleX - x;
                 double dy = particleY - y;
                 double dz = particleZ - z;
-                double distance = (double) MathHelper.sqrt(dx * dx + dy * dy + dz * dz);
+                double distance = MathHelper.sqrt(dx * dx + dy * dy + dz * dz);
                 if (distance != 0.0D) {
                     dx /= distance;
                     dy /= distance;
                     dz /= distance;
                     double speed = 0.5D / (distance / (double) size + 0.1D);
-                    speed *= (double) (effectRandom.nextFloat() * effectRandom.nextFloat() + 0.3F);
+                    speed *= effectRandom.nextFloat() * effectRandom.nextFloat() + 0.3F;
                     dx *= speed;
                     dy *= speed;
                     dz *= speed;
@@ -360,7 +358,7 @@ public final class FixedStepExplosion extends Explosion {
             BlockPos pos = new BlockPos(cellX, cellY, cellZ);
             float resistance = exploder != null ?
                     exploder.getExplosionResistance(explosion, world, pos, state) :
-                    state.getBlock().getExplosionResistance(world, pos, (Entity) null, explosion);
+                    state.getBlock().getExplosionResistance(world, pos, null, explosion);
             float sampleCost = (resistance + RESISTANCE_OFFSET) * RESISTANCE_SCALE;
             long packedCell = packCell(cellX, cellY, cellZ);
 
