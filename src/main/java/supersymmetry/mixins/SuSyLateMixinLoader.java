@@ -35,6 +35,7 @@ public class SuSyLateMixinLoader implements ILateMixinLoader {
             "gcym",
             "immersiverailroading",
             "rftools",
+            "industrialrenewal"),
             "techguns");
 
     @Override
