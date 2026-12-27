@@ -1,6 +1,7 @@
 package supersymmetry.api.raycast.distributions;
 
 import net.minecraft.util.math.Vec3d;
+
 import supersymmetry.api.raycast.RaySample;
 
 /**

@@ -8,6 +8,7 @@ import net.minecraft.world.World;
 import net.minecraft.world.chunk.Chunk;
 
 import org.jspecify.annotations.Nullable;
+
 import supersymmetry.api.raycast.distributions.RayDistribution;
 
 /**

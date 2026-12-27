@@ -25,14 +25,14 @@ import net.minecraftforge.event.ForgeEventFactory;
 import org.jspecify.annotations.Nullable;
 
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
-import supersymmetry.api.raycast.distributions.CubeShellDistribution;
 import supersymmetry.api.raycast.FixedStepCallback;
 import supersymmetry.api.raycast.FixedStepOptions;
 import supersymmetry.api.raycast.FixedStepRaycaster;
-import supersymmetry.api.raycast.distributions.RayDistribution;
 import supersymmetry.api.raycast.RayRandom;
 import supersymmetry.api.raycast.RaySample;
 import supersymmetry.api.raycast.RaycastWorkspace;
+import supersymmetry.api.raycast.distributions.CubeShellDistribution;
+import supersymmetry.api.raycast.distributions.RayDistribution;
 
 /**
  * Explosion implementation whose block scan is driven by {@link FixedStepRaycaster}.

@@ -243,13 +243,149 @@ public final class BallisticRaycaster {
                                double gravity, BallisticOptions options,
                                boolean useCache, @Nullable RaycastWorkspace workspace,
                                int rayIndex, BallisticCallback callback) {
+        return castInternal(world, startX, startY, startZ, velocityX, velocityY, velocityZ, gravity,
+                options, useCache, workspace, null, rayIndex, callback);
+    }
+
+    /**
+     * Casts a ballistic trajectory with explicit options and records adaptive sample points into a
+     * caller-owned path buffer.
+     *
+     * @param world
+     *                  world to traverse
+     * @param startX
+     *                  launch X coordinate
+     * @param startY
+     *                  launch Y coordinate
+     * @param startZ
+     *                  launch Z coordinate
+     * @param velocityX
+     *                  initial X velocity
+     * @param velocityY
+     *                  initial Y velocity
+     * @param velocityZ
+     *                  initial Z velocity
+     * @param gravity
+     *                  downward gravitational acceleration magnitude; must be finite and
+     *                  non-negative
+     * @param options
+     *                  time, distance, sample, and dynamic stepping limits
+     * @param path
+     *                  path buffer to clear and fill with adaptive samples, or {@code null}
+     * @param callback
+     *                  non-air cell entry callback
+     * @return {@code true} if the callback was invoked at least once
+     */
+    public static boolean cast(World world, double startX, double startY, double startZ,
+                               double velocityX, double velocityY, double velocityZ,
+                               double gravity, BallisticOptions options,
+                               @Nullable BallisticPath path, BallisticCallback callback) {
+        return castInternal(world, startX, startY, startZ, velocityX, velocityY, velocityZ, gravity,
+                options, false, null, path, 0, callback);
+    }
+
+    /**
+     * Casts a ballistic trajectory with explicit options, optional caching, ray metadata, and a
+     * caller-owned path buffer.
+     *
+     * @param world
+     *                  world to traverse
+     * @param startX
+     *                  launch X coordinate
+     * @param startY
+     *                  launch Y coordinate
+     * @param startZ
+     *                  launch Z coordinate
+     * @param velocityX
+     *                  initial X velocity
+     * @param velocityY
+     *                  initial Y velocity
+     * @param velocityZ
+     *                  initial Z velocity
+     * @param gravity
+     *                  downward gravitational acceleration magnitude; must be finite and
+     *                  non-negative
+     * @param options
+     *                  time, distance, sample, and dynamic stepping limits
+     * @param useCache
+     *                  whether to share the supplied workspace chunk cache across casts
+     * @param workspace
+     *                  optional per-caller workspace, used when {@code useCache} is
+     *                  {@code true}
+     * @param path
+     *                  path buffer to clear and fill with adaptive samples, or {@code null}
+     * @param rayIndex
+     *                  caller-supplied ray index passed to the callback
+     * @param callback
+     *                  non-air cell entry callback
+     * @return {@code true} if the callback was invoked at least once
+     */
+    public static boolean cast(World world, double startX, double startY, double startZ,
+                               double velocityX, double velocityY, double velocityZ,
+                               double gravity, BallisticOptions options,
+                               boolean useCache, @Nullable RaycastWorkspace workspace,
+                               @Nullable BallisticPath path, int rayIndex,
+                               BallisticCallback callback) {
+        return castInternal(world, startX, startY, startZ, velocityX, velocityY, velocityZ, gravity,
+                options, useCache, workspace, path, rayIndex, callback);
+    }
+
+    /**
+     * Casts a ballistic trajectory using vectors with explicit options and an optional path buffer.
+     *
+     * @param world
+     *                 world to traverse
+     * @param start
+     *                 launch position
+     * @param velocity
+     *                 initial velocity
+     * @param gravity
+     *                 downward gravitational acceleration magnitude; must be finite and
+     *                 non-negative
+     * @param options
+     *                 time, distance, sample, and dynamic stepping limits
+     * @param path
+     *                 path buffer to clear and fill with adaptive samples, or {@code null}
+     * @param callback
+     *                 non-air cell entry callback
+     * @return {@code true} if the callback was invoked at least once
+     */
+    public static boolean cast(World world, Vec3d start, Vec3d velocity, double gravity,
+                               BallisticOptions options, @Nullable BallisticPath path,
+                               BallisticCallback callback) {
+        if (start == null || velocity == null) {
+            return false;
+        }
+        return castInternal(world, start.x, start.y, start.z, velocity.x, velocity.y, velocity.z,
+                gravity, options, false, null, path, 0, callback);
+    }
+
+    /**
+     * Shared ballistic cast implementation with optional path recording.
+     */
+    static boolean castInternal(World world, double startX, double startY, double startZ,
+                                double velocityX, double velocityY, double velocityZ,
+                                double gravity, @Nullable BallisticOptions options,
+                                boolean useCache, @Nullable RaycastWorkspace workspace,
+                                @Nullable BallisticPath path, int rayIndex,
+                                @Nullable BallisticCallback callback) {
         if (world == null || options == null || callback == null) {
+            if (path != null) {
+                path.clear();
+            }
             return false;
         }
         if (!Double.isFinite(startX) || !Double.isFinite(startY) || !Double.isFinite(startZ) ||
                 !Double.isFinite(velocityX) || !Double.isFinite(velocityY) ||
                 !Double.isFinite(velocityZ) || !Double.isFinite(gravity) || gravity < 0.0D) {
+            if (path != null) {
+                path.clear();
+            }
             return false;
+        }
+        if (path != null) {
+            path.clear();
+            path.addSample(0.0D, startX, startY, startZ, velocityX, velocityY, velocityZ, 0.0D);
         }
 
         double halfGravity = 0.5D * gravity;
@@ -351,6 +487,13 @@ public final class BallisticRaycaster {
                     if (!callback.onCell(world, cellX, cellY, cellZ, currentState,
                             entryTime, entryX, entryY, entryZ,
                             velocityX, entryVelocityY, velocityZ, entryDistance, rayIndex)) {
+                        if (path != null) {
+                            path.truncateAfter(entryTime);
+                            if (path.isEmpty() || path.timeAt(path.size() - 1) < entryTime) {
+                                path.addSample(entryTime, entryX, entryY, entryZ,
+                                        velocityX, entryVelocityY, velocityZ, entryDistance);
+                            }
+                        }
                         return true;
                     }
                 }
@@ -449,7 +592,205 @@ public final class BallisticRaycaster {
             speed = nextSpeed;
             distance += segmentDistance;
             distanceReached = reachedDistanceNow;
+            if (path != null) {
+                path.addSample(time, x, y, z, velocityX, velocityYAtTime, velocityZ, distance);
+            }
         }
         return delivered;
+    }
+
+    /**
+     * Computes the final trajectory time reached by a cast under the supplied limits and sample
+     * budget, without touching the world.
+     *
+     * @param velocityX
+     *                  initial X velocity
+     * @param velocityY
+     *                  initial Y velocity
+     * @param velocityZ
+     *                  initial Z velocity
+     * @param gravity
+     *                  downward gravitational acceleration magnitude
+     * @param options
+     *                  trajectory limits
+     * @return elapsed time at which the cast stops
+     */
+    static double computeEndTime(double velocityX, double velocityY, double velocityZ,
+                                 double gravity, @Nullable BallisticOptions options) {
+        if (options == null || !Double.isFinite(velocityX) || !Double.isFinite(velocityY) ||
+                !Double.isFinite(velocityZ) || !Double.isFinite(gravity) || gravity < 0.0D) {
+            return 0.0D;
+        }
+
+        double maxTime = options.maxTime();
+        double maxDistance = options.maxDistance();
+        boolean distanceLimited = !Double.isInfinite(maxDistance);
+        int maxSamples = options.maxSamples();
+        double maxStepLength = options.maxStepLength();
+        double curvatureStep = gravity > 0.0D ?
+                Math.sqrt(8.0D * options.maxChordError() / gravity) :
+                Double.POSITIVE_INFINITY;
+        double stepAccelerationTerm = 2.0D * gravity * maxStepLength;
+
+        double time = 0.0D;
+        double distance = 0.0D;
+        double speed = Math.sqrt(velocityX * velocityX + velocityY * velocityY +
+                velocityZ * velocityZ);
+        boolean distanceReached = false;
+        int sampleIndex = 0;
+        while (sampleIndex < maxSamples) {
+            if (distanceReached) {
+                break;
+            }
+            sampleIndex++;
+            if (sampleIndex >= maxSamples) {
+                break;
+            }
+
+            double remainingTime = maxTime - time;
+            if (!(remainingTime > 0.0D)) {
+                break;
+            }
+            if (distanceLimited && !(maxDistance - distance > 0.0D)) {
+                break;
+            }
+
+            double denominator = speed + Math.sqrt(speed * speed + stepAccelerationTerm);
+            if (!(denominator > 0.0D)) {
+                break;
+            }
+            double stepTime = (2.0D * maxStepLength) / denominator;
+            if (curvatureStep < stepTime) {
+                stepTime = curvatureStep;
+            }
+            if (remainingTime < stepTime) {
+                stepTime = remainingTime;
+            }
+            if (!(stepTime > 0.0D)) {
+                break;
+            }
+
+            double nextTime = time + stepTime;
+            if (nextTime > maxTime) {
+                nextTime = maxTime;
+                stepTime = nextTime - time;
+                if (!(stepTime > 0.0D)) {
+                    break;
+                }
+            }
+
+            double nextVelocityY = velocityY - gravity * nextTime;
+            double nextSpeed = Math.sqrt(velocityX * velocityX + nextVelocityY * nextVelocityY +
+                    velocityZ * velocityZ);
+            double segmentDistance = 0.5D * (speed + nextSpeed) * stepTime;
+            boolean reachedDistanceNow = false;
+            if (distanceLimited) {
+                double remainingDistance = maxDistance - distance;
+                if (segmentDistance >= remainingDistance) {
+                    double low = 0.0D;
+                    double high = stepTime;
+                    for (int iteration = 0; iteration < DISTANCE_CLAMP_ITERATIONS; iteration++) {
+                        double mid = (low + high) * 0.5D;
+                        double midVelocityY = velocityY - gravity * (time + mid);
+                        double midSpeed = Math.sqrt(velocityX * velocityX +
+                                midVelocityY * midVelocityY + velocityZ * velocityZ);
+                        double midDistance = 0.5D * (speed + midSpeed) * mid;
+                        if (midDistance <= remainingDistance) {
+                            low = mid;
+                        } else {
+                            high = mid;
+                        }
+                    }
+                    stepTime = low;
+                    if (!(stepTime > 0.0D)) {
+                        break;
+                    }
+                    nextTime = time + stepTime;
+                    nextVelocityY = velocityY - gravity * nextTime;
+                    nextSpeed = Math.sqrt(velocityX * velocityX + nextVelocityY * nextVelocityY +
+                            velocityZ * velocityZ);
+                    segmentDistance = remainingDistance;
+                    reachedDistanceNow = true;
+                }
+            }
+
+            time = nextTime;
+            speed = nextSpeed;
+            distance += segmentDistance;
+            distanceReached = reachedDistanceNow;
+        }
+        return time;
+    }
+
+    /**
+     * Computes the exact arc length of a constant-gravity trajectory up to the given time.
+     *
+     * @param velocityX
+     *                  initial X velocity
+     * @param velocityY
+     *                  initial Y velocity
+     * @param velocityZ
+     *                  initial Z velocity
+     * @param gravity
+     *                  downward gravitational acceleration magnitude
+     * @param time
+     *                  elapsed time
+     * @return arc length from launch, in blocks
+     */
+    static double arcLength(double velocityX, double velocityY, double velocityZ,
+                            double gravity, double time) {
+        if (!(time > 0.0D)) {
+            return 0.0D;
+        }
+        if (gravity == 0.0D) {
+            return Math.sqrt(velocityX * velocityX + velocityY * velocityY +
+                    velocityZ * velocityZ) * time;
+        }
+        double horizontalSquared = velocityX * velocityX + velocityZ * velocityZ;
+        double horizontalSpeed = Math.sqrt(horizontalSquared);
+        double startVertical = velocityY;
+        double endVertical = velocityY - gravity * time;
+        double startTerm = speedAntiderivative(horizontalSquared, horizontalSpeed, startVertical);
+        double endTerm = speedAntiderivative(horizontalSquared, horizontalSpeed, endVertical);
+        double length = (startTerm - endTerm) / gravity;
+        return length > 0.0D ? length : 0.0D;
+    }
+
+    /**
+     * Evaluates the antiderivative of {@code sqrt(horizontalSquared + verticalSquared)} with respect
+     * to vertical velocity.
+     *
+     * @param horizontalSquared
+     *                          squared horizontal speed
+     * @param horizontalSpeed
+     *                          horizontal speed
+     * @param vertical
+     *                          vertical velocity component
+     * @return antiderivative value
+     */
+    private static double speedAntiderivative(double horizontalSquared, double horizontalSpeed,
+                                              double vertical) {
+        double radial = Math.sqrt(horizontalSquared + vertical * vertical);
+        double term = 0.5D * vertical * radial;
+        if (horizontalSpeed > 1.0E-12D) {
+            term += 0.5D * horizontalSquared * asinh(vertical / horizontalSpeed);
+        }
+        return term;
+    }
+
+    /**
+     * Java 8-compatible inverse hyperbolic sine.
+     *
+     * @param value
+     *              input value
+     * @return {@code asinh(value)}
+     */
+    private static double asinh(double value) {
+        double absolute = Math.abs(value);
+        if (absolute < 1.0E-4D) {
+            return value - value * value * value / 6.0D;
+        }
+        double result = Math.log(absolute + Math.sqrt(absolute * absolute + 1.0D));
+        return value < 0.0D ? -result : result;
     }
 }
