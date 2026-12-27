@@ -140,9 +140,9 @@ public class SuSyMetaItems {
 
     // 300-350: gun attachments
     public static MetaValueItem SCOPE_3X; // PU scope (MV)
-    public static MetaValueItem SCOPE_1_6X; // SIG Sauer TANGO6T (HV)
-    public static MetaValueItem SCOPE_3_9X; // M21/M40 scope (Adjustable Ranging Telescope) (EV)
-    public static MetaValueItem SCOPE_4_12X; // Vortex Diamondback, Eotech Vudu (IV)
+    public static MetaValueItem SCOPE_1_6X; // SIG Tango-MSR 1-6x24
+    public static MetaValueItem SCOPE_3_9X; // SIG Tango-MSR 2-12x44 except 3-9x
+    public static MetaValueItem SCOPE_4_12X; // SIG Tango-MSR 3-18x50 except 4-12x
 
     public static MetaValueItem PRISM_SIGHT_4X; // Trijicon ACOG, ELCAN SpecterDR
 

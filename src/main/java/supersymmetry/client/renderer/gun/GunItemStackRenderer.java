@@ -90,7 +90,7 @@ public final class GunItemStackRenderer extends TileEntityItemStackRenderer impl
     private static final String MAGAZINE_INSERTED_SUFFIX = "_inserted";
     private static final String ATTACH_PREFIX = "attach_";
     private static final String RETICLE_LOCATOR = "reticle";
-    private static final float RETICLE_TEXTURE_SIZE = 1f / 16f; // 1 Blockbench unit = 256px
+    private static final float RETICLE_TEXTURE_SIZE = 1.5f / 16f; // 1.5 Blockbench units
     private static final ResourceLocation SCOPE_RETICLE_TEXTURE = new ResourceLocation(Supersymmetry.MODID,
             "guns/textures/scope_reticle.png");
     private static final ResourceLocation OLD_SCOPE_RETICLE_TEXTURE = new ResourceLocation(Supersymmetry.MODID,
