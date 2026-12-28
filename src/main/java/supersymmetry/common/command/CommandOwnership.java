@@ -11,7 +11,10 @@ import net.minecraft.command.CommandException;
 import net.minecraft.command.ICommandSender;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.RayTraceResult;
+import net.minecraft.util.math.Vec3d;
 import net.minecraft.util.text.TextComponentTranslation;
 
 import org.jspecify.annotations.Nullable;
@@ -21,6 +24,9 @@ import com.feed_the_beast.ftblib.lib.data.Universe;
 import com.feed_the_beast.ftblib.lib.math.ChunkDimPos;
 import com.feed_the_beast.ftbutilities.data.ClaimedChunks;
 
+import gregtech.api.metatileentity.MetaTileEntity;
+import gregtech.api.metatileentity.interfaces.IGregTechTileEntity;
+import supersymmetry.api.warfare.ownership.IOwned;
 import supersymmetry.api.warfare.ownership.Ownership;
 import supersymmetry.common.faction.FactionHateManager;
 import supersymmetry.common.warfare.ownership.TeamIdentityData;
@@ -50,7 +56,7 @@ public class CommandOwnership extends CommandBase {
             return getListOfStringsMatchingLastWord(args, "inspect");
         }
         if (args.length == 2 && args[0].equalsIgnoreCase("inspect")) {
-            return getListOfStringsMatchingLastWord(args, "team", "player", "chunk");
+            return getListOfStringsMatchingLastWord(args, "team", "player", "chunk", "block");
         }
         if (args.length == 3 && args[0].equalsIgnoreCase("inspect")) {
             if (args[1].equalsIgnoreCase("team")) {
@@ -88,6 +94,9 @@ public class CommandOwnership extends CommandBase {
                 break;
             case "chunk":
                 inspectChunk(sender, args);
+                break;
+            case "block":
+                inspectBlock(sender);
                 break;
             default:
                 sender.sendMessage(new TextComponentTranslation("susy.command.ownership.invalid", target));
@@ -204,6 +213,34 @@ public class CommandOwnership extends CommandBase {
         }
         sender.sendMessage(new TextComponentTranslation("susy.command.ownership.chunk.team_uuid",
                 data.getOrCreateTeamId().toString()));
+    }
+
+    /**
+     * Shows the ownership of the block the player is looking at when it is an owned machine.
+     */
+    private static void inspectBlock(ICommandSender sender) throws CommandException {
+        EntityPlayer player = getCommandSenderAsPlayer(sender);
+        Vec3d eyePos = player.getPositionEyes(1.0F);
+        Vec3d lookEnd = eyePos.add(player.getLookVec().scale(16.0D));
+        RayTraceResult hit = player.world.rayTraceBlocks(eyePos, lookEnd, false, true, false);
+        if (hit == null || hit.typeOfHit != RayTraceResult.Type.BLOCK) {
+            sender.sendMessage(new TextComponentTranslation("susy.command.ownership.block.no_target"));
+            return;
+        }
+
+        BlockPos pos = hit.getBlockPos();
+        TileEntity tileEntity = player.world.getTileEntity(pos);
+        if (tileEntity instanceof IGregTechTileEntity holder) {
+            MetaTileEntity metaTileEntity = holder.getMetaTileEntity();
+            if (metaTileEntity instanceof IOwned owned) {
+                sender.sendMessage(new TextComponentTranslation("susy.command.ownership.block.owned",
+                        metaTileEntity.getStackForm().getDisplayName(), pos.getX(), pos.getY(), pos.getZ(),
+                        owned.getOwnership().toString()));
+                return;
+            }
+        }
+        sender.sendMessage(new TextComponentTranslation("susy.command.ownership.block.not_owned",
+                pos.getX(), pos.getY(), pos.getZ()));
     }
 
     @Override
