@@ -2293,7 +2293,7 @@ susy.command.faction.get=current HATE for %s: %s
 susy.command.faction.add=Added %s HATE to faction: %s
 susy.command.faction.set=Set %s HATE for faction: %s
 susy.command.faction.invalid=Invalid argument. Use get, add, or set.
-susy.command.ownership.usage=Usage: /susyownership inspect <team|player|chunk|block> [args]
+susy.command.ownership.usage=Usage: /susyownership inspect <team|player|chunk|block> [args] | /susyownership list
 susy.command.ownership.invalid=Unknown inspection target: %s
 susy.command.ownership.identity_missing=Team ownership identity is not registered for team %s
 susy.command.ownership.team.missing=No valid FTB team found for: %s
@@ -2313,6 +2313,9 @@ susy.command.ownership.chunk.team_uuid=Team ownership UUID: %s
 susy.command.ownership.block.no_target=No block is being looked at
 susy.command.ownership.block.owned=Looked-at %s at (%s, %s, %s) ownership: %s
 susy.command.ownership.block.not_owned=Looked-at block at (%s, %s, %s) is not an owned machine
+susy.command.ownership.list.empty=No loaded simulations
+susy.command.ownership.list.simulation=Simulation dimension %s: %s object(s)
+susy.command.ownership.list.object=  Object #%s [%s] ownership: %s
 
 # Generic range warning
 susy.machine.generic.tooltip.radius_warning=Expands it's radius every completed cycle until destroyed.

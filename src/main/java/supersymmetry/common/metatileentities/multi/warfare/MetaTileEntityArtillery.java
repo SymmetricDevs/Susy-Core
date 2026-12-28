@@ -233,6 +233,7 @@ public class MetaTileEntityArtillery extends MultiblockWithDisplayBase implement
         long flightTicks = Math.max(1L, Math.round(flightSeconds * 20.0));
 
         SimulatedArtilleryShell shell = new SimulatedArtilleryShell(
+                getOwnership(),
                 launchPos,
                 getMuzzleDirection().scale(muzzleVelocity),
                 targetPos,

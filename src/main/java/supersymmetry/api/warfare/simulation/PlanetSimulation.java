@@ -1,6 +1,8 @@
 package supersymmetry.api.warfare.simulation;
 
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 
@@ -143,6 +145,13 @@ public abstract class PlanetSimulation extends WorldSavedData {
 
     public SimulatedObject getObject(long id) {
         return objects.get(id);
+    }
+
+    /**
+     * Returns a snapshot of the simulation's currently loaded objects.
+     */
+    public Collection<SimulatedObject> getObjects() {
+        return Collections.unmodifiableCollection(new ArrayList<>(objects.values()));
     }
 
     public void addEvent(SimulationEvent event) {

@@ -1,7 +1,9 @@
 package supersymmetry.common.command;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
@@ -28,8 +30,11 @@ import gregtech.api.metatileentity.MetaTileEntity;
 import gregtech.api.metatileentity.interfaces.IGregTechTileEntity;
 import supersymmetry.api.warfare.ownership.IOwned;
 import supersymmetry.api.warfare.ownership.Ownership;
+import supersymmetry.api.warfare.simulation.PlanetSimulation;
+import supersymmetry.api.warfare.simulation.SimulatedObject;
 import supersymmetry.common.faction.FactionHateManager;
 import supersymmetry.common.warfare.ownership.TeamIdentityData;
+import supersymmetry.common.warfare.simulations.Simulations;
 
 /**
  * Diagnostic command used to verify team identity persistence and ownership capture lookups.
@@ -53,7 +58,7 @@ public class CommandOwnership extends CommandBase {
     public List<String> getTabCompletions(MinecraftServer server, ICommandSender sender, String[] args,
                                           @Nullable BlockPos targetPos) {
         if (args.length == 1) {
-            return getListOfStringsMatchingLastWord(args, "inspect");
+            return getListOfStringsMatchingLastWord(args, "inspect", "list");
         }
         if (args.length == 2 && args[0].equalsIgnoreCase("inspect")) {
             return getListOfStringsMatchingLastWord(args, "team", "player", "chunk", "block");
@@ -79,6 +84,10 @@ public class CommandOwnership extends CommandBase {
 
     @Override
     public void execute(MinecraftServer server, ICommandSender sender, String[] args) throws CommandException {
+        if (args.length >= 1 && args[0].equalsIgnoreCase("list")) {
+            listSimulationObjects(sender);
+            return;
+        }
         if (args.length < 2 || !args[0].equalsIgnoreCase("inspect")) {
             sender.sendMessage(new TextComponentTranslation("susy.command.ownership.usage"));
             return;
@@ -243,8 +252,45 @@ public class CommandOwnership extends CommandBase {
                 pos.getX(), pos.getY(), pos.getZ()));
     }
 
+    /**
+     * Lists every loaded simulation object with its stored ownership and team resolution result.
+     */
+    private static void listSimulationObjects(ICommandSender sender) {
+        Collection<PlanetSimulation> loaded = Simulations.getLoadedSimulations();
+        if (loaded.isEmpty()) {
+            sender.sendMessage(new TextComponentTranslation("susy.command.ownership.list.empty"));
+            return;
+        }
+
+        List<PlanetSimulation> simulations = new ArrayList<>(loaded);
+        simulations.sort(Comparator.comparingInt(simulation -> simulation.getWorld() == null ?
+                Integer.MAX_VALUE : simulation.getWorld().provider.getDimension()));
+        for (PlanetSimulation simulation : simulations) {
+            int dimension = simulation.getWorld() == null ? -1 :
+                    simulation.getWorld().provider.getDimension();
+            Collection<SimulatedObject> objects = simulation.getObjects();
+            sender.sendMessage(new TextComponentTranslation("susy.command.ownership.list.simulation",
+                    dimension, objects.size()));
+
+            List<SimulatedObject> sortedObjects = new ArrayList<>(objects);
+            sortedObjects.sort(Comparator.comparingLong(SimulatedObject::getID));
+            for (SimulatedObject object : sortedObjects) {
+                sender.sendMessage(new TextComponentTranslation("susy.command.ownership.list.object",
+                        object.getID(), object.getType(), describeOwnership(object.getOwnership())));
+            }
+        }
+    }
+
+    private static String describeOwnership(Ownership ownership) {
+        if (ownership.getKind() == Ownership.Kind.TEAM) {
+            ForgeTeam team = TeamIdentityData.findTeamByUuid(ownership.getTeamId());
+            return ownership + " (resolved: " + (team == null ? "UNKNOWN" : "team " + team.getId()) + ")";
+        }
+        return ownership.toString();
+    }
+
     @Override
     public int getRequiredPermissionLevel() {
-        return 0;
+        return 2;
     }
 }

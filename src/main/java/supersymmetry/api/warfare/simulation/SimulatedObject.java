@@ -5,15 +5,19 @@ import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
 import net.minecraftforge.common.util.INBTSerializable;
 
+import org.jspecify.annotations.Nullable;
+
 import lombok.Getter;
 import lombok.Setter;
+import supersymmetry.api.warfare.ownership.IOwned;
+import supersymmetry.api.warfare.ownership.Ownership;
 
 /**
  * Used to store all information regarding an object participating in a warfare simulation,
  * may or may not have events corresponding to it. A simulated object may have multiple events associated to it.
  * Events associated to an object are to be interpreted as being caused by said object
  */
-public abstract class SimulatedObject implements INBTSerializable<NBTTagCompound> {
+public abstract class SimulatedObject implements INBTSerializable<NBTTagCompound>, IOwned {
 
     /**
      * ID used by objects that have not been added to a simulation yet. IDs are allocated by the
@@ -30,17 +34,19 @@ public abstract class SimulatedObject implements INBTSerializable<NBTTagCompound
     @Getter
     protected boolean isActive;
     protected Vec3d position;
+    protected Ownership ownership = Ownership.NONE;
 
-    public SimulatedObject(Vec3d initialPosition) {
-        this(UNASSIGNED_ID, initialPosition, true);
+    public SimulatedObject(Ownership ownership, Vec3d initialPosition) {
+        this(ownership, UNASSIGNED_ID, initialPosition, true);
     }
 
-    public SimulatedObject(double x, double y, double z) {
-        this(new Vec3d(x, y, z));
+    public SimulatedObject(Ownership ownership, double x, double y, double z) {
+        this(ownership, new Vec3d(x, y, z));
     }
 
     public SimulatedObject(NBTTagCompound nbt) {
         this(
+                Ownership.readFromNBT(nbt, "Ownership"),
                 nbt.getLong("ID"),
                 new Vec3d(
                         nbt.getDouble("posX"),
@@ -53,10 +59,16 @@ public abstract class SimulatedObject implements INBTSerializable<NBTTagCompound
      * Constructor intended for object factories when loading an object from NBT. The exact ID is
      * restored by {@link #readFromNBT(NBTTagCompound)}.
      */
-    protected SimulatedObject(long ID, Vec3d position, boolean isActive) {
+    protected SimulatedObject(@Nullable Ownership ownership, long ID, Vec3d position, boolean isActive) {
+        this.ownership = ownership == null ? Ownership.NONE : ownership;
         this.ID = ID;
         this.position = position;
         this.isActive = isActive;
+    }
+
+    @Override
+    public Ownership getOwnership() {
+        return ownership;
     }
 
     /**
@@ -102,6 +114,7 @@ public abstract class SimulatedObject implements INBTSerializable<NBTTagCompound
                 nbt.getDouble("posX"),
                 nbt.getDouble("posY"),
                 nbt.getDouble("posZ"));
+        this.ownership = Ownership.readFromNBT(nbt, "Ownership");
     }
 
     public NBTTagCompound writeToNBT(NBTTagCompound nbt) {
@@ -111,6 +124,7 @@ public abstract class SimulatedObject implements INBTSerializable<NBTTagCompound
         nbt.setDouble("posX", position.x);
         nbt.setDouble("posY", position.y);
         nbt.setDouble("posZ", position.z);
+        Ownership.writeToNBT(ownership, nbt, "Ownership");
         return nbt;
     }
 
