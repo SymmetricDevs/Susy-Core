@@ -15,11 +15,6 @@ public final class HumanoidBoneMask {
     /** Mask owning every bone of the humanoid rig. */
     public static final HumanoidBoneMask FULL_BODY = of(HumanoidBone.values());
 
-    /** Mask owning the torso, head and arms while leaving the legs available to locomotion. */
-    public static final HumanoidBoneMask UPPER_BODY = of(HumanoidBone.TORSO_UPPER, HumanoidBone.HEAD,
-            HumanoidBone.ARM_LEFT_UPPER, HumanoidBone.ARM_LEFT_LOWER, HumanoidBone.ARM_RIGHT_UPPER,
-            HumanoidBone.ARM_RIGHT_LOWER);
-
     /** Bit mask with one bit per {@link HumanoidBone} ordinal. */
     private final int bits;
 

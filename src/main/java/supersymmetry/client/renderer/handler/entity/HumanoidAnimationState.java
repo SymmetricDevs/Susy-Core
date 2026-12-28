@@ -5,18 +5,15 @@ import java.util.WeakHashMap;
 
 import software.bernie.geckolib3.core.builder.AnimationBuilder;
 import supersymmetry.common.entities.humanoid.EntityHumanoid;
-import supersymmetry.common.entities.humanoid.HumanoidActionDefinition;
-import supersymmetry.common.entities.humanoid.HumanoidActions;
 import supersymmetry.common.entities.humanoid.HumanoidBoneMask;
 import supersymmetry.common.entities.humanoid.HumanoidDeathPool;
 
 /**
  * Per-entity client animation state used by humanoid authored clip controllers and the renderer.
  * State is latched from compact entity data manager values: the selected death animation index is latched once the
- * entity dies, and the active action is updated when the synced action id or sequence changes. Entries are stored in a
- * weak-keyed map so they are released when the corresponding entity is removed and garbage collected; values do not
- * hold strong references to their entity key. The map is only consulted when an entity does not yet carry its cached
- * state reference, keeping synchronized map lookups off the render hot path.
+ * entity dies. Entries are stored in a weak-keyed map so they are released when the corresponding entity is removed
+ * and garbage collected; values do not hold strong references to their entity key. The map is only consulted when an
+ * entity does not yet carry its cached state reference, keeping synchronized map lookups off the render hot path.
  */
 public final class HumanoidAnimationState {
 
@@ -40,27 +37,6 @@ public final class HumanoidAnimationState {
 
     /** Cached GeckoLib builder for the active death clip. */
     private AnimationBuilder cachedDeathBuilder;
-
-    /** Whether the action state has been initialized from the entity. */
-    private boolean actionInitialized;
-
-    /** Last observed action sequence value used to detect restarts of the same action. */
-    private int observedActionSequence;
-
-    /** Last observed synced numeric action id, or {@code -1} when no action is active. */
-    private int observedActionId = -1;
-
-    /** Resolved active action definition, or {@code null} when no action is active. */
-    private HumanoidActionDefinition activeAction;
-
-    /** Whether the action controller should reload the current action on its next predicate call. */
-    private boolean actionRestartPending;
-
-    /** Definition backing {@link #cachedActionBuilder}. */
-    private HumanoidActionDefinition cachedActionDefinition;
-
-    /** Cached GeckoLib builder for the active action clip. */
-    private AnimationBuilder cachedActionBuilder;
 
     /**
      * Returns the client animation state for an entity, creating it on first use.
@@ -107,9 +83,8 @@ public final class HumanoidAnimationState {
     }
 
     /**
-     * Refreshes the latched death and action state from the entity's synced values.
-     * Repeated calls within the same tick are idempotent; transition flags such as {@link #actionRestartPending}
-     * are only set when the synced state actually changes. Once the death pool index has been latched it is kept
+     * Refreshes the latched death state from the entity's synced values.
+     * Repeated calls within the same tick are idempotent. Once the death pool index has been latched it is kept
      * until the entity is revived, while a still-missing index is upgraded as soon as a valid value arrives.
      *
      * @param entity the humanoid entity
@@ -133,28 +108,6 @@ public final class HumanoidAnimationState {
             this.deathIndexLatched = true;
             this.cachedDeathClipName = null;
             this.cachedDeathBuilder = null;
-        }
-
-        int syncedActionId = entity.getSyncedActionId();
-        int syncedSequence = entity.getSyncedActionSequence();
-        if (!this.actionInitialized) {
-            this.actionInitialized = true;
-            this.observedActionId = syncedActionId;
-            this.observedActionSequence = syncedSequence;
-            this.activeAction = alive ? HumanoidActions.getByNumericId(syncedActionId) : null;
-        } else if (syncedActionId != this.observedActionId ||
-                syncedSequence != this.observedActionSequence) {
-            this.observedActionId = syncedActionId;
-            this.observedActionSequence = syncedSequence;
-            HumanoidActionDefinition nextAction = alive ? HumanoidActions.getByNumericId(syncedActionId) : null;
-            this.activeAction = nextAction;
-            if (nextAction != null) {
-                this.actionRestartPending = true;
-            }
-        }
-        if (!alive && this.activeAction != null) {
-            this.activeAction = null;
-            this.actionRestartPending = false;
         }
     }
 
@@ -229,56 +182,17 @@ public final class HumanoidAnimationState {
     }
 
     /**
-     * Returns the active action definition, or {@code null} when no action is active.
-     *
-     * @return the active action definition
-     */
-    public HumanoidActionDefinition getActiveAction() {
-        return this.activeAction;
-    }
-
-    /**
-     * Consumes and returns whether the active action should be restarted on the next predicate call.
-     *
-     * @return {@code true} when a restart is pending
-     */
-    public boolean consumeActionRestart() {
-        boolean pending = this.actionRestartPending;
-        this.actionRestartPending = false;
-        return pending;
-    }
-
-    /**
-     * Returns the cached GeckoLib builder for an action clip, creating it if the action changed.
-     *
-     * @param definition the active action definition
-     * @return the animation builder for the action clip
-     */
-    public AnimationBuilder getActionAnimationBuilder(HumanoidActionDefinition definition) {
-        if (this.cachedActionBuilder == null || definition != this.cachedActionDefinition) {
-            this.cachedActionDefinition = definition;
-            this.cachedActionBuilder = new AnimationBuilder().addAnimation(definition.getClipName(),
-                    definition.getLoopType());
-        }
-        return this.cachedActionBuilder;
-    }
-
-    /**
-     * Returns the bone ownership mask for the currently active authored clip layer.
-     * Full-body death clips own every rig bone and therefore suspend lower-priority layers; masked actions only own
-     * the bones listed in their definition.
+     * Returns the bone ownership mask for the currently active authored death clip layer.
+     * Full-body death clips own every rig bone and therefore suspend lower-priority layers.
      *
      * @param deathPool the ordered death pool used to resolve the death entry mask
-     * @return the owned bone mask, or {@link HumanoidBoneMask#NONE} when no authored clip is active
+     * @return the owned bone mask, or {@link HumanoidBoneMask#NONE} when no authored death clip is active
      */
     public HumanoidBoneMask getOwnedBoneMask(HumanoidDeathPool deathPool) {
         if (this.deathActive) {
             HumanoidDeathPool pool = deathPool == null ? HumanoidDeathPool.shared() : deathPool;
             HumanoidDeathPool.Entry entry = pool.resolveEntry(this.deathAnimationIndex);
             return entry == null ? HumanoidBoneMask.NONE : entry.getOwnershipMask();
-        }
-        if (this.activeAction != null) {
-            return this.activeAction.getOwnershipMask();
         }
         return HumanoidBoneMask.NONE;
     }

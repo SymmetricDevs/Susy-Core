@@ -89,8 +89,8 @@ public class HumanoidRenderer extends GeoEntityRenderer<EntityHumanoid> {
 
     /**
      * Applies the selected humanoid pose after GeckoLib animations have been evaluated.
-     * Bones owned by the active authored death or action clip are excluded from the pose layer so authored
-     * transforms are preserved. HYBRID mode uses the procedural locomotion layer unless it is disabled, in which case
+     * Bones owned by the active authored death clip are excluded from the pose layer so authored transforms are
+     * preserved. HYBRID mode uses the procedural locomotion layer unless it is disabled, in which case
      * the vanilla-style fallback pose is used.
      *
      * @param animatable   the rendered humanoid

@@ -27,8 +27,7 @@ import supersymmetry.client.renderer.handler.entity.HumanoidTextureEffectState;
  * Basic humanoid NPC entity.
  * This is meant to be used as a base class for fancy NPCs, or for development testing purposes. Entities share the
  * humanoid rig and geometry, and vary by synced texture variant and per-entity render scale. Authored GeckoLib clips
- * are used for full-body deaths and masked actions, with their discrete state synchronized through the entity data
- * manager.
+ * are used for full-body deaths, with their discrete state synchronized through the entity data manager.
  */
 public class EntityHumanoid extends EntityLiving implements IAnimatable {
 
@@ -58,14 +57,6 @@ public class EntityHumanoid extends EntityLiving implements IAnimatable {
 
     /** Synced selected death pool index, or {@code -1} before a death selection has been made. */
     private static final DataParameter<Byte> DEATH_ANIMATION_INDEX = EntityDataManager.createKey(EntityHumanoid.class,
-            DataSerializers.BYTE);
-
-    /** Synced numeric id of the active action, or {@code -1} when no action is active. */
-    private static final DataParameter<Byte> ACTION_ID = EntityDataManager.createKey(EntityHumanoid.class,
-            DataSerializers.BYTE);
-
-    /** Synced byte sequence incremented on every action start so repeated actions restart on clients. */
-    private static final DataParameter<Byte> ACTION_SEQUENCE = EntityDataManager.createKey(EntityHumanoid.class,
             DataSerializers.BYTE);
 
     /** NBT key storing the texture variant. */
@@ -116,15 +107,6 @@ public class EntityHumanoid extends EntityLiving implements IAnimatable {
 
     /** Entity collision height in blocks. */
     private static final float HEIGHT = 1.8F;
-
-    /** Server-side action currently playing, or {@code null} when no action is active. */
-    private HumanoidActionDefinition activeAction;
-
-    /** Server-side world time at which the active action expires, or {@code -1} when no action is active. */
-    private long actionExpirationWorldTime = -1L;
-
-    /** Server-side byte sequence counter incremented whenever an action is started. */
-    private byte actionSequenceCounter;
 
     /** Whether the debug locomotion loop is enabled through NBT. */
     private boolean debugLocomotion;
@@ -189,12 +171,10 @@ public class EntityHumanoid extends EntityLiving implements IAnimatable {
         this.dataManager.register(ENTITY_SCALE, 1.0F);
         this.dataManager.register(DEATH_CAUSE, (byte) 0);
         this.dataManager.register(DEATH_ANIMATION_INDEX, (byte) -1);
-        this.dataManager.register(ACTION_ID, (byte) -1);
-        this.dataManager.register(ACTION_SEQUENCE, (byte) 0);
     }
 
     /**
-     * Registers the GeckoLib controllers for the authored death and action clip layers.
+     * Registers the GeckoLib controller for the authored death clip layer.
      *
      * @param animationData the entity's animation data
      */
@@ -202,8 +182,6 @@ public class EntityHumanoid extends EntityLiving implements IAnimatable {
     public void registerControllers(AnimationData animationData) {
         animationData.addAnimationController(
                 new AnimationController<EntityHumanoid>(this, "death", 0.0F, this::deathPredicate));
-        animationData.addAnimationController(
-                new AnimationController<EntityHumanoid>(this, "action", 0.0F, this::actionPredicate));
     }
 
     /**
@@ -226,32 +204,6 @@ public class EntityHumanoid extends EntityLiving implements IAnimatable {
             return PlayState.STOP;
         }
         event.getController().setAnimation(state.getDeathAnimationBuilder(entry.getClipName()));
-        return PlayState.CONTINUE;
-    }
-
-    /**
-     * Evaluates the authored action clip controller.
-     * Action clips are suppressed while a death clip is active; repeated starts of the same action force a controller
-     * reload so the clip restarts from the beginning.
-     *
-     * @param event the GeckoLib animation event
-     * @return {@code CONTINUE} while an action is active, otherwise {@code STOP}
-     */
-    private PlayState actionPredicate(AnimationEvent<EntityHumanoid> event) {
-        EntityHumanoid entity = event.getAnimatable();
-        HumanoidAnimationState state = HumanoidAnimationState.get(entity);
-        state.updateFromEntity(entity);
-        if (state.isDeathActive()) {
-            return PlayState.STOP;
-        }
-        HumanoidActionDefinition action = state.getActiveAction();
-        if (action == null) {
-            return PlayState.STOP;
-        }
-        if (state.consumeActionRestart()) {
-            event.getController().markNeedsReload();
-        }
-        event.getController().setAnimation(state.getActionAnimationBuilder(action));
         return PlayState.CONTINUE;
     }
 
@@ -409,64 +361,7 @@ public class EntityHumanoid extends EntityLiving implements IAnimatable {
     }
 
     /**
-     * Returns the synced numeric id of the currently active action.
-     *
-     * @return the active action numeric id, or {@code -1} when no action is active
-     */
-    public int getSyncedActionId() {
-        return this.dataManager.get(ACTION_ID);
-    }
-
-    /**
-     * Returns the synced action start sequence used by clients to detect repeated starts of the same action.
-     *
-     * @return the signed byte action sequence value
-     */
-    public int getSyncedActionSequence() {
-        return this.dataManager.get(ACTION_SEQUENCE);
-    }
-
-    /**
-     * Starts an authored action on server side, replacing any active action.
-     *
-     * @param action the action definition to start
-     * @return {@code true} when the action was started on the server
-     */
-    public boolean startAction(HumanoidActionDefinition action) {
-        if (action == null || this.world == null || this.world.isRemote || this.dead || this.getHealth() <= 0.0F) {
-            return false;
-        }
-        this.activeAction = action;
-        this.actionExpirationWorldTime = this.world.getTotalWorldTime() + action.getDurationTicks();
-        this.actionSequenceCounter = (byte) (this.actionSequenceCounter + 1);
-        this.dataManager.set(ACTION_ID, (byte) action.getNumericId());
-        this.dataManager.set(ACTION_SEQUENCE, this.actionSequenceCounter);
-        return true;
-    }
-
-    /**
-     * Returns whether this entity currently has an active server-side action.
-     *
-     * @return {@code true} when an action is active
-     */
-    public boolean isActionActive() {
-        return this.activeAction != null;
-    }
-
-    /**
-     * Clears the active action on server side and syncs the cleared action id to clients.
-     */
-    private void clearActiveAction() {
-        this.activeAction = null;
-        this.actionExpirationWorldTime = -1L;
-        if (this.world != null && !this.world.isRemote) {
-            this.dataManager.set(ACTION_ID, (byte) -1);
-        }
-    }
-
-    /**
-     * Updates server-side action expiry and any enabled debug locomotion behaviour before living update processing.
-     * Expired actions are cleared so clients stop the authored action clip and fall back to the remaining layers.
+     * Updates any enabled debug locomotion behaviour before living update processing.
      */
     @Override
     public void onLivingUpdate() {
@@ -482,9 +377,6 @@ public class EntityHumanoid extends EntityLiving implements IAnimatable {
         if (!this.world.isRemote) {
             if (this.debugLocomotion && !debugCircle && this.isEntityAlive()) {
                 this.advanceDebugLocomotion();
-            }
-            if (this.activeAction != null && this.world.getTotalWorldTime() >= this.actionExpirationWorldTime) {
-                this.clearActiveAction();
             }
         }
     }
@@ -589,7 +481,6 @@ public class EntityHumanoid extends EntityLiving implements IAnimatable {
         boolean wasDead = this.dead;
         super.onDeath(cause);
         if (!wasDead && this.dead && this.world != null && !this.world.isRemote) {
-            this.clearActiveAction();
             HumanoidDeathCause classified = HumanoidDeathCause.fromDamageSource(cause);
             int selectedIndex = this.getDeathPool().selectIndex(this.world.rand, classified);
             this.dataManager.set(DEATH_CAUSE, (byte) classified.getId());
