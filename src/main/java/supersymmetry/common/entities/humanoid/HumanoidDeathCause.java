@@ -23,10 +23,10 @@ public enum HumanoidDeathCause {
     FIRE(4),
 
     /** Fall damage. */
-    FALL(5),
+    FALL(5);
 
-    /** Magic damage. */
-    MAGIC(6);
+    /** Bit mask allowing every classified death cause. */
+    public static final int ALL_MASK = 0xFFFF;
 
     /** Lookup table indexed by cause id. */
     private static final HumanoidDeathCause[] BY_ID = new HumanoidDeathCause[16];
@@ -61,6 +61,15 @@ public enum HumanoidDeathCause {
     }
 
     /**
+     * Returns the single-bit mask representing this death cause.
+     *
+     * @return the cause mask bit
+     */
+    public int getMask() {
+        return 1 << this.id;
+    }
+
+    /**
      * Resolves a cause id received from an entity data parameter.
      *
      * @param id the numeric cause id
@@ -91,9 +100,6 @@ public enum HumanoidDeathCause {
         }
         if (source.isProjectile()) {
             return PROJECTILE;
-        }
-        if (source.isMagicDamage()) {
-            return MAGIC;
         }
         if ("fall".equals(source.getDamageType())) {
             return FALL;

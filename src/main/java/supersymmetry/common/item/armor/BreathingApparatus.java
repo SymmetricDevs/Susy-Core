@@ -261,7 +261,6 @@ public class BreathingApparatus implements IBreathingArmorLogic, IItemDurability
         if (source == DamageSource.FALL) return false;
         if (source == DamageSource.LAVA) return false;
         if (source == DamageSource.IN_FIRE || source == DamageSource.ON_FIRE) return false;
-        if (source == DamageSource.MAGIC) return false;
         if (source == DamageSource.WITHER) return false;
         if (source == DamageSources.getHeatDamage()) return false;
         if (source == DamageSources.getFrostDamage()) return false;

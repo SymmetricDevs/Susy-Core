@@ -3,6 +3,7 @@ package supersymmetry.common.entities.humanoid;
 import java.util.Locale;
 import java.util.regex.Pattern;
 
+import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLiving;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.network.datasync.DataParameter;
@@ -152,6 +153,24 @@ public class EntityHumanoid extends EntityLiving implements IAnimatable {
 
     /** Client-side cached texture effect state, or {@code null} until first requested. */
     private transient HumanoidTextureEffectState clientTextureEffectState;
+
+    /** Most recent damage source captured during damage application while a lethal hit is being resolved. */
+    private DamageSource capturedDamageSource;
+
+    /** Damage amount entering damage application for {@link #capturedDamageSource}, before armor reduction. */
+    private float capturedDamageAmount;
+
+    /** Captured incoming damage direction X, pointing from this humanoid toward the damage origin. */
+    private double capturedDamageDirX;
+
+    /** Captured incoming damage direction Y, pointing from this humanoid toward the damage origin. */
+    private double capturedDamageDirY;
+
+    /** Captured incoming damage direction Z, pointing from this humanoid toward the damage origin. */
+    private double capturedDamageDirZ;
+
+    /** Whether the captured damage direction fields contain a usable non-zero vector. */
+    private boolean capturedDamageDirValid;
 
     /**
      * Creates a humanoid entity in the given world.
@@ -471,8 +490,144 @@ public class EntityHumanoid extends EntityLiving implements IAnimatable {
     }
 
     /**
-     * Classifies the lethal damage source and selects a death animation index on server side, then syncs both as
-     * compact entity data values. Client-side status updates and duplicate calls do not overwrite the selection.
+     * Captures the incoming damage source, amount and direction before the hit is applied.
+     * The captured context is kept only while the hit leaves the entity at non-positive health so {@link #onDeath}
+     * can use it, and is cleared after non-lethal damage so stale data cannot leak into later deaths.
+     *
+     * @param damageSrc    the incoming damage source
+     * @param damageAmount the damage amount before armor reduction
+     */
+    @Override
+    protected void damageEntity(DamageSource damageSrc, float damageAmount) {
+        this.captureDamageContext(damageSrc, damageAmount);
+        super.damageEntity(damageSrc, damageAmount);
+        if (this.getHealth() > 0.0F) {
+            this.clearCapturedDamageContext();
+        }
+    }
+
+    /**
+     * Records the damage source and amount and resolves the incoming direction vector.
+     *
+     * @param source the incoming damage source
+     * @param amount the damage amount before armor reduction
+     */
+    private void captureDamageContext(DamageSource source, float amount) {
+        this.capturedDamageSource = source;
+        this.capturedDamageAmount = amount;
+        this.capturedDamageDirValid = this.captureDamageDirection(source);
+    }
+
+    /**
+     * Resolves the incoming damage direction for a damage source.
+     * Projectiles use the reverse of their velocity, falling back to the shooter position; direct entity damage uses
+     * the attacker position minus the humanoid center. Explosions and fire damage have no reliable origin here
+     * and leave the direction unavailable.
+     *
+     * @param source the incoming damage source
+     * @return {@code true} when a direction vector was captured
+     */
+    private boolean captureDamageDirection(DamageSource source) {
+        this.capturedDamageDirX = 0.0D;
+        this.capturedDamageDirY = 0.0D;
+        this.capturedDamageDirZ = 0.0D;
+        if (source == null || source.isExplosion()) {
+            return false;
+        }
+        if (source.isProjectile()) {
+            Entity projectile = source.getImmediateSource();
+            if (projectile != null && this.setCapturedDirection(-projectile.motionX, -projectile.motionY,
+                    -projectile.motionZ)) {
+                return true;
+            }
+            Entity shooter = source.getTrueSource();
+            return shooter != null && shooter != this && this.captureDirectionFromEntity(shooter);
+        }
+        if (source.isFireDamage()) {
+            return false;
+        }
+        Entity immediate = source.getImmediateSource();
+        if (immediate != null && immediate != this && this.captureDirectionFromEntity(immediate)) {
+            return true;
+        }
+        Entity trueSource = source.getTrueSource();
+        return trueSource != null && trueSource != this && trueSource != immediate &&
+                this.captureDirectionFromEntity(trueSource);
+    }
+
+    /**
+     * Captures a direction vector pointing from this humanoid's center toward an origin entity's center.
+     *
+     * @param origin the entity the damage came from
+     * @return {@code true} when the resulting vector is usable
+     */
+    private boolean captureDirectionFromEntity(Entity origin) {
+        double originY = origin.posY + origin.height * 0.5D;
+        double centerY = this.posY + this.height * 0.5D;
+        return this.setCapturedDirection(origin.posX - this.posX, originY - centerY, origin.posZ - this.posZ);
+    }
+
+    /**
+     * Stores a captured direction vector when it is finite and non-degenerate.
+     *
+     * @param x the direction X component
+     * @param y the direction Y component
+     * @param z the direction Z component
+     * @return {@code true} when the vector was accepted
+     */
+    private boolean setCapturedDirection(double x, double y, double z) {
+        double lengthSquared = x * x + y * y + z * z;
+        if (!Double.isFinite(lengthSquared) || lengthSquared <= 1.0E-8D) {
+            this.capturedDamageDirX = 0.0D;
+            this.capturedDamageDirY = 0.0D;
+            this.capturedDamageDirZ = 0.0D;
+            return false;
+        }
+        this.capturedDamageDirX = x;
+        this.capturedDamageDirY = y;
+        this.capturedDamageDirZ = z;
+        return true;
+    }
+
+    /**
+     * Computes the captured incoming damage direction as an angle relative to body facing.
+     * Zero degrees is directly in front, positive angles are toward the character's right, and negative angles are
+     * toward its left.
+     *
+     * @return the incoming damage angle in degrees, or {@code Float.NaN} when unavailable
+     */
+    private float computeCapturedDamageAngleDegrees() {
+        double horizontalSquared = this.capturedDamageDirX * this.capturedDamageDirX +
+                this.capturedDamageDirZ * this.capturedDamageDirZ;
+        if (!this.capturedDamageDirValid || horizontalSquared <= 1.0E-8D) {
+            return Float.NaN;
+        }
+        double yawRadians = Math.toRadians(this.rotationYaw);
+        double forwardX = -Math.sin(yawRadians);
+        double forwardZ = Math.cos(yawRadians);
+        double rightX = -Math.cos(yawRadians);
+        double rightZ = -Math.sin(yawRadians);
+        double forward = this.capturedDamageDirX * forwardX + this.capturedDamageDirZ * forwardZ;
+        double right = this.capturedDamageDirX * rightX + this.capturedDamageDirZ * rightZ;
+        return (float) Math.toDegrees(Math.atan2(right, forward));
+    }
+
+    /**
+     * Clears the transient captured damage context.
+     */
+    private void clearCapturedDamageContext() {
+        this.capturedDamageSource = null;
+        this.capturedDamageAmount = 0.0F;
+        this.capturedDamageDirX = 0.0D;
+        this.capturedDamageDirY = 0.0D;
+        this.capturedDamageDirZ = 0.0D;
+        this.capturedDamageDirValid = false;
+    }
+
+    /**
+     * Classifies the lethal damage source, selects a death animation index on server side from cause, intensity and
+     * incoming angle, then syncs the cause and index as compact entity data values. Client-side status updates and
+     * duplicate calls do not overwrite the selection.
      *
      * @param cause the lethal damage source
      */
@@ -482,9 +637,18 @@ public class EntityHumanoid extends EntityLiving implements IAnimatable {
         super.onDeath(cause);
         if (!wasDead && this.dead && this.world != null && !this.world.isRemote) {
             HumanoidDeathCause classified = HumanoidDeathCause.fromDamageSource(cause);
-            int selectedIndex = this.getDeathPool().selectIndex(this.world.rand, classified);
+            boolean hasCapturedDamage = cause != null && this.capturedDamageSource == cause;
+            HumanoidDamageIntensity intensity = hasCapturedDamage ?
+                    HumanoidDamageIntensity.classify(this.capturedDamageAmount, this.getMaxHealth()) :
+                    HumanoidDamageIntensity.UNKNOWN;
+            float damageAngle = hasCapturedDamage ? this.computeCapturedDamageAngleDegrees() : Float.NaN;
+            int selectedIndex = this.getDeathPool().selectIndex(this.world.rand, classified, intensity,
+                    damageAngle);
             this.dataManager.set(DEATH_CAUSE, (byte) classified.getId());
             this.dataManager.set(DEATH_ANIMATION_INDEX, (byte) selectedIndex);
+        }
+        if (this.world != null && !this.world.isRemote) {
+            this.clearCapturedDamageContext();
         }
     }
 

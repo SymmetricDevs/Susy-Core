@@ -7,5 +7,14 @@
 		"hold_ticks": -1,
 		"fade_out_ticks": 0,
 		"max_alpha": 1.0
-	}
+	},
+  "bloody": {
+    "texture": "susy:textures/entities/npc/humanoid/humanoid_bloody.png",
+    "mode": "OVERLAY",
+    "start_delay_ticks": 0,
+    "fade_in_ticks": 2,
+    "hold_ticks": -1,
+    "fade_out_ticks": 0,
+    "max_alpha": 1.0
+  }
 }
