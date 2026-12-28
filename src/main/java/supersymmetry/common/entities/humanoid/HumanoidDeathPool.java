@@ -16,8 +16,8 @@ public final class HumanoidDeathPool {
 
     /** Shared death pool for the reference humanoid rig. */
     private static final HumanoidDeathPool SHARED = new HumanoidDeathPool(Arrays.asList(
-            new Entry("death_fall_forward", 1, HumanoidBoneMask.FULL_BODY, "charred"),
-            new Entry("death_fall_backward", 1, HumanoidBoneMask.FULL_BODY)));
+            new Entry("shot_front", 1, HumanoidBoneMask.FULL_BODY, "charred"),
+            new Entry("shot_back", 1, HumanoidBoneMask.FULL_BODY)));
 
     /** Ordered entries in this pool. */
     private final List<Entry> entries;
