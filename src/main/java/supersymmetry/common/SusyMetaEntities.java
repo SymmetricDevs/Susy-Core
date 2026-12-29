@@ -31,6 +31,8 @@ public class SusyMetaEntities {
                 EntityLunarRocket.class, "Lunar Rocket", 6, Supersymmetry.instance, 64, 3, true);
         EntityRegistry.registerModEntity(new ResourceLocation(Supersymmetry.MODID, "earth_landing_system"),
                 EntityEarthLandingSystem.class, "Earth Landing System", 7, Supersymmetry.instance, 64, 3, true);
+        EntityRegistry.registerModEntity(new ResourceLocation(Supersymmetry.MODID, "soyuz_orbiter"),
+                EntitySoyuzOrbiter.class, "Soyuz Orbiter", 8, Supersymmetry.instance, 64, 3, true);
     }
 
     @SideOnly(Side.CLIENT)
@@ -44,5 +46,7 @@ public class SusyMetaEntities {
                 manager -> new SusyOBJRenderer<>(manager, SuSyValues.modelLunarRocket));
         RenderingRegistry.registerEntityRenderingHandler(EntityEarthLandingSystem.class,
                 manager -> new SusyOBJRenderer<>(manager, SuSyValues.modelEarthLandingSystem));
+        RenderingRegistry.registerEntityRenderingHandler(EntitySoyuzOrbiter.class,
+                manager -> new SusyOBJRenderer<>(manager, SuSyValues.modelSoyuzOrbiter));
     }
 }
