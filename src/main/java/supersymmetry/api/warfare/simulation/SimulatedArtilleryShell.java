@@ -9,6 +9,7 @@ import org.jspecify.annotations.Nullable;
 
 import supersymmetry.Supersymmetry;
 import supersymmetry.api.sound.SoundProfiles;
+import supersymmetry.api.warfare.ownership.Ownership;
 import supersymmetry.api.warfare.payload.IPayloadVector;
 import supersymmetry.api.warfare.payload.Payload;
 import supersymmetry.api.warfare.payload.PayloadFactory;
@@ -29,9 +30,9 @@ public class SimulatedArtilleryShell extends SimulatedObject implements IPayload
     private TrajectoryBallistic trajectory;
     private @Nullable Payload payload;
 
-    public SimulatedArtilleryShell(Vec3d initialPos, Vec3d initialVel, Vec3d finalPos, double g, long startTime,
-                                   long endTime) {
-        super(initialPos);
+    public SimulatedArtilleryShell(Ownership ownership, Vec3d initialPos, Vec3d initialVel, Vec3d finalPos, double g,
+                                   long startTime, long endTime) {
+        super(ownership, initialPos);
         this.trajectory = new TrajectoryBallistic(initialPos, initialVel, finalPos, g, startTime, endTime);
     }
 

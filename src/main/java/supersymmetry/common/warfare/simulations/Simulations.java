@@ -1,6 +1,9 @@
 package supersymmetry.common.warfare.simulations;
 
 import java.lang.reflect.InvocationTargetException;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -88,6 +91,13 @@ public final class Simulations {
         loaded.setWorld(world);
         loadedSimulations.put(dimension, loaded);
         return loaded;
+    }
+
+    /**
+     * Returns a snapshot of all currently loaded simulations.
+     */
+    public static Collection<PlanetSimulation> getLoadedSimulations() {
+        return Collections.unmodifiableCollection(new ArrayList<>(loadedSimulations.values()));
     }
 
     /**

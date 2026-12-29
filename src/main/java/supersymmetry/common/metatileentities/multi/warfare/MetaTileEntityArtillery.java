@@ -72,6 +72,8 @@ import supersymmetry.api.unification.ore.SusyOrePrefix;
 import supersymmetry.api.util.BallisticsMathHelper;
 import supersymmetry.api.util.SusyUnits;
 import supersymmetry.api.warfare.machines.ArtilleryState;
+import supersymmetry.api.warfare.ownership.IOwnedMachine;
+import supersymmetry.api.warfare.ownership.Ownership;
 import supersymmetry.api.warfare.payload.Payload;
 import supersymmetry.api.warfare.payload.PayloadEnvelope;
 import supersymmetry.api.warfare.payload.PayloadProfile;
@@ -87,7 +89,10 @@ import supersymmetry.common.warfare.payload.PayloadDerivationEngine;
 import supersymmetry.common.warfare.simulations.Simulations;
 import supersymmetry.common.world.PlanetoidHandler;
 
-public class MetaTileEntityArtillery extends MultiblockWithDisplayBase implements IAnimatableMTE, IAimable {
+public class MetaTileEntityArtillery extends MultiblockWithDisplayBase implements IAnimatableMTE, IAimable,
+                                     IOwnedMachine {
+
+    private static final String TAG_OWNERSHIP = "Ownership";
 
     // Propellant charge geometry: each charge is a 380 mm diameter, 380 mm tall cylinder
     private static final double PROPELLANT_CHARGE_DIAMETER_METRES = 0.380D;
@@ -155,6 +160,8 @@ public class MetaTileEntityArtillery extends MultiblockWithDisplayBase implement
 
     private ArtilleryState state = ArtilleryState.IDLE;
 
+    private Ownership ownership = Ownership.NONE;
+
     @SideOnly(Side.CLIENT)
     private BlockPos lightPos;
     @SideOnly(Side.CLIENT)
@@ -169,6 +176,20 @@ public class MetaTileEntityArtillery extends MultiblockWithDisplayBase implement
 
     public MetaTileEntityArtillery(ResourceLocation metaTileEntityId) {
         super(metaTileEntityId);
+    }
+
+    @Override
+    public Ownership getOwnership() {
+        return ownership;
+    }
+
+    @Override
+    public void setOwnership(@Nullable Ownership ownership) {
+        Ownership next = ownership == null ? Ownership.NONE : ownership;
+        if (!this.ownership.equals(next)) {
+            this.ownership = next;
+            markDirty();
+        }
     }
 
     private boolean addShellToSimulation() {
@@ -212,6 +233,7 @@ public class MetaTileEntityArtillery extends MultiblockWithDisplayBase implement
         long flightTicks = Math.max(1L, Math.round(flightSeconds * 20.0));
 
         SimulatedArtilleryShell shell = new SimulatedArtilleryShell(
+                getOwnership(),
                 launchPos,
                 getMuzzleDirection().scale(muzzleVelocity),
                 targetPos,
@@ -830,6 +852,7 @@ public class MetaTileEntityArtillery extends MultiblockWithDisplayBase implement
         compound.setBoolean("HighAngle", highAngle);
         compound.setInteger("ArtilleryState", state.ordinal());
         compound.setInteger("PropellantCharges", propellantChargeCount);
+        Ownership.writeToNBT(ownership, compound, TAG_OWNERSHIP);
         return compound;
     }
 
@@ -855,6 +878,7 @@ public class MetaTileEntityArtillery extends MultiblockWithDisplayBase implement
                 compound.getInteger("PropellantCharges") : DEFAULT_PROPELLANT_CHARGE_COUNT;
         propellantChargeCount = Math.clamp(savedChargeCount,
                 MIN_PROPELLANT_CHARGE_COUNT, MAX_PROPELLANT_CHARGE_COUNT);
+        ownership = Ownership.readFromNBT(compound, TAG_OWNERSHIP);
     }
 
     @Override

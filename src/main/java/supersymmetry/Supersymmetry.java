@@ -161,6 +161,7 @@ public class Supersymmetry {
         hordeCommand.addSubcommand(new CommandHordeResetScripted());
 
         event.registerServerCommand(new CommandFactionHate());
+        event.registerServerCommand(new CommandOwnership());
     }
 
     @Mod.EventHandler
