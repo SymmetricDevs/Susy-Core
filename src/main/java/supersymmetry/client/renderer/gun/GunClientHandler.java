@@ -372,10 +372,10 @@ public final class GunClientHandler {
                 !animation.isPlaying(GunAnimation.GunAnimationNames.RELOAD)) {
             EnumHand hand = findGunHand(mc.player);
             if (hand != null && hasLaserSight(mc.player.getHeldItem(hand))) {
-                boolean localAiming = lastState != null && lastState.aim;
+                float aim = renderAimProgress(pt);
                 Vec3d base = interpolatedPosition(mc.player, 0.0D, pt);
                 float yaw = mc.player.prevRotationYaw + (mc.player.rotationYaw - mc.player.prevRotationYaw) * pt;
-                Vec3d start = SuSyGunBehavior.fireOrigin(mc.player, hand, localAiming, base.x, base.y, base.z, yaw);
+                Vec3d start = SuSyGunBehavior.fireOrigin(mc.player, hand, aim, base.x, base.y, base.z, yaw);
                 Vec3d look = mc.player.getLook(pt);
                 RayTraceResult hit = traceLaserHit(mc.world, mc.player, start, look);
                 if (hit != null && hit.hitVec != null) {

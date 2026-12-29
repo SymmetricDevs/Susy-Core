@@ -553,20 +553,33 @@ public class SuSyGunBehavior implements IItemBehaviour, IItemDurabilityManager, 
     }
 
     public static Vec3d fireOrigin(EntityPlayer player, EnumHand hand, boolean aim) {
-        return fireOrigin(player, hand, aim, player.posX, player.posY, player.posZ, player.rotationYaw);
+        return fireOrigin(player, hand, aim ? 1.0f : 0.0f, player.posX, player.posY, player.posZ, player.rotationYaw);
     }
 
     public static Vec3d fireOrigin(EntityPlayer player, EnumHand hand, boolean aim,
                                    double baseX, double baseY, double baseZ, float yawDegrees) {
+        return fireOrigin(player, hand, aim ? 1.0f : 0.0f, baseX, baseY, baseZ, yawDegrees);
+    }
+
+    public static Vec3d fireOrigin(EntityPlayer player, EnumHand hand, float aimProgress,
+                                   double baseX, double baseY, double baseZ, float yawDegrees) {
+        return fireOrigin(player.getPrimaryHand(), hand, aimProgress, baseX, baseY, baseZ, player.getEyeHeight(),
+                yawDegrees);
+    }
+
+    static Vec3d fireOrigin(EnumHandSide primaryHand, EnumHand hand, float aimProgress,
+                            double baseX, double baseY, double baseZ, double eyeHeight, float yawDegrees) {
+        float clampedAim = MathHelper.clamp(aimProgress, 0.0f, 1.0f);
+        double offsetScale = 1.0D - clampedAim;
         double handXOffset = 0.0;
         double handZOffset = 0.0;
 
-        if (!aim) {
+        if (offsetScale > 0.0D) {
             double yawRad = (yawDegrees % 360.0) * 0.0174532922;
-            handXOffset = -0.35 * MathHelper.cos((float) yawRad);
-            handZOffset = -0.35 * MathHelper.sin((float) yawRad);
+            handXOffset = -0.35 * offsetScale * MathHelper.cos((float) yawRad);
+            handZOffset = -0.35 * offsetScale * MathHelper.sin((float) yawRad);
 
-            if (player.getPrimaryHand() == EnumHandSide.LEFT) {
+            if (primaryHand == EnumHandSide.LEFT) {
                 handXOffset *= -1;
                 handZOffset *= -1;
             }
@@ -576,7 +589,7 @@ public class SuSyGunBehavior implements IItemBehaviour, IItemDurabilityManager, 
             }
         }
 
-        return new Vec3d(baseX + handXOffset, baseY + player.getEyeHeight(), baseZ + handZOffset);
+        return new Vec3d(baseX + handXOffset, baseY + eyeHeight, baseZ + handZOffset);
     }
 
     public void shootOnce(EntityPlayer player, EnumHand hand, ItemStack stack, boolean aim) {
