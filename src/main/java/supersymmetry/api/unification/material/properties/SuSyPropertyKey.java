@@ -4,6 +4,8 @@ import gregtech.api.unification.material.properties.PropertyKey;
 
 public class SuSyPropertyKey {
 
+    public static final PropertyKey<EMProperty> ELECTROMAGNETIC = new PropertyKey<>("electromagnetic",
+            EMProperty.class);
     public static final PropertyKey<ExplosiveProperty> EXPLOSIVE = new PropertyKey<>("explosive",
             ExplosiveProperty.class);
     public static final PropertyKey<DensityProperty> DENSITY = new PropertyKey<>("density",

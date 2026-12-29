@@ -1,5 +1,7 @@
 package supersymmetry.api.warfare.simulation;
 
+import supersymmetry.common.warfare.simulations.SimulatedTestTarget;
+
 /**
  * Central registration point for concrete simulation object and event types.
  * <p>
@@ -25,5 +27,6 @@ public final class SimulationTypes {
         initialized = true;
 
         SimulatedObjectFactory.register(SimulatedArtilleryShell.TYPE, SimulatedArtilleryShell::new);
+        SimulatedObjectFactory.register(SimulatedTestTarget.TYPE, SimulatedTestTarget::new);
     }
 }

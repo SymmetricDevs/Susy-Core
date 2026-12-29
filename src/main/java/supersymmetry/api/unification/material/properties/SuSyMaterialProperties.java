@@ -15,6 +15,20 @@ public class SuSyMaterialProperties {
 
     private static final Set<PropertyKey<?>> baseTypes = new HashSet<>(Arrays.asList(SuSyPropertyKey.FIBER));
 
+    public static @Nullable EMProperty getEM(@NotNull Material material) {
+        return material.getProperty(SuSyPropertyKey.ELECTROMAGNETIC);
+    }
+
+    public static EMProperty addEM(@NotNull Material material, double reflectedFraction) {
+        EMProperty property = EMProperty.of(reflectedFraction);
+        addEM(material, property);
+        return property;
+    }
+
+    public static void addEM(@NotNull Material material, @NotNull EMProperty property) {
+        material.setProperty(SuSyPropertyKey.ELECTROMAGNETIC, property);
+    }
+
     /**
      * Creates and attaches an explosive property to a material.
      *

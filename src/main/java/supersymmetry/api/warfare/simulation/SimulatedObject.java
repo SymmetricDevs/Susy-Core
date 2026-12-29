@@ -3,6 +3,7 @@ package supersymmetry.api.warfare.simulation;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
+import net.minecraftforge.common.util.Constants;
 import net.minecraftforge.common.util.INBTSerializable;
 
 import org.jspecify.annotations.Nullable;
@@ -11,6 +12,7 @@ import lombok.Getter;
 import lombok.Setter;
 import supersymmetry.api.warfare.ownership.IOwned;
 import supersymmetry.api.warfare.ownership.Ownership;
+import supersymmetry.api.warfare.sensors.DetectionSignature;
 
 /**
  * Used to store all information regarding an object participating in a warfare simulation,
@@ -27,6 +29,7 @@ public abstract class SimulatedObject implements INBTSerializable<NBTTagCompound
     public static final long UNASSIGNED_ID = -1L;
 
     static final String NBT_TYPE = "simObj";
+    private static final String NBT_DETECTION_SIGNATURE = "DetectionSignature";
 
     @Getter
     protected long ID;
@@ -35,6 +38,7 @@ public abstract class SimulatedObject implements INBTSerializable<NBTTagCompound
     protected boolean isActive;
     protected Vec3d position;
     protected Ownership ownership = Ownership.NONE;
+    private DetectionSignature detectionSignature = DetectionSignature.empty();
 
     public SimulatedObject(Ownership ownership, Vec3d initialPosition) {
         this(ownership, UNASSIGNED_ID, initialPosition, true);
@@ -79,6 +83,15 @@ public abstract class SimulatedObject implements INBTSerializable<NBTTagCompound
     public abstract String getType();
 
     /**
+     * Called once after the object has been assigned an ID and added to a
+     * {@link PlanetSimulation} through {@link PlanetSimulation#addObject(SimulatedObject)}. Use
+     * this hook to initialize derived data from properties supplied before spawning, such as
+     * computing a detection signature. It is not called when objects are restored from NBT; their
+     * persisted state is restored by {@link #readFromNBT(NBTTagCompound)} instead.
+     */
+    public void onCreation() {}
+
+    /**
      * Allocates the object's ID. Called by {@link PlanetSimulation#addObject(SimulatedObject)}.
      */
     void assignID(long ID) {
@@ -87,6 +100,28 @@ public abstract class SimulatedObject implements INBTSerializable<NBTTagCompound
 
     public Vec3d getPos(long time) {
         return position;
+    }
+
+    /**
+     * Returns how this object appears to warfare sensors. The signature is cached on this object so
+     * scans do not need to rebuild it; subclasses set it in {@link #onCreation()} or whenever their
+     * detectability changes through {@link #setDetectionSignature(DetectionSignature)}.
+     *
+     * @return the object's detection signature, never null
+     */
+    public final DetectionSignature getDetectionSignature() {
+        return detectionSignature;
+    }
+
+    /**
+     * Replaces this object's cached detection signature. {@code null} is treated as
+     * {@link DetectionSignature#empty()}.
+     *
+     * @param detectionSignature
+     *                           the new signature, or {@code null} for none
+     */
+    protected final void setDetectionSignature(@Nullable DetectionSignature detectionSignature) {
+        this.detectionSignature = detectionSignature == null ? DetectionSignature.empty() : detectionSignature;
     }
 
     public boolean shouldStayActive() {
@@ -115,6 +150,11 @@ public abstract class SimulatedObject implements INBTSerializable<NBTTagCompound
                 nbt.getDouble("posY"),
                 nbt.getDouble("posZ"));
         this.ownership = Ownership.readFromNBT(nbt, "Ownership");
+        if (nbt.hasKey(NBT_DETECTION_SIGNATURE, Constants.NBT.TAG_LIST)) {
+            this.detectionSignature = DetectionSignature.readFromNBT(nbt, NBT_DETECTION_SIGNATURE);
+        } else {
+            this.detectionSignature = DetectionSignature.empty();
+        }
     }
 
     public NBTTagCompound writeToNBT(NBTTagCompound nbt) {
@@ -125,6 +165,7 @@ public abstract class SimulatedObject implements INBTSerializable<NBTTagCompound
         nbt.setDouble("posY", position.y);
         nbt.setDouble("posZ", position.z);
         Ownership.writeToNBT(ownership, nbt, "Ownership");
+        detectionSignature.writeToNBT(nbt, NBT_DETECTION_SIGNATURE);
         return nbt;
     }
 

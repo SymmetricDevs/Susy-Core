@@ -205,12 +205,14 @@ public class MetaTileEntityArtillery extends MultiblockWithDisplayBase implement
         if (shellSlot < 0) {
             return false;
         }
+        ItemStack shellStack = inputInventory.getStackInSlot(shellSlot);
         Payload payload;
         try {
-            payload = ShellItemData.readPayload(inputInventory.getStackInSlot(shellSlot));
+            payload = ShellItemData.readPayload(shellStack);
         } catch (RuntimeException e) {
             return false;
         }
+        Material casingMaterial = ShellItemData.getCasingMaterial(shellStack);
 
         // Aiming is deliberately solved from the fixed pivot rather than the moving muzzle tip, so
         // the trajectory starts there too and stays consistent with the turret angles.
@@ -241,6 +243,7 @@ public class MetaTileEntityArtillery extends MultiblockWithDisplayBase implement
                 startTime,
                 startTime + flightTicks);
         shell.setPayload(payload);
+        shell.setCasingMaterial(casingMaterial);
 
         // Spawns the shell and schedules its impact event. The helper registers the object first so
         // the event always references the assigned ID

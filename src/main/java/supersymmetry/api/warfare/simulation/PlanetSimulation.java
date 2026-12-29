@@ -118,6 +118,7 @@ public abstract class PlanetSimulation extends WorldSavedData {
             nextObjectID = Math.max(nextObjectID, object.getID() + 1);
         }
         objects.put(object.getID(), object);
+        object.onCreation();
         markDirty();
         return object.getID();
     }

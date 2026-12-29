@@ -1,9 +1,7 @@
 package supersymmetry.common.materials;
 
 import static supersymmetry.api.unification.material.properties.ElasticityProperty.ofBulkModulusAndShearModulus;
-import static supersymmetry.api.unification.material.properties.SuSyMaterialProperties.addDensity;
-import static supersymmetry.api.unification.material.properties.SuSyMaterialProperties.addElasticity;
-import static supersymmetry.api.unification.material.properties.SuSyMaterialProperties.addExplosive;
+import static supersymmetry.api.unification.material.properties.SuSyMaterialProperties.*;
 
 import java.lang.reflect.Field;
 import java.util.HashSet;
@@ -215,9 +213,84 @@ public class SusyMaterials {
             Materials.Agar.setProperty(SuSyPropertyKey.SOLID_ROCKET_FUEL, new SolidRocketFuelProperty(1, 1, 200, 0));
         }
 
+        addElectromagneticProperties();
         addDensityProperties();
         addExplosiveProperties();
         addElasticityProperties();
+    }
+
+    private static void addElectromagneticProperties() {
+        final double conductor = 0.9995D;
+        final double semiconductor = 0.5D;
+        final double insulator = 0.01D;
+
+        // Conductors
+        addEM(Materials.Aluminium, 0.9996D);
+        addEM(Materials.Barium, conductor);
+        addEM(Materials.Beryllium, conductor);
+        addEM(Materials.Bismuth, conductor);
+        addEM(Materials.Cadmium, conductor);
+        addEM(Materials.Calcium, conductor);
+        addEM(Materials.Cerium, conductor);
+        addEM(Materials.Chrome, conductor);
+        addEM(Materials.Cobalt, conductor);
+        addEM(Materials.Copper, conductor);
+        addEM(Materials.Dysprosium, conductor);
+        addEM(Materials.Gallium, conductor);
+        addEM(Materials.Gold, 0.9997D);
+        addEM(Materials.Hafnium, conductor);
+        addEM(Materials.Holmium, conductor);
+        addEM(Materials.Indium, conductor);
+        addEM(Materials.Iridium, conductor);
+        addEM(Materials.Iron, conductor);
+        addEM(Materials.Lanthanum, conductor);
+        addEM(Materials.Lead, conductor);
+        addEM(Materials.Lithium, conductor);
+        addEM(Materials.Lutetium, conductor);
+        addEM(Materials.Magnesium, conductor);
+        addEM(Materials.Molybdenum, conductor);
+        addEM(Materials.Neodymium, conductor);
+        addEM(Materials.Nickel, conductor);
+        addEM(Materials.Niobium, conductor);
+        addEM(Materials.Osmium, conductor);
+        addEM(Materials.Palladium, conductor);
+        addEM(Materials.Platinum, conductor);
+        addEM(Materials.Praseodymium, conductor);
+        addEM(Materials.Rhodium, conductor);
+        addEM(Materials.Ruthenium, conductor);
+        addEM(Materials.Samarium, conductor);
+        addEM(Materials.Scandium, conductor);
+        addEM(Materials.Silver, conductor);
+        addEM(Materials.Sodium, conductor);
+        addEM(Materials.Strontium, conductor);
+        addEM(Materials.Tantalum, conductor);
+        addEM(Materials.Technetium, conductor);
+        addEM(Materials.Terbium, conductor);
+        addEM(Materials.Thallium, conductor);
+        addEM(Materials.Thorium, conductor);
+        addEM(Materials.Thulium, conductor);
+        addEM(Materials.Tin, conductor);
+        addEM(Materials.Titanium, conductor);
+        addEM(Materials.Tungsten, 0.9995D);
+        addEM(Materials.Uranium235, conductor);
+        addEM(Materials.Uranium238, conductor);
+        addEM(Materials.Vanadium, conductor);
+        addEM(Materials.Yttrium, conductor);
+        addEM(Materials.Zinc, conductor);
+        addEM(Materials.Zirconium, conductor);
+
+        // Semiconductors
+        addEM(Materials.Antimony, semiconductor);
+        addEM(Materials.Boron, semiconductor);
+        addEM(Materials.Germanium, semiconductor);
+        addEM(Materials.Silicon, semiconductor);
+        addEM(Materials.Tellurium, semiconductor);
+
+        // Insulators
+        addEM(Materials.Argon, insulator);
+        addEM(Materials.Bromine, insulator);
+        addEM(Materials.Iodine, insulator);
+        addEM(Materials.Neon, insulator);
     }
 
     /**
