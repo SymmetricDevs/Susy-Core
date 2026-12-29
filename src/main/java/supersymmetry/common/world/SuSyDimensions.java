@@ -50,5 +50,12 @@ public class SuSyDimensions {
                 .setRenderer(CelestialObjects.RENDERER)
                 .setGravity(0.0f)
                 .register();
+
+        WorldProviderSpace.create(803, "moon_orbit")
+                .setOrbit(CelestialObjects.MOON, new Orbit(
+                        0.00007, 0.0, Math.toRadians(51.6), 0.0, 0.0, 0.0, 0L, 110_400))
+                .setRenderer(CelestialObjects.RENDERER)
+                .setGravity(0.0f)
+                .register();
     }
 }
