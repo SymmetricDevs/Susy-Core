@@ -16,6 +16,7 @@ import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.block.model.IBakedModel;
 import net.minecraft.client.renderer.block.model.ItemCameraTransforms;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
+import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.math.MathHelper;
 import net.minecraftforge.fml.relauncher.Side;
@@ -49,14 +50,32 @@ public final class GunAttachmentViewportRenderer {
     private static final IntBuffer LOGICAL_VIEWPORT = BufferUtils.createIntBuffer(16);
     private static final FloatBuffer PROJECT_OUT = BufferUtils.createFloatBuffer(3);
 
+    private static final AttachmentSlot[] ATTACHMENT_SLOTS = AttachmentSlot.values();
+    private static final Vector3f CENTER_SCRATCH = new Vector3f();
+    private static final Vector3f SIZE_SCRATCH = new Vector3f();
+    private static final Vector3f ANCHOR_SCRATCH = new Vector3f();
+
+    private static Item lastGunItem;
+    private static int lastGunMeta;
+    private static boolean lastHasGeo;
+    private static int lastChangeableMask;
+    private static float lastYaw;
+    private static float lastPitch;
+    private static float lastZoom;
+    private static float lastPanX;
+    private static float lastPanY;
+    private static int lastWidth;
+    private static int lastHeight;
+
     private GunAttachmentViewportRenderer() {}
 
     public static void renderViewport(ItemStack gun, Set<AttachmentSlot> changeable, AttachmentSlot selectedSlot,
                                       AttachmentSlot hoveredSlot, float yaw, float pitch, float zoom, float panX,
                                       float panY, int width, int height, float partialTicks,
                                       Map<AttachmentSlot, float[]> outNodes) {
-        outNodes.clear();
         if (width <= 2 || height <= 2) {
+            outNodes.clear();
+            lastGunItem = null;
             return;
         }
 
@@ -65,6 +84,8 @@ public final class GunAttachmentViewportRenderer {
 
         Minecraft mc = Minecraft.getMinecraft();
         if (gun == null || gun.isEmpty()) {
+            outNodes.clear();
+            lastGunItem = null;
             return;
         }
 
@@ -106,18 +127,42 @@ public final class GunAttachmentViewportRenderer {
             GlStateManager.color(1f, 1f, 1f, 1f);
 
             boolean hasGeo = GunItemStackRenderer.hasGeoModel(gun);
-            Vector3f center = new Vector3f();
-            Vector3f size = new Vector3f();
-            GunItemStackRenderer.getViewportBounds(gun, center, size);
-            float maxSpan = Math.max(size.z, Math.max(size.y * 1.5f, size.x));
+            GunItemStackRenderer.getViewportBounds(gun, CENTER_SCRATCH, SIZE_SCRATCH);
+            float maxSpan = Math.max(SIZE_SCRATCH.z, Math.max(SIZE_SCRATCH.y * 1.5f, SIZE_SCRATCH.x));
             float cameraDistance = Math.max(1.8f, maxSpan * 1.85f);
 
             GlStateManager.translate(panX, panY, -cameraDistance / Math.max(0.2f, zoom));
             GlStateManager.rotate(pitch, 1f, 0f, 0f);
             GlStateManager.rotate(yaw, 0f, 1f, 0f);
-            GlStateManager.translate(-center.x, -center.y, -center.z);
+            GlStateManager.translate(-CENTER_SCRATCH.x, -CENTER_SCRATCH.y, -CENTER_SCRATCH.z);
 
-            projectAnchors(gun, changeable, width, height, outNodes);
+            int changeableMask = slotMask(changeable);
+            boolean needsProject = outNodes.isEmpty() ||
+                    gun.getItem() != lastGunItem ||
+                    gun.getMetadata() != lastGunMeta ||
+                    hasGeo != lastHasGeo ||
+                    changeableMask != lastChangeableMask ||
+                    yaw != lastYaw ||
+                    pitch != lastPitch ||
+                    zoom != lastZoom ||
+                    panX != lastPanX ||
+                    panY != lastPanY ||
+                    width != lastWidth ||
+                    height != lastHeight;
+            if (needsProject) {
+                projectAnchors(gun, changeable, width, height, outNodes);
+                lastGunItem = gun.getItem();
+                lastGunMeta = gun.getMetadata();
+                lastHasGeo = hasGeo;
+                lastChangeableMask = changeableMask;
+                lastYaw = yaw;
+                lastPitch = pitch;
+                lastZoom = zoom;
+                lastPanX = panX;
+                lastPanY = panY;
+                lastWidth = width;
+                lastHeight = height;
+            }
 
             if (hasGeo) {
                 GunItemStackRenderer.renderInGuiViewport(gun, partialTicks);
@@ -154,6 +199,14 @@ public final class GunAttachmentViewportRenderer {
         drawSlotNodes(gun, outNodes, selectedSlot, hoveredSlot);
     }
 
+    private static int slotMask(Set<AttachmentSlot> slots) {
+        int mask = 0;
+        for (AttachmentSlot slot : slots) {
+            mask |= 1 << slot.ordinal();
+        }
+        return mask;
+    }
+
     private static void projectAnchors(ItemStack gun, Set<AttachmentSlot> changeable, int width, int height,
                                        Map<AttachmentSlot, float[]> outNodes) {
         MODELVIEW_BUF.clear();
@@ -163,18 +216,23 @@ public final class GunAttachmentViewportRenderer {
         LOGICAL_VIEWPORT.clear();
         LOGICAL_VIEWPORT.put(0).put(0).put(width).put(height).flip();
 
-        Vector3f anchor = new Vector3f();
-        for (AttachmentSlot slot : AttachmentSlot.values()) {
+        for (AttachmentSlot slot : ATTACHMENT_SLOTS) {
             if (!changeable.contains(slot)) {
+                outNodes.remove(slot);
                 continue;
             }
-            GunItemStackRenderer.getSlotAnchorModelSpace(gun, slot, anchor);
+            GunItemStackRenderer.getSlotAnchorModelSpace(gun, slot, ANCHOR_SCRATCH);
             PROJECT_OUT.clear();
-            if (GLU.gluProject(anchor.x, anchor.y, anchor.z, MODELVIEW_BUF, PROJECTION_BUF, LOGICAL_VIEWPORT,
-                    PROJECT_OUT)) {
+            if (GLU.gluProject(ANCHOR_SCRATCH.x, ANCHOR_SCRATCH.y, ANCHOR_SCRATCH.z, MODELVIEW_BUF, PROJECTION_BUF,
+                    LOGICAL_VIEWPORT, PROJECT_OUT)) {
                 float wx = MathHelper.clamp(PROJECT_OUT.get(0), NODE_MARGIN, width - NODE_MARGIN);
                 float wy = MathHelper.clamp(height - PROJECT_OUT.get(1), NODE_MARGIN, height - NODE_MARGIN);
-                outNodes.put(slot, new float[] { wx, wy, PROJECT_OUT.get(2) });
+                float[] coords = outNodes.computeIfAbsent(slot, k -> new float[3]);
+                coords[0] = wx;
+                coords[1] = wy;
+                coords[2] = PROJECT_OUT.get(2);
+            } else {
+                outNodes.remove(slot);
             }
         }
     }
@@ -218,8 +276,8 @@ public final class GunAttachmentViewportRenderer {
             boolean hovered = slot == hoveredSlot;
             boolean cursorMatches = gunBehavior != null ? gunBehavior.supportsAttachment(slot, cursor) :
                     (cursorAtt != null && cursorAtt.fitsSlot(slot));
-            boolean occupied = gunBehavior != null ? gunBehavior.hasMountedAttachment(gun, slot) :
-                    SuSyAttachmentData.hasAttachment(gun, slot);
+            boolean occupied = SuSyAttachmentData.hasAttachment(gun, slot) &&
+                    (gunBehavior == null || gunBehavior.hasMountedAttachment(gun, slot));
 
             float radius = selected ? 6.0f : (hovered || cursorMatches ? 5.2f : 4.4f);
             int color = selected ? 0xFAFFE02E : (cursorMatches ? 0xFA59FF8F : (hovered ? 0xFA45F055 : 0xD840E650));
