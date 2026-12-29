@@ -127,6 +127,8 @@ public final class GunItemStackRenderer extends TileEntityItemStackRenderer impl
     private static final Map<MetaValueItem, AttachmentRender> ATTACHMENT_RENDER = new HashMap<>();
     private static final Set<String> WARNED_EFFECTS = new HashSet<>();
     private static final List<MuzzleFlash> MUZZLE_FLASHES = new ArrayList<>();
+    private static final AttachmentSlot[] ATTACHMENT_SLOTS = AttachmentSlot.values();
+    private static final ItemStack[] MOUNTED_SCRATCH = new ItemStack[ATTACHMENT_SLOTS.length];
     private static FloatBuffer matrixBuffer;
 
     private GunItemStackRenderer() {}
@@ -250,15 +252,25 @@ public final class GunItemStackRenderer extends TileEntityItemStackRenderer impl
         return SuSyAttachmentData.getAttachment(gunStack, slot);
     }
 
+    private static ItemStack[] resolveMountedAttachments(ItemStack gunStack) {
+        SuSyGunBehavior gun = SuSyMetaItems.getGunBehaviour(gunStack);
+        for (int i = 0; i < ATTACHMENT_SLOTS.length; i++) {
+            AttachmentSlot slot = ATTACHMENT_SLOTS[i];
+            MOUNTED_SCRATCH[i] = gun != null ? gun.getMountedAttachment(gunStack, slot) :
+                    SuSyAttachmentData.getAttachment(gunStack, slot);
+        }
+        return MOUNTED_SCRATCH;
+    }
+
     /**
      * Hides the gun bones an attachment covers (iron sights under an optic, the stock under a replacement stock).
      * The hidden flag lives on the shared gun bones, so it is cleared and reapplied every frame from the mounted
      * attachments.
      */
-    private static void applyAttachmentVisibility(GunModel gun, ItemStack stack) {
+    private static void applyAttachmentVisibility(GunModel gun, ItemStack[] mounted) {
         gun.resetAttachmentHiddenBones();
-        for (AttachmentSlot slot : AttachmentSlot.values()) {
-            AttachmentRender render = getAttachmentRender(stack, slot);
+        for (ItemStack attachment : mounted) {
+            AttachmentRender render = getAttachmentRender(attachment);
             if (render == null) continue;
             for (String bone : render.hiddenGunBones) {
                 gun.hideForAttachment(bone);
@@ -267,8 +279,8 @@ public final class GunItemStackRenderer extends TileEntityItemStackRenderer impl
     }
 
     @Nullable private static String getAttachmentArmMarker(ItemStack gunStack, EnumHandSide side) {
-        for (AttachmentSlot slot : AttachmentSlot.values()) {
-            AttachmentRender render = getAttachmentRender(gunStack, slot);
+        for (AttachmentSlot slot : ATTACHMENT_SLOTS) {
+            AttachmentRender render = getAttachmentRender(getSupportedAttachment(gunStack, slot));
             if (render == null) continue;
             String marker = side == EnumHandSide.RIGHT ? render.rightArmMarker : render.leftArmMarker;
             if (marker != null) {
@@ -278,8 +290,7 @@ public final class GunItemStackRenderer extends TileEntityItemStackRenderer impl
         return null;
     }
 
-    @Nullable private static AttachmentRender getAttachmentRender(ItemStack gunStack, AttachmentSlot slot) {
-        ItemStack attachment = getSupportedAttachment(gunStack, slot);
+    @Nullable private static AttachmentRender getAttachmentRender(@Nullable ItemStack attachment) {
         if (attachment == null || attachment.isEmpty() || !(attachment.getItem() instanceof MetaItem)) {
             return null;
         }
@@ -319,7 +330,8 @@ public final class GunItemStackRenderer extends TileEntityItemStackRenderer impl
         // shared with it, so they always start from the authored pose
         gun.resetAnimations();
         gun.applyMagazine(stack, null, 0f, 0);
-        applyAttachmentVisibility(gun, stack);
+        ItemStack[] mounted = resolveMountedAttachments(stack);
+        applyAttachmentVisibility(gun, mounted);
 
         GlStateManager.pushMatrix();
         Minecraft.getMinecraft().getTextureManager().bindTexture(gun.texture);
@@ -329,7 +341,7 @@ public final class GunItemStackRenderer extends TileEntityItemStackRenderer impl
         GlStateManager.scale(gun.scale, gun.scale, gun.scale);
 
         render(model, stack, partialTicks, 1, 1, 1, 1);
-        renderMountedAttachments(gun, stack, partialTicks);
+        renderMountedAttachments(gun, mounted, partialTicks);
 
         GlStateManager.popMatrix();
     }
@@ -359,8 +371,7 @@ public final class GunItemStackRenderer extends TileEntityItemStackRenderer impl
     public static void getSlotAnchorModelSpace(ItemStack stack, AttachmentSlot slot, Vector3f outPos) {
         GunModel gun = getGun(stack);
         if (gun != null && gun.getModel() != null && gun.getGunBone() != null) {
-            gun.resetAnimations();
-            Vector3f anchor = gun.currentAnchorPosition(slot);
+            Vector3f anchor = gun.restAnchorPosition(slot);
             if (anchor != null) {
                 outPos.set(anchor);
                 return;
@@ -380,11 +391,12 @@ public final class GunItemStackRenderer extends TileEntityItemStackRenderer impl
         }
         gun.resetAnimations();
         gun.applyMagazine(stack, null, 0f, 0);
-        applyAttachmentVisibility(gun, stack);
+        ItemStack[] mounted = resolveMountedAttachments(stack);
+        applyAttachmentVisibility(gun, mounted);
         Tessellator.getInstance().getBuffer().setTranslation(0.0D, 0.0D, 0.0D);
         Minecraft.getMinecraft().getTextureManager().bindTexture(gun.texture);
         INSTANCE.render(model, stack, partialTicks, 1, 1, 1, 1);
-        renderMountedAttachments(gun, stack, partialTicks);
+        renderMountedAttachments(gun, mounted, partialTicks);
         return true;
     }
 
@@ -413,23 +425,33 @@ public final class GunItemStackRenderer extends TileEntityItemStackRenderer impl
         }
     }
 
-    private static void renderMountedAttachments(GunModel gun, ItemStack stack, float partialTicks) {
-        renderMountedAttachments(gun, stack, partialTicks, 0f);
+    private static void renderMountedAttachments(GunModel gun, ItemStack[] mounted, float partialTicks) {
+        renderMountedAttachments(gun, mounted, partialTicks, 0f, false);
     }
 
-    private static void renderMountedAttachments(GunModel gun, ItemStack stack, float partialTicks,
-                                                 float aimProgress) {
-        for (AttachmentSlot slot : AttachmentSlot.values()) {
-            ItemStack att = getSupportedAttachment(stack, slot);
+    private static void renderMountedAttachments(GunModel gun, ItemStack[] mounted, float partialTicks,
+                                                 float aimProgress, boolean animated) {
+        for (int i = 0; i < ATTACHMENT_SLOTS.length; i++) {
+            ItemStack att = mounted[i];
             if (att == null) continue;
             GunModel attModel = getAttachmentModel(att);
             if (attModel == null || attModel.getModel() == null) continue;
-            Matrix4f anchorTransform = gun.currentAnchorTransform(slot);
-            if (anchorTransform == null) continue;
-            GlStateManager.pushMatrix();
-            multMatrix(anchorTransform);
-            renderAttachmentModel(attModel, att, partialTicks, aimProgress);
-            GlStateManager.popMatrix();
+            AttachmentSlot slot = ATTACHMENT_SLOTS[i];
+            if (animated) {
+                Matrix4f anchorTransform = gun.currentAnchorTransform(slot);
+                if (anchorTransform == null) continue;
+                GlStateManager.pushMatrix();
+                multMatrix(anchorTransform);
+                renderAttachmentModel(attModel, att, partialTicks, aimProgress);
+                GlStateManager.popMatrix();
+            } else {
+                Vector3f restAnchor = gun.restAnchorPosition(slot);
+                if (restAnchor == null) continue;
+                GlStateManager.pushMatrix();
+                GlStateManager.translate(restAnchor.x, restAnchor.y, restAnchor.z);
+                renderAttachmentModel(attModel, att, partialTicks, aimProgress);
+                GlStateManager.popMatrix();
+            }
         }
     }
 
@@ -561,7 +583,8 @@ public final class GunItemStackRenderer extends TileEntityItemStackRenderer impl
         // the pose is handed to the animation so an authored effect can turn its locator into camera space
         gun.applyAnimation(animation, animationTicks, pose, partialTicks);
         gun.applyMagazine(stack, animation, animationTicks, pendingMagazine);
-        applyAttachmentVisibility(gun, stack);
+        ItemStack[] mounted = resolveMountedAttachments(stack);
+        applyAttachmentVisibility(gun, mounted);
 
         GlStateManager.pushMatrix();
         multMatrix(pose);
@@ -570,7 +593,7 @@ public final class GunItemStackRenderer extends TileEntityItemStackRenderer impl
         Tessellator.getInstance().getBuffer().setTranslation(0.0D, 0.0D, 0.0D);
         Minecraft.getMinecraft().getTextureManager().bindTexture(gun.texture);
         INSTANCE.render(gun.getModel(), stack, partialTicks, 1, 1, 1, 1);
-        renderMountedAttachments(gun, stack, partialTicks, aimProgress);
+        renderMountedAttachments(gun, mounted, partialTicks, aimProgress, animation != null);
 
         // effects author their own locators; drawing them in the gun's matrix keeps them on the muzzle at any FOV
         renderMuzzleFlashes(gun, partialTicks);
@@ -1801,11 +1824,6 @@ public final class GunItemStackRenderer extends TileEntityItemStackRenderer impl
         private Vector3f restAnchorPosition(AttachmentSlot slot) {
             RestAnchor anchor = this.restAnchors.get(slot);
             return anchor == null ? null : anchor.restPosition;
-        }
-
-        private Vector3f currentAnchorPosition(AttachmentSlot slot) {
-            Matrix4f transform = currentAnchorTransform(slot);
-            return transform == null ? null : new Vector3f(transform.m03, transform.m13, transform.m23);
         }
 
         private Matrix4f currentAnchorTransform(AttachmentSlot slot) {
