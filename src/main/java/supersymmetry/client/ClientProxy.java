@@ -223,7 +223,6 @@ public class ClientProxy extends CommonProxy {
         bakeEntityModel(registry, "models/entity/icbm.obj", SuSyValues.modelICBM);
         bakeEntityModel(registry, "models/entity/lunar_rocket.obj", SuSyValues.modelLunarRocket);
         bakeEntityModel(registry, "models/entity/earth_landing_system.obj", SuSyValues.modelEarthLandingSystem);
-        bakeEntityModel(registry, "models/entity/soyuz_orbiter.obj", SuSyValues.modelSoyuzOrbiter);
     }
 
     private static void bakeEntityModel(IRegistry<ModelResourceLocation, IBakedModel> registry, String path,
