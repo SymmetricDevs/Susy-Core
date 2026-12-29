@@ -40,13 +40,12 @@ import gregtech.api.items.metaitem.stats.IItemBehaviour;
 import supersymmetry.api.gui.SusyGuiTextures;
 import supersymmetry.api.space.CelestialObjects;
 import supersymmetry.api.space.Planetoid;
-import supersymmetry.api.space.dimension.WorldProviderSpace;
 import supersymmetry.common.rocketry.RocketConfiguration;
 
 public class RocketConfigBehavior implements IItemBehaviour, IMui2Factory, ItemUIFactory {
 
     private int pageNum = 0;
-    public static final int MAX_PAGES = 5; // TODO: better instrument handling
+    public static final int MAX_PAGES = 2; // TODO: better instrument handling
 
     @Override
     public ModularPanel buildUI(PlayerInventoryGuiData guiData, PanelSyncManager syncManager, UISettings settings) {
@@ -69,10 +68,7 @@ public class RocketConfigBehavior implements IItemBehaviour, IMui2Factory, ItemU
         syncManager.syncValue("dimension", dimension);
 
         EnumSyncValue destinationType = new EnumSyncValue<>(RocketConfiguration.DestinationType.class,
-                () -> getDestinationType(pageNum, stack), v -> {
-            setDestinationType(pageNum, stack, v);
-            setDimension(pageNum, stack, getDimension(pageNum, stack));
-        });
+                () -> getDestinationType(pageNum, stack), v -> setDestinationType(pageNum, stack, v));
         syncManager.syncValue("destination_type", destinationType);
 
         panel.child(new Row().childPadding(3).top(10).horizontalCenter().coverChildren()
@@ -123,37 +119,8 @@ public class RocketConfigBehavior implements IItemBehaviour, IMui2Factory, ItemU
                 .child(new ToggleButton().size(18)
                         .value(select(destinationType, RocketConfiguration.DestinationType.Orbit))
                         .tooltip((tooltip) -> tooltip.addLine(I18n.format("susy.gui.rocket_programmer.orbit")))
-                        .overlay(SusyGuiTextures.ICON_ORBIT))
-                .child(new ToggleButton().size(18)
-                        .value(select(destinationType, RocketConfiguration.DestinationType.HohmannTransfer))
-                        .tooltip((tooltip) -> tooltip.addLine("Hohmann Transfer"))
-                        .overlay(SusyGuiTextures.GREGTECH_LOGO_XMAS))
-                .child(new ToggleButton().size(18)
-                        .value(select(destinationType, RocketConfiguration.DestinationType.TransferInjection))
-                        .tooltip((tooltip) -> tooltip.addLine("Transfer Injection"))
-                        .overlay(SusyGuiTextures.GREGTECH_LOGO_XMAS));
+                        .overlay(SusyGuiTextures.ICON_ORBIT));
         rowFlow.child(destinationTypeFlow);
-
-        // Set turn altitude
-        /*
-        rowFlow.child(IKey.lang("susy.gui.rocket_programmer.turn_altitude").asWidget().setEnabledIf(
-                (w) -> pageNum == 0));
-        Flow turnAltitudeFlow = new Row().coverChildren().setEnabledIf((w) -> pageNum == 0);
-        FloatSyncValue turnAltitude = new FloatSyncValue(() -> getTurnAltitude(pageNum, stack),
-                v -> setTurnAltitude(pageNum, stack, v));
-        turnAltitudeFlow.child(new TextFieldWidget().height(16).setNumbers().value(turnAltitude));
-        rowFlow.child(turnAltitudeFlow);
-        */
-
-
-        // Set altitude
-        // remember to change to lang
-        rowFlow.child(IKey.str("Set altitude (in km)").asWidget());
-        Flow altitudeFlow = new Row().coverChildren();
-        FloatSyncValue altitude = new FloatSyncValue(() -> getAltitude(pageNum, stack),
-                v -> setAltitude(pageNum, stack, v));
-        altitudeFlow.child(new TextFieldWidget().height(16).setNumbers().value(altitude));
-        rowFlow.child(altitudeFlow);
 
         // Register landing coordinates with text fields
         rowFlow.child(IKey.lang("susy.gui.rocket_programmer.landing_coordinates").asWidget().setEnabledIf(
@@ -167,6 +134,15 @@ public class RocketConfigBehavior implements IItemBehaviour, IMui2Factory, ItemU
         }
         rowFlow.child(landingFlow);
         overallFlow.child(planetoidsFlow);
+
+        // Set turn altitude
+        rowFlow.child(IKey.lang("susy.gui.rocket_programmer.turn_altitude").asWidget().setEnabledIf(
+                (w) -> pageNum == 0));
+        Flow turnAltitudeFlow = new Row().coverChildren().setEnabledIf((w) -> pageNum == 0);
+        FloatSyncValue turnAltitude = new FloatSyncValue(() -> getTurnAltitude(pageNum, stack),
+                v -> setTurnAltitude(pageNum, stack, v));
+        turnAltitudeFlow.child(new TextFieldWidget().height(16).setNumbers().value(turnAltitude));
+        rowFlow.child(turnAltitudeFlow);
 
         return panel;
     }
@@ -190,14 +166,6 @@ public class RocketConfigBehavior implements IItemBehaviour, IMui2Factory, ItemU
 
     private void setDimension(int page, ItemStack stack, int dimension) {
         NBTTagCompound pageTag = stack.getOrCreateSubCompound("page_" + page);
-        RocketConfiguration.DestinationType destination = getDestinationType(page, stack);
-        if (destination != RocketConfiguration.DestinationType.Landing) {
-            Integer orbitDimensionId = WorldProviderSpace.getOrbitDimension(dimension);
-            if (orbitDimensionId != null) {
-                pageTag.setInteger("dimension", orbitDimensionId);
-                return;
-            }
-        }
         pageTag.setInteger("dimension", dimension);
     }
 
@@ -253,18 +221,5 @@ public class RocketConfigBehavior implements IItemBehaviour, IMui2Factory, ItemU
     private void setTurnAltitude(int page, ItemStack stack, float turnAltitude) {
         NBTTagCompound pageTag = stack.getOrCreateSubCompound("page_" + page);
         pageTag.setFloat("turn_altitude", turnAltitude);
-    }
-
-    private float getAltitude(int page, ItemStack stack) {
-        NBTTagCompound pageTag = stack.getOrCreateSubCompound("page_" + page);
-        if (!pageTag.hasKey("altitude")) {
-            pageTag.setFloat("altitude", 0);
-        }
-        return pageTag.getFloat("altitude");
-    }
-
-    private void setAltitude(int page, ItemStack stack, float altitude) {
-        NBTTagCompound pageTag = stack.getOrCreateSubCompound("page_" + page);
-        pageTag.setFloat("altitude", altitude);
     }
 }
