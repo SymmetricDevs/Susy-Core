@@ -2,9 +2,7 @@ package supersymmetry.common.entities;
 
 import static supersymmetry.api.rocketry.components.AbstractComponent.INSTRUMENTS_KEY;
 
-import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.List;
 
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
@@ -30,7 +28,6 @@ import supersymmetry.api.util.SuSyDamageSources;
 import supersymmetry.api.util.SuSyUtility;
 import supersymmetry.common.EventHandlers;
 import supersymmetry.common.blocks.rocketry.BlockSpacecraftInstrument;
-import supersymmetry.common.event.DimensionRidingSwapData;
 import supersymmetry.common.rocketry.RocketConfiguration;
 import supersymmetry.integration.baubles.BaublesModule;
 import supersymmetry.modules.SuSyModules;
@@ -168,41 +165,7 @@ public abstract class EntityAbstractRocket extends EntityLivingBase {
     protected void act() {
         if (this.world.isRemote)
             return;
-        RocketConfiguration rocketConfiguration = getRocketConfiguration();
-        if (rocketConfiguration.getMissions().isEmpty()) {
-            return;
-        }
-        if (rocketConfiguration.getMissions().getFirst().destinationType == RocketConfiguration.DestinationType.Orbit) {
-            // teleport to orbit
-            RocketConfiguration.MissionConfiguration nextMission = rocketConfiguration.getMissions().removeFirst();
-            //setRocketConfiguration(rocketConfiguration);
-
-            Entity rocket = new EntitySoyuzOrbiter(this.world);
-            Entity teleported = rocket.changeDimension(nextMission.dimension);
-            teleported.forceSpawn = true;
-            teleported.getEntityData().setTag(ROCKET_CONFIG_KEY, rocketConfiguration.serialize());
-            teleported.setNoGravity(true);
-            //teleported.rotationPitch = 90.0f;
-
-            List<Entity> passengersQueued = new ArrayList<>();
-            for (Entity passenger : this.getPassengers()) {
-                if (EventHandlers.isEntityTravelling(passenger))
-                    continue;
-
-                passengersQueued.add(passenger);
-            }
-
-            if (!passengersQueued.isEmpty())
-                EventHandlers.travellingPassengers.add(new DimensionRidingSwapData(teleported, passengersQueued));
-        } else {
-            for (Entity passenger : this.getPassengers()) {
-                if (passenger instanceof EntityLivingBase living) {
-                    living.attackEntityFrom(SuSyDamageSources.REENTRY, 100000000);
-                }
-                passenger.setDead();
-            }
-        }
-        /*NBTTagCompound instruments = this.getEntityData().getCompoundTag("rocket").getCompoundTag(INSTRUMENTS_KEY);
+        NBTTagCompound instruments = this.getEntityData().getCompoundTag("rocket").getCompoundTag(INSTRUMENTS_KEY);
         for (String key : instruments.getKeySet()) {
             BlockSpacecraftInstrument.Type instrument = BlockSpacecraftInstrument.Type.getInstrument(key);
             int count = instruments.getInteger(key);
@@ -217,15 +180,11 @@ public abstract class EntityAbstractRocket extends EntityLivingBase {
                 }
                 passenger.setDead();
             }
-        }*/
+        }
     }
 
     public RocketConfiguration getRocketConfiguration() {
         return new RocketConfiguration(this.getEntityData().getCompoundTag(ROCKET_CONFIG_KEY));
-    }
-
-    public void setRocketConfiguration(RocketConfiguration rocketConfiguration) {
-        this.getEntityData().setTag(ROCKET_CONFIG_KEY, rocketConfiguration.serialize());
     }
 
     @Override
