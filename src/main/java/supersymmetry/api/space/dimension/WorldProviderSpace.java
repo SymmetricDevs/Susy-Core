@@ -17,7 +17,6 @@ import net.minecraftforge.common.DimensionManager;
 import supersymmetry.api.SusyLog;
 import supersymmetry.api.space.CelestialObject;
 import supersymmetry.api.space.Orbit;
-import supersymmetry.api.space.Planetoid;
 import supersymmetry.common.world.ChunkGeneratorVoid;
 import supersymmetry.common.world.SuSyBiomes;
 import supersymmetry.common.world.SuSyDimensions;
@@ -173,17 +172,6 @@ public class WorldProviderSpace extends WorldProvider {
     @Override
     public boolean canDoLightning(net.minecraft.world.chunk.Chunk chunk) {
         return false;
-    }
-
-    public static Integer getOrbitDimension(int dimensionId) {
-        for (SpaceConfig config : SPACE_CONFIGS.values()) {
-            if (config.centeredOn instanceof Planetoid
-                    && ((Planetoid) config.centeredOn).getDimension() == dimensionId
-                    && config.orbit != null) {
-                return config.id;
-            }
-        }
-        return null;
     }
 
     /**
