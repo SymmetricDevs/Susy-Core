@@ -22,7 +22,7 @@
 					"name": "attachment",
 					"pivot": [0, 2, -2],
 					"locators": {
-						"sight_view": [0, 1.6431, -12.5],
+						"sight_view": [0, 1.6431, -8.5],
 						"reticle": [0, 1.6431, -1]
 					}
 				},

@@ -507,21 +507,21 @@ public class SuSyMetaItems {
                 .addComponents(SuSyAttachmentBehaviour.builder(AttachmentSlot.TOP)
                         .modifiers(1f, 1f, 1f, 1.25f, 6f)
                         .reticle(SuSyAttachmentBehaviour.ReticleType.SCOPE).zoomLevels(1f, 6f)
-                        .mountType(AttachmentMountType.PICATINNY).setMass(450)
+                        .mountType(AttachmentMountType.PICATINNY).setMass(520)
                         .build());
 
         SCOPE_3_9X = metaItem.addItem(302, "scope_3_9x").setMaxStackSize(1)
                 .addComponents(SuSyAttachmentBehaviour.builder(AttachmentSlot.TOP)
                         .modifiers(1f, 1f, 1f, 1.25f, 9f)
                         .reticle(SuSyAttachmentBehaviour.ReticleType.SCOPE).zoomLevels(3f, 9f)
-                        .mountType(AttachmentMountType.PICATINNY).setMass(580)
+                        .mountType(AttachmentMountType.PICATINNY).setMass(730)
                         .build());
 
         SCOPE_4_12X = metaItem.addItem(303, "scope_4_12x").setMaxStackSize(1)
                 .addComponents(SuSyAttachmentBehaviour.builder(AttachmentSlot.TOP)
                         .modifiers(1f, 1f, 1f, 1.25f, 12f)
                         .reticle(SuSyAttachmentBehaviour.ReticleType.SCOPE).zoomLevels(4f, 12f)
-                        .mountType(AttachmentMountType.PICATINNY).setMass(700)
+                        .mountType(AttachmentMountType.PICATINNY).setMass(900)
                         .build());
 
         PRISM_SIGHT_4X = metaItem.addItem(304, "prism_sight_4x").setMaxStackSize(1)
