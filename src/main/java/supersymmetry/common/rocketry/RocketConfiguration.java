@@ -26,13 +26,16 @@ public class RocketConfiguration {
 
     public enum DestinationType {
         Landing,
-        Orbit
+        Orbit,
+        HohmannTransfer,
+        TransferInjection
     }
 
     // FIXME: add turn altitude selector (in km)
     public static class MissionConfiguration {
 
         public final int dimension;
+        public final int altitude;
         public final BlockPos landingPos;
         public final DestinationType destinationType;
 
@@ -41,6 +44,7 @@ public class RocketConfiguration {
             this.landingPos = new BlockPos(landing.getInteger("landing_x"), landing.getInteger("landing_y"),
                     landing.getInteger("landing_z"));
             this.destinationType = DestinationType.values()[landing.getInteger("destination_type")];
+            this.altitude = landing.getInteger("altitude");
         }
 
         public NBTTagCompound serialize() {
@@ -50,6 +54,7 @@ public class RocketConfiguration {
             tag.setInteger("landing_y", landingPos.getY());
             tag.setInteger("landing_z", landingPos.getZ());
             tag.setInteger("destination_type", destinationType.ordinal());
+            tag.setInteger("altitude", altitude);
             return tag;
         }
 
@@ -110,7 +115,7 @@ public class RocketConfiguration {
         // And to go between two bodies in the same solar system requires a budget of 3
 
         // Get all dimensions in a row
-        List<Integer> dimensions = new ArrayList<>();
+        /*List<Integer> dimensions = new ArrayList<>();
         dimensions.add(startingDim);
         dimensions.addAll(missions.stream().map(MissionConfiguration::getDimension).collect(Collectors.toList()));
         int budgetUsed = 0;
@@ -131,10 +136,12 @@ public class RocketConfiguration {
 
             if (budgetUsed > budget) {
                 // Remove all missions after this point.
+
+                
                 this.missions.subList(i + 1, this.missions.size()).clear();
                 return false;
             }
-        }
+        }*/
         return true;
     }
 
