@@ -61,6 +61,7 @@ import supersymmetry.common.metatileentities.multi.tank.MetaTileEntitySuSyTankVa
 import supersymmetry.common.metatileentities.multi.tank.SuSyTankType;
 import supersymmetry.common.metatileentities.multi.warfare.MetaTileEntityArtillery;
 import supersymmetry.common.metatileentities.multi.warfare.MetaTileEntityIronCurtain;
+import supersymmetry.common.metatileentities.multi.warfare.MetaTileEntityRadar;
 import supersymmetry.common.metatileentities.multi.warfare.MetaTileEntityWarheadWorkshop;
 import supersymmetry.common.metatileentities.multiblockpart.*;
 import supersymmetry.common.metatileentities.multiblockpart.active.MetaTileEntityActiveMuffler;
@@ -385,6 +386,7 @@ public class SuSyMetaTileEntities {
     public static MetaTileEntityIronCurtain IRON_CURTAIN;
     public static MetaTileEntityArtillery ARTILLERY;
     public static MetaTileEntityWarheadWorkshop WARHEAD_WORKSHOP;
+    public static MetaTileEntityRadar RADAR;
 
     public static void init() {
         MAGNETIC_REFRIGERATOR = registerMetaTileEntity(14500,
@@ -981,6 +983,7 @@ public class SuSyMetaTileEntities {
         // IRON_CURTAIN = registerMetaTileEntity(18700, new MetaTileEntityIronCurtain(susyId("iron_curtain")));
         ARTILLERY = registerMetaTileEntity(18701, new MetaTileEntityArtillery(susyId("artillery_380mm_single")));
         WARHEAD_WORKSHOP = registerMetaTileEntity(18702, new MetaTileEntityWarheadWorkshop(susyId("warhead_workshop")));
+        RADAR = registerMetaTileEntity(18703, new MetaTileEntityRadar(susyId("radar")));
 
         // Leave a small gap for creative sources of stuff please, I suggest 18900 - 18950
         CREATIVE_PARTICLE_SOURCE = registerMetaTileEntity(18900, new MetaTileEntityCreativeParticleSource());

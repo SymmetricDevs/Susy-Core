@@ -2316,7 +2316,7 @@ susy.command.ownership.block.not_owned=Looked-at block at (%s, %s, %s) is not an
 susy.command.ownership.list.empty=No loaded simulations
 susy.command.ownership.list.simulation=Simulation dimension %s: %s object(s)
 susy.command.ownership.list.object=  Object #%s [%s] ownership: %s
-susy.command.warfare.usage=Usage: /susywarfare channels | objects | sensors | scanstats | testtarget spawn <channel> <signature> [lifetime] [vx vy vz] | testtarget clear | probe <channel> <range> <ticks> [interval] | stress targets <count>
+susy.command.warfare.usage=Usage: /susywarfare channels | objects | sensors | scanstats | contacts <x y z> | radar range <x y z> <range> | testtarget spawn <channel> <signature> [lifetime] [vx vy vz] | testtarget clear | probe <channel> <range> <ticks> [interval] | stress targets <count>
 susy.command.warfare.channels.header=Registered detection channels: %s
 susy.command.warfare.channels.entry=  #%s %s
 susy.command.warfare.objects.empty=No loaded simulations
@@ -2344,6 +2344,24 @@ susy.command.warfare.scanstats.simulation=Simulation dimension %s: %s scan(s)
 susy.command.warfare.scanstats.no_scans=  No scans recorded
 susy.command.warfare.scanstats.entry=  lastScan tick=%s objects=%s maskCandidates=%s channelChecks=%s detections=%s time=%s maxTime=%s
 susy.command.warfare.stress.spawned=Spawned %s stress target(s) around %s (lifetime=%s ticks); use /susywarfare testtarget clear to remove them early
+susy.command.warfare.error.not_radar=No radar controller at %s
+susy.command.warfare.never=never
+susy.command.warfare.contacts.active=active
+susy.command.warfare.contacts.inactive=inactive
+susy.command.warfare.contacts.header=Radar %s: %s, range=%s, contacts=%s
+susy.command.warfare.contacts.scan=  lastScan=%s nextScan=%s
+susy.command.warfare.contacts.none=  No contacts
+susy.command.warfare.contacts.entry=  %s #%s [%s] pos=%s signature=%s timestamp=%s
+susy.command.warfare.contacts.lost=  LOST #%s [%s] pos=%s signature=%s timestamp=%s
+susy.command.warfare.radar.range_set=Radar at %s range set to %s
+
+# Radar
+susy.machine.radar.name=Radar
+susy.machine.radar.status=Status: %s
+susy.machine.radar.status.active=Active
+susy.machine.radar.status.inactive=Inactive
+susy.machine.radar.range=Range: %s
+susy.machine.radar.contacts=Contacts: %s
 
 # Generic range warning
 susy.machine.generic.tooltip.radius_warning=Expands it's radius every completed cycle until destroyed.

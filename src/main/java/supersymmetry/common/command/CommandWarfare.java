@@ -11,13 +11,17 @@ import net.minecraft.command.CommandBase;
 import net.minecraft.command.CommandException;
 import net.minecraft.command.ICommandSender;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
+import net.minecraft.util.text.ITextComponent;
+import net.minecraft.util.text.TextComponentString;
 import net.minecraft.util.text.TextComponentTranslation;
 
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 
+import gregtech.api.metatileentity.interfaces.IGregTechTileEntity;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import supersymmetry.api.warfare.machines.ISensor;
@@ -30,15 +34,17 @@ import supersymmetry.api.warfare.sensors.SensorProfile;
 import supersymmetry.api.warfare.simulation.GlobalClock;
 import supersymmetry.api.warfare.simulation.PlanetSimulation;
 import supersymmetry.api.warfare.simulation.SimulatedObject;
+import supersymmetry.common.metatileentities.multi.warfare.MetaTileEntityRadar;
+import supersymmetry.common.metatileentities.multi.warfare.MetaTileEntityRadar.RadarContact;
 import supersymmetry.common.warfare.simulations.SimulatedTestTarget;
 import supersymmetry.common.warfare.simulations.Simulations;
 
 /**
  * Admin diagnostics for warfare detection channels, simulated objects, sensors and test targets.
  * <p>
- * Usage: {@code /susywarfare channels | objects | sensors | scanstats | testtarget spawn <channel>
- * <signature> [lifetime] [vx vy vz] | testtarget clear | probe <channel> <range> <ticks> [interval]
- * | stress targets <count>}.
+ * Usage: {@code /susywarfare channels | objects | sensors | scanstats | contacts <x y z> |
+ * radar range <x y z> <range> | testtarget spawn <channel> <signature> [lifetime] [vx vy vz] |
+ * testtarget clear | probe <channel> <range> <ticks> [interval] | stress targets <count>}.
  */
 public class CommandWarfare extends CommandBase {
 
@@ -65,13 +71,16 @@ public class CommandWarfare extends CommandBase {
                                                    String[] args, @Nullable BlockPos targetPos) {
         if (args.length == 1) {
             return getListOfStringsMatchingLastWord(args, "channels", "objects", "sensors", "scanstats",
-                    "testtarget", "probe", "stress");
+                    "contacts", "radar", "testtarget", "probe", "stress");
         }
         if (args.length == 2 && args[0].equalsIgnoreCase("testtarget")) {
             return getListOfStringsMatchingLastWord(args, "spawn", "clear");
         }
         if (args.length == 2 && args[0].equalsIgnoreCase("stress")) {
             return getListOfStringsMatchingLastWord(args, "targets");
+        }
+        if (args.length == 2 && args[0].equalsIgnoreCase("radar")) {
+            return getListOfStringsMatchingLastWord(args, "range");
         }
         if ((args.length == 3 && args[0].equalsIgnoreCase("testtarget") &&
                 args[1].equalsIgnoreCase("spawn")) ||
@@ -104,6 +113,12 @@ public class CommandWarfare extends CommandBase {
                 break;
             case "scanstats":
                 listScanStats(sender);
+                break;
+            case "contacts":
+                listRadarContacts(sender, args);
+                break;
+            case "radar":
+                handleRadar(sender, args);
                 break;
             case "testtarget":
                 handleTestTarget(sender, args);
@@ -300,6 +315,76 @@ public class CommandWarfare extends CommandBase {
     }
 
     /**
+     * Lists the current and just-lost contacts of the radar controller at the given position.
+     */
+    private static void listRadarContacts(ICommandSender sender, String[] args) throws CommandException {
+        if (args.length != 4) {
+            throw new CommandException("susy.command.warfare.usage");
+        }
+        BlockPos pos = parseBlockPosArgs(args, 1);
+        MetaTileEntityRadar radar = findRadar(sender, pos);
+        ITextComponent status = new TextComponentTranslation(radar.isRadarActive() ?
+                "susy.command.warfare.contacts.active" : "susy.command.warfare.contacts.inactive");
+        sender.sendMessage(new TextComponentTranslation("susy.command.warfare.contacts.header",
+                formatBlockPos(pos), status, radar.getRadarRange(), radar.getContacts().size()));
+        sender.sendMessage(new TextComponentTranslation("susy.command.warfare.contacts.scan",
+                formatTick(radar.getLastScanTick()), formatTick(radar.getNextScanTick())));
+
+        List<RadarContact> contacts = new ArrayList<>(radar.getContacts());
+        contacts.sort(Comparator.comparingLong(RadarContact::getObjectId));
+        if (contacts.isEmpty()) {
+            sender.sendMessage(new TextComponentTranslation("susy.command.warfare.contacts.none"));
+        }
+        for (RadarContact contact : contacts) {
+            sender.sendMessage(new TextComponentTranslation("susy.command.warfare.contacts.entry",
+                    contact.getStatus(),
+                    contact.getObjectId(),
+                    contact.getChannel().getId().toString(),
+                    formatPosition(contact.getPosition()),
+                    contact.getSignature(),
+                    contact.getTimestamp()));
+        }
+
+        List<RadarContact> lost = new ArrayList<>(radar.getLostContacts());
+        lost.sort(Comparator.comparingLong(RadarContact::getObjectId));
+        for (RadarContact contact : lost) {
+            sender.sendMessage(new TextComponentTranslation("susy.command.warfare.contacts.lost",
+                    contact.getObjectId(),
+                    contact.getChannel().getId().toString(),
+                    formatPosition(contact.getPosition()),
+                    contact.getSignature(),
+                    contact.getTimestamp()));
+        }
+    }
+
+    /**
+     * Updates the persisted radar range for the controller at the given position.
+     */
+    private static void handleRadar(ICommandSender sender, String[] args) throws CommandException {
+        if (args.length != 6 || !args[1].equalsIgnoreCase("range")) {
+            throw new CommandException("susy.command.warfare.usage");
+        }
+        BlockPos pos = parseBlockPosArgs(args, 2);
+        double range = parseDoubleArg(args[5]);
+        if (!Double.isFinite(range) || range <= 0.0D) {
+            throw new CommandException("susy.command.warfare.error.invalid_range", args[5]);
+        }
+        MetaTileEntityRadar radar = findRadar(sender, pos);
+        radar.setRadarRange(range);
+        sender.sendMessage(new TextComponentTranslation("susy.command.warfare.radar.range_set",
+                formatBlockPos(pos), range));
+    }
+
+    private static MetaTileEntityRadar findRadar(ICommandSender sender, BlockPos pos) throws CommandException {
+        TileEntity tileEntity = sender.getEntityWorld().getTileEntity(pos);
+        if (tileEntity instanceof IGregTechTileEntity holder &&
+                holder.getMetaTileEntity() instanceof MetaTileEntityRadar radar) {
+            return radar;
+        }
+        throw new CommandException("susy.command.warfare.error.not_radar", formatBlockPos(pos));
+    }
+
+    /**
      * Spawns a deterministic grid of static test targets around the sender for scan stress tests.
      */
     private static void handleStress(ICommandSender sender, String[] args) throws CommandException {
@@ -415,9 +500,31 @@ public class CommandWarfare extends CommandBase {
         }
     }
 
+    private static int parseIntArg(String value) throws CommandException {
+        try {
+            return Integer.parseInt(value);
+        } catch (NumberFormatException e) {
+            throw new CommandException("susy.command.warfare.error.invalid_number", value);
+        }
+    }
+
+    private static BlockPos parseBlockPosArgs(String[] args, int offset) throws CommandException {
+        return new BlockPos(parseIntArg(args[offset]), parseIntArg(args[offset + 1]),
+                parseIntArg(args[offset + 2]));
+    }
+
+    private static String formatBlockPos(BlockPos pos) {
+        return String.format(Locale.ROOT, "(%d, %d, %d)", pos.getX(), pos.getY(), pos.getZ());
+    }
+
     private static String formatPosition(Vec3d position) {
         return String.format(Locale.ROOT, "(%.2f, %.2f, %.2f)",
                 position.x, position.y, position.z);
+    }
+
+    private static ITextComponent formatTick(long tick) {
+        return tick < 0L ? new TextComponentTranslation("susy.command.warfare.never") :
+                new TextComponentString(Long.toString(tick));
     }
 
     private static String formatDurationNanos(long nanos) {
