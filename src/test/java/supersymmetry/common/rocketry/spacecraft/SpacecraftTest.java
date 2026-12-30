@@ -2,10 +2,15 @@ package supersymmetry.common.rocketry.spacecraft;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashSet;
+import java.util.List;
 import java.util.UUID;
 
 import net.minecraft.init.Bootstrap;
+import net.minecraft.init.Items;
+import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.ResourceLocation;
 
@@ -17,6 +22,8 @@ import org.junit.jupiter.api.Test;
 import com.google.common.collect.BiMap;
 import com.google.common.collect.HashBiMap;
 
+import gregtech.api.util.oreglob.OreGlob;
+import gregtech.common.covers.filter.oreglob.impl.OreGlobParser;
 import supersymmetry.api.rocketry.rockets.RocketStage;
 import supersymmetry.api.space.*;
 import supersymmetry.api.warfare.ownership.Ownership;
@@ -34,6 +41,8 @@ class SpacecraftTest {
     @BeforeAll
     static void bootstrap() {
         Bootstrap.register();
+        // GregTech does this while it loads
+        OreGlob.setCompiler((expression, ignoreCase) -> new OreGlobParser(expression, ignoreCase).compile());
     }
 
     @BeforeEach
@@ -141,6 +150,165 @@ class SpacecraftTest {
             assertTrue(craft.getTemperature() > 150 && craft.getTemperature() < 350,
                     "was " + craft.getTemperature());
         }
+    }
+
+    /**
+     * Can be used once, and takes 5 seconds.
+     */
+    private static class TestInstrument extends SpacecraftInstrument {
+
+        private double secondsLeft;
+
+        private TestInstrument(String name) {
+            super(name);
+            addAction("work", ActionKind.SINGLE_USE, (spacecraft, args) -> {
+                this.secondsLeft = 5;
+                return null;
+            });
+        }
+
+        @Override
+        public boolean isBusy() {
+            return this.secondsLeft > 0;
+        }
+
+        @Override
+        protected void update(Spacecraft spacecraft, double seconds) {
+            if (isBusy()) {
+                this.secondsLeft -= seconds;
+                if (!isBusy()) {
+                    spend(spacecraft);
+                }
+            }
+        }
+    }
+
+    /** The battery is instrument 0, and the test instrument is number 1. */
+    private Spacecraft programmedCraft(ProgramStep... steps) {
+        SpacecraftInstrument.register("test", TestInstrument::new);
+        Spacecraft craft = craft(false, "battery", "test");
+        for (int i = 0; i < steps.length; i++) {
+            assertTrue(craft.getProgram().insert(i, steps[i]));
+        }
+        return craft;
+    }
+
+    private static ProgramStep waitFor(int seconds) {
+        return ProgramStep.create(ProgramStep.Type.WAIT_TIME).withSeconds(seconds);
+    }
+
+    @Test
+    void programRunsStepsInOrder() {
+        Spacecraft craft = programmedCraft(waitFor(3), ProgramStep.action(1, "work"),
+                ProgramStep.create(ProgramStep.Type.WAIT_INSTRUMENT).withInstrument(1),
+                ProgramStep.action(0, "disable"), ProgramStep.create(ProgramStep.Type.WAIT_CONFIRMATION));
+        SpacecraftProgram program = craft.getProgram();
+        run(craft, 2, 0, false);
+        assertEquals(0, program.getCurrent());
+        run(craft, 2, 0, false);
+        assertEquals(2, program.getCurrent());
+        assertTrue(craft.getInstrument(1).isBusy());
+        run(craft, 4, 0, false);
+        assertEquals(2, program.getCurrent());
+        run(craft, 2, 0, false);
+        assertEquals(4, program.getCurrent());
+        assertTrue(craft.getInstrument(1).isSpent());
+        assertFalse(craft.getInstrument(0).isEnabled());
+
+        run(craft, 100, 0, false);
+        assertFalse(program.isFinished());
+        program.skip();
+        assertTrue(program.isFinished());
+    }
+
+    @Test
+    void impossibleStepPausesTheProgram() {
+        Spacecraft craft = programmedCraft(ProgramStep.action(1, "work"), waitFor(10), ProgramStep.action(1, "work"),
+                ProgramStep.action(0, "disable"));
+        run(craft, 30, 0, false);
+        SpacecraftProgram program = craft.getProgram();
+        assertTrue(program.isPaused());
+        assertNotNull(program.getFault());
+        assertEquals(2, program.getCurrent());
+        assertTrue(craft.getInstrument(0).isEnabled());
+        // Once for the failure, and not again every second
+        assertEquals(1, craft.takeNotifications().size());
+
+        program.remove(2);
+        assertNull(program.getFault());
+        program.resume();
+        run(craft, 1, 0, false);
+        assertTrue(program.isFinished());
+        assertFalse(craft.getInstrument(0).isEnabled());
+    }
+
+    @Test
+    void manualControlPausesTheProgram() {
+        Spacecraft craft = programmedCraft(waitFor(10));
+        craft.runAction(0, "isEnabled");
+        assertFalse(craft.getProgram().isPaused());
+        craft.runAction(0, "disable");
+        assertTrue(craft.getProgram().isPaused());
+        run(craft, 20, 0, false);
+        assertFalse(craft.getProgram().isFinished());
+    }
+
+    @Test
+    void finishedStepsCannotBeEdited() {
+        Spacecraft craft = programmedCraft(waitFor(1), waitFor(10), waitFor(20));
+        run(craft, 1, 0, false);
+        SpacecraftProgram program = craft.getProgram();
+        program.remove(0);
+        program.swapWithNext(0);
+        assertFalse(program.insert(0, waitFor(5)));
+        assertEquals(3, program.getSteps().size());
+        assertEquals(1, program.getSteps().get(0).getSeconds());
+        program.swapWithNext(1);
+        assertEquals(20, program.getSteps().get(1).getSeconds());
+    }
+
+    @Test
+    void findsProblemsInAdvance() {
+        SpacecraftProgram program = new SpacecraftProgram();
+        program.insert(0, ProgramStep.action(0, "land"));
+        program.insert(1, ProgramStep.action(0, "land"));
+        program.insert(2, ProgramStep.action(1, "land"));
+        program.insert(3, ProgramStep.action(2, "enable"));
+        program.insert(4, ProgramStep.create(ProgramStep.Type.TRAVEL).withDestination(DIMENSION));
+        program.insert(5, ProgramStep.create(ProgramStep.Type.TRAVEL).withDestination(DIMENSION + 1));
+        List<String> instruments = Arrays.asList("lander", "battery");
+        assertEquals(new HashSet<>(Arrays.asList(1, 2, 3, 5)),
+                program.findProblems(instruments, Collections.emptySet(), DIMENSION, 2).keySet());
+        assertEquals(new HashSet<>(Arrays.asList(0, 1, 2, 3)),
+                program.findProblems(instruments, Collections.singleton(0), null, 2).keySet());
+    }
+
+    @Test
+    void programSurvivesSavingAndLoading() {
+        CargoFilter filter = CargoFilter.create(CargoFilter.Kind.ITEMS).withItem(4, new ItemStack(Items.APPLE, 5))
+                .withBlacklist(true);
+        ProgramStep landing = ProgramStep.action(0, "land").withSetting(ActionSetting.LANDING_X, -300)
+                .withSetting(ActionSetting.CARGO, filter);
+        Spacecraft craft = programmedCraft(waitFor(5), landing);
+        run(craft, 3, 0, false);
+        NBTTagCompound saved = craft.getProgram().writeToNBT();
+        SpacecraftProgram loaded = SpacecraftProgram.fromNBT(saved);
+        assertEquals(saved, loaded.writeToNBT());
+        ProgramStep loadedLanding = loaded.getSteps().get(1);
+        assertEquals(-300, loadedLanding.getSetting(ActionSetting.LANDING_X));
+        CargoFilter loadedFilter = (CargoFilter) loadedLanding.getSetting(ActionSetting.CARGO);
+        assertFalse(loadedFilter.test(new ItemStack(Items.APPLE)));
+        assertTrue(loadedFilter.test(new ItemStack(Items.BREAD)));
+    }
+
+    @Test
+    void oreDictionaryFilterUsesItsExpression() {
+        // GregTech's index of the ore dictionary is empty here, so that items only match as if they had no entries
+        CargoFilter filter = CargoFilter.oreDictionary("dust*");
+        assertFalse(filter.test(new ItemStack(Items.APPLE)));
+        assertTrue(filter.withBlacklist(true).test(new ItemStack(Items.APPLE)));
+        assertTrue(CargoFilter.oreDictionary("*").test(new ItemStack(Items.APPLE)));
+        assertTrue(CargoFilter.EVERYTHING.test(new ItemStack(Items.APPLE)));
     }
 
     @Test

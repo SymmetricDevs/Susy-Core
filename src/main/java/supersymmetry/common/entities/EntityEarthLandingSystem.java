@@ -56,7 +56,6 @@ import supersymmetry.api.rocketry.fuels.RocketFuelEntry;
 import supersymmetry.api.util.SuSyUtility;
 import supersymmetry.client.audio.MovingSoundDropPod;
 import supersymmetry.common.network.CPacketRocketInteract;
-import supersymmetry.common.rocketry.instruments.InstrumentLander;
 import supersymmetry.integration.baubles.BaublesModule;
 import supersymmetry.modules.SuSyModules;
 
@@ -165,11 +164,9 @@ public class EntityEarthLandingSystem extends EntityAbstractRocket
 
     @Override
     public boolean canStartCountdown() {
-        if (InstrumentLander.getNextLanderConfig(this.getRocketConfiguration()) == null) {
-            sendMessageToPassengers(new TextComponentTranslation("susy.rocket.msg.not_configured"));
-            if (cargo.isEmpty()) {
-                this.setDead();
-            }
+        sendMessageToPassengers(new TextComponentTranslation("susy.rocket.msg.not_configured"));
+        if (cargo.isEmpty()) {
+            this.setDead();
         }
         return false;
     }
@@ -270,7 +267,8 @@ public class EntityEarthLandingSystem extends EntityAbstractRocket
 
     @Override
     protected void addPassenger(Entity passenger) {
-        if (this.getPassengers().isEmpty()) {
+        // As many as canFitPassenger allows
+        if (this.getPassengers().size() < 4) {
             super.addPassenger(passenger);
             if (passenger instanceof EntityLiving living) {
                 living.setNoAI(true);

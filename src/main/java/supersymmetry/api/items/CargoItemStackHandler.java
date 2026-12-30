@@ -4,6 +4,7 @@ import static net.minecraftforge.fluids.capability.templates.FluidHandlerItemSta
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Predicate;
 
 import net.minecraft.item.ItemBlock;
 import net.minecraft.item.ItemStack;
@@ -283,6 +284,32 @@ public class CargoItemStackHandler implements IItemHandler, INBTSerializable<NBT
             }
         }
         return ItemHandlerHelper.copyStackWithSize(last, actuallyRemoved);
+    }
+
+    /**
+     * Moves everything that matches the filter, as far as there is space for it.
+     */
+    public void moveTo(CargoItemStackHandler target, Predicate<ItemStack> filter) {
+        // Taken out first, as the hash of a bucket must not change while it is in the set
+        List<List<ItemStack>> buckets = new ArrayList<>();
+        this.cargo.removeIf(bucket -> !bucket.isEmpty() && filter.test(bucket.get(0)) && buckets.add(bucket));
+        for (List<ItemStack> bucket : buckets) {
+            while (!bucket.isEmpty() && !target.isFull()) {
+                ItemStack stack = bucket.getLast();
+                int mass = getMassPerItem(stack);
+                int moved = stack.getCount() - target.insertItem(0, stack.copy(), false).getCount();
+                this.currentWeight -= moved * mass;
+                if (moved < stack.getCount()) {
+                    stack.shrink(moved);
+                    break;
+                }
+                bucket.removeLast();
+                this.currentVolume--;
+            }
+            if (!bucket.isEmpty()) {
+                this.cargo.add(bucket);
+            }
+        }
     }
 
     /**

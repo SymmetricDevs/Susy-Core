@@ -14,7 +14,7 @@ public class FuelCellInstrument extends SpacecraftInstrument {
 
     protected FuelCellInstrument(String name) {
         super(name);
-        addAction("getReactants", (spacecraft, args) -> this.reactants / INITIAL_REACTANTS);
+        addAction("getReactants", ActionKind.QUERY, (spacecraft, args) -> this.reactants / INITIAL_REACTANTS);
     }
 
     @Override

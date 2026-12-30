@@ -10,6 +10,7 @@ import net.minecraft.command.CommandException;
 import net.minecraft.command.ICommandSender;
 import net.minecraft.command.WrongUsageException;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.item.ItemStack;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.text.TextComponentTranslation;
@@ -20,8 +21,12 @@ import supersymmetry.api.rocketry.rockets.AbstractRocketBlueprint;
 import supersymmetry.api.space.Orbit;
 import supersymmetry.api.space.Planetoid;
 import supersymmetry.api.space.dimension.WorldProviderSpace;
+import supersymmetry.common.item.SuSyMetaItems;
+import supersymmetry.common.rocketry.RocketConfiguration;
 import supersymmetry.common.rocketry.spacecraft.Spacecraft;
+import supersymmetry.common.rocketry.spacecraft.SpacecraftException;
 import supersymmetry.common.rocketry.spacecraft.SpacecraftInstrument;
+import supersymmetry.common.rocketry.spacecraft.SpacecraftProgram;
 import supersymmetry.common.rocketry.spacecraft.SpacecraftRegistry;
 import supersymmetry.common.warfare.ownership.OwnershipCapture;
 
@@ -44,11 +49,15 @@ public class CommandSpacecraft extends CommandBase {
     public List<String> getTabCompletions(MinecraftServer server, ICommandSender sender, String[] args,
                                           @Nullable BlockPos targetPos) {
         if (args.length == 1) {
-            return getListOfStringsMatchingLastWord(args, "list", "create", "info", "action", "remove");
+            return getListOfStringsMatchingLastWord(args, "list", "create", "info", "action", "program",
+                    "remove");
         }
-        if (args.length == 2 && Arrays.asList("info", "action", "remove").contains(args[0])) {
+        if (args.length == 2 && Arrays.asList("info", "action", "program", "remove").contains(args[0])) {
             return getListOfStringsMatchingLastWord(args, SpacecraftRegistry.get(server).getAll().stream()
                     .map(CommandSpacecraft::shortId).collect(Collectors.toList()));
+        }
+        if (args.length == 3 && args[0].equals("program")) {
+            return getListOfStringsMatchingLastWord(args, "pause", "resume", "skip", "clear");
         }
         return Collections.emptyList();
     }
@@ -69,6 +78,7 @@ public class CommandSpacecraft extends CommandBase {
             case "create" -> create(registry, sender, args);
             case "info" -> info(sender, find(registry, sender, args));
             case "action" -> action(registry, sender, args);
+            case "program" -> program(registry, sender, args);
             case "remove" -> {
                 Spacecraft craft = find(registry, sender, args);
                 registry.remove(craft.getId());
@@ -79,7 +89,8 @@ public class CommandSpacecraft extends CommandBase {
     }
 
     /**
-     * Puts the spacecraft of the held blueprint into orbit around the current body.
+     * Puts the spacecraft of the held blueprint into orbit around the current body, with the program of the configurer
+     * in the other hand if there is one.
      */
     private void create(SpacecraftRegistry registry, ICommandSender sender, String[] args) throws CommandException {
         EntityPlayer player = getCommandSenderAsPlayer(sender);
@@ -97,8 +108,13 @@ public class CommandSpacecraft extends CommandBase {
         String name = args.length > 1 ? buildString(args, 1) : blueprint.getName();
         Spacecraft craft = Spacecraft.fromBlueprint(blueprint, name, OwnershipCapture.captureForPlayer(player), body,
                 orbit);
-        if (craft == null) {
-            throw new CommandException("susy.command.spacecraft.no_spacecraft");
+        ItemStack configurer = player.getHeldItemOffhand();
+        if (configurer.isItemEqual(SuSyMetaItems.ROCKET_CONFIGURER.getStackForm()) && configurer.hasTagCompound()) {
+            RocketConfiguration configuration = RocketConfiguration.fromNBT(configurer.getTagCompound());
+            if (!configuration.getInstruments().equals(craft.getInstrumentNames())) {
+                throw new CommandException("susy.command.spacecraft.wrong_program");
+            }
+            craft.setProgram(configuration.getProgram());
         }
         registry.add(craft);
         reply(sender, "created", craft.getName(), shortId(craft));
@@ -114,9 +130,31 @@ public class CommandSpacecraft extends CommandBase {
                 craft.getCargo().getCurrentVolume(), craft.getCargo().getMaxVolume());
         for (int i = 0; i < craft.getInstruments().size(); i++) {
             SpacecraftInstrument instrument = craft.getInstruments().get(i);
-            reply(sender, "info.instrument", i, instrument.getName(), instrument.isEnabled(),
+            reply(sender, "info.instrument", i, instrument.getName(), instrument.isEnabled(), instrument.isSpent(),
                     String.join(", ", instrument.getActions().keySet()));
         }
+        SpacecraftProgram program = craft.getProgram();
+        reply(sender, "info.program", program.getSteps().size(), program.isPaused());
+        for (int i = 0; i < program.getSteps().size(); i++) {
+            reply(sender, i == program.getCurrent() ? "info.current_step" : "info.step", i + 1,
+                    program.getSteps().get(i).describe(craft.getInstrumentNames()));
+        }
+        if (program.getFault() != null) {
+            sender.sendMessage(program.getFault());
+        }
+    }
+
+    private void program(SpacecraftRegistry registry, ICommandSender sender, String[] args) throws CommandException {
+        SpacecraftProgram program = find(registry, sender, args).getProgram();
+        switch (args.length < 3 ? "" : args[2]) {
+            case "pause" -> program.pause();
+            case "resume" -> program.resume();
+            case "skip" -> program.skip();
+            case "clear" -> program.clear();
+            default -> throw new WrongUsageException(getUsage(sender));
+        }
+        registry.markDirty();
+        reply(sender, "action", "ok");
     }
 
     private void action(SpacecraftRegistry registry, ICommandSender sender, String[] args) throws CommandException {
@@ -129,8 +167,8 @@ public class CommandSpacecraft extends CommandBase {
                     (Object[]) Arrays.copyOfRange(args, 4, args.length));
             registry.markDirty();
             reply(sender, "action", String.valueOf(result == null ? "ok" : result));
-        } catch (IllegalArgumentException e) {
-            throw new CommandException("susy.command.spacecraft.action_failed", e.getMessage());
+        } catch (SpacecraftException e) {
+            throw new CommandException("susy.command.spacecraft.action_failed", e.getText());
         }
     }
 

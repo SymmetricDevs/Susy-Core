@@ -15,6 +15,7 @@ import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import supersymmetry.api.space.CelestialObjects;
 import supersymmetry.api.util.SuSyDamageSources;
 import supersymmetry.common.entities.EntityAbstractRocket;
+import supersymmetry.common.entities.EntitySpacecraft;
 import supersymmetry.common.item.SuSyArmorItem;
 import supersymmetry.common.world.atmosphere.AtmosphereWorldData;
 
@@ -69,7 +70,9 @@ public final class DimensionBreathabilityHandler {
                 if (info.damageType == SuSyDamageSources.DEPRESSURIZATION) {
                     if (AtmosphereWorldData.get(entity.getEntityWorld()).getGraph()
                             .getOxygenation(entity.getPosition()) >= 0.1 ||
-                            entity.getRidingEntity() instanceof EntityAbstractRocket) {
+                            entity.getRidingEntity() instanceof EntityAbstractRocket ||
+                            entity.getRidingEntity() instanceof EntitySpacecraft spacecraft &&
+                                    spacecraft.isLifeSupportActive()) {
                         continue;
                     }
                 } else if (info.damageType == SuSyDamageSources.DARKNESS) {

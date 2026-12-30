@@ -171,7 +171,9 @@ public class WorldProviderSpace extends WorldProvider {
     }
 
     @Override
-    public void updateWeather() {}
+    public void updateWeather() {
+        resetRainAndThunder();
+    }
 
     @Override
     public boolean canDoLightning(net.minecraft.world.chunk.Chunk chunk) {

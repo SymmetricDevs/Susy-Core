@@ -37,7 +37,6 @@ import gregtech.api.util.GTTeleporter;
 import gregtech.api.util.TeleportHandler;
 import gregtech.common.items.MetaItems;
 import gregtechfoodoption.item.GTFOMetaItem;
-import supersymmetry.SuSyValues;
 import supersymmetry.Supersymmetry;
 import supersymmetry.api.SusyLog;
 import supersymmetry.api.items.CargoItemStackHandler;
@@ -47,8 +46,6 @@ import supersymmetry.api.space.dimension.WorldProviderSpace;
 import supersymmetry.api.warfare.simulation.GlobalClock;
 import supersymmetry.common.entities.EntityAbstractRocket;
 import supersymmetry.common.entities.EntityDropPod;
-import supersymmetry.common.entities.EntityEarthLandingSystem;
-import supersymmetry.common.entities.EntityLander;
 import supersymmetry.common.event.DimensionBreathabilityHandler;
 import supersymmetry.common.event.DimensionRidingSwapData;
 import supersymmetry.common.event.GravityHandler;
@@ -58,9 +55,9 @@ import supersymmetry.common.network.SPacketFirstJoin;
 import supersymmetry.common.rocketry.LanderSpawnEntry;
 import supersymmetry.common.rocketry.LanderSpawnQueue;
 import supersymmetry.common.rocketry.spacecraft.SpacecraftRegistry;
+import supersymmetry.common.rocketry.spacecraft.SpacecraftTransport;
 import supersymmetry.common.sound.SoundPropagation;
 import supersymmetry.common.warfare.simulations.Simulations;
-import supersymmetry.common.world.PlanetoidHandler;
 import supersymmetry.common.world.WorldProviderPlanet;
 import supersymmetry.common.world.atmosphere.AtmosphereWorldData;
 
@@ -180,8 +177,10 @@ public class EventHandlers {
             info.setRainTime(1);
             info.setThunderTime(1);
         }
-        // Process lander spawn queue for all dimensions
-        processLanderSpawnQueue(server);
+        // The lander spawn queue is shared by all dimensions, so only one of them may process it
+        if (world.provider.getDimension() == 0) {
+            processLanderSpawnQueue(server);
+        }
         // this can be done earlier, saves some tps
         if (!world.getGameRules().getBoolean("doInvasions")) {
             return;
@@ -370,9 +369,8 @@ public class EventHandlers {
             queue.removeEntry(entry.getUuid());
         }
 
-        if (!toRemove.isEmpty()) {
-            queue.markDirty();
-        }
+        // The remaining timers have changed as well
+        queue.markDirty();
     }
 
     /**
@@ -390,19 +388,11 @@ public class EventHandlers {
             }
 
             // Create the lander entity
-            ICargoInventory lander;
-            int dim = entry.getDimensionId();
-            Planetoid p = Planetoid.fromDimension(dim);
-            double g = PlanetoidHandler.get(dim) == null ? SuSyValues.G0 :
-                    PlanetoidHandler.get(dim).gravity * SuSyValues.G0;
-            if (p.getSurfacePressure() > 10000 && g > 0.4) {
-                lander = new EntityEarthLandingSystem(targetWorld, entry.getX(), 350, entry.getZ());
-            } else {
-                lander = new EntityLander(targetWorld, entry.getX(), 350, entry.getZ());
-            }
+            Entity landerEntity = SpacecraftTransport.createLander(targetWorld,
+                    Planetoid.fromDimension(entry.getDimensionId()), entry.getX(), entry.getZ());
 
             CargoItemStackHandler cargo = new CargoItemStackHandler(36, Integer.MAX_VALUE);
-            lander.setInventory(cargo);
+            ((ICargoInventory) landerEntity).setInventory(cargo);
 
             // Load inventory if present
             if (entry.getInventoryData() != null) {
@@ -416,7 +406,6 @@ public class EventHandlers {
             }
 
             // Spawn the lander, even if nobody has the chunk loaded
-            Entity landerEntity = (Entity) lander;
             landerEntity.forceSpawn = true;
             if (!targetWorld.spawnEntity(landerEntity)) {
                 SusyLog.logger.error("Failed to spawn lander: {}", entry);

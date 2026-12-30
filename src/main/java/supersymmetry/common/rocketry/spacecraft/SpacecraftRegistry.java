@@ -2,13 +2,18 @@ package supersymmetry.common.rocketry.spacecraft;
 
 import java.util.Collection;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
+import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.util.text.ITextComponent;
 import net.minecraft.world.World;
 import net.minecraft.world.storage.MapStorage;
 import net.minecraft.world.storage.WorldSavedData;
@@ -64,8 +69,28 @@ public class SpacecraftRegistry extends WorldSavedData {
             boolean crewOnline = craft.getCrew().stream()
                     .anyMatch(player -> server.getPlayerList().getPlayerByUUID(player) != null);
             craft.update(UPDATE_INTERVAL_TICKS / 20.0, overworld.getWorldTime(), crewOnline);
+            SpacecraftTransport.updateCrew(server, craft);
+            sendNotifications(server, craft);
         }
+        this.spacecraft.values().removeIf(Spacecraft::isDeorbited);
         markDirty();
+    }
+
+    private static void sendNotifications(MinecraftServer server, Spacecraft craft) {
+        List<ITextComponent> notifications = craft.takeNotifications();
+        if (notifications.isEmpty()) {
+            return;
+        }
+        Set<UUID> recipients = new HashSet<>(craft.getCrew());
+        if (craft.getOwnership().getPlayerId() != null) {
+            recipients.add(craft.getOwnership().getPlayerId());
+        }
+        for (UUID id : recipients) {
+            EntityPlayerMP player = server.getPlayerList().getPlayerByUUID(id);
+            if (player != null) {
+                notifications.forEach(player::sendMessage);
+            }
+        }
     }
 
     public void add(Spacecraft craft) {

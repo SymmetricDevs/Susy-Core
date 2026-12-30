@@ -20,12 +20,7 @@ import org.jetbrains.annotations.Nullable;
 import gregtech.api.block.IStateHarvestLevel;
 import gregtech.api.block.VariantBlock;
 import supersymmetry.api.rocketry.WeightedBlock;
-import supersymmetry.api.rocketry.components.Instrument;
 import supersymmetry.common.blocks.SuSyBlocks;
-import supersymmetry.common.entities.EntityAbstractRocket;
-import supersymmetry.common.rocketry.instruments.InstrumentLander;
-import supersymmetry.common.rocketry.instruments.InstrumentLanderOneWay;
-import supersymmetry.common.rocketry.instruments.InstrumentRobotArm;
 
 public class BlockSpacecraftInstrument extends VariantBlock<BlockSpacecraftInstrument.Type>
                                        implements
@@ -43,6 +38,10 @@ public class BlockSpacecraftInstrument extends VariantBlock<BlockSpacecraftInstr
 
     @Override
     public double getMass(Type type) {
+        return getTypeMass(type);
+    }
+
+    public static double getTypeMass(Type type) {
         return switch (type) {
             case SENSORS -> 70;
             case COLLECTOR -> 200;
@@ -129,29 +128,23 @@ public class BlockSpacecraftInstrument extends VariantBlock<BlockSpacecraftInstr
         CAMERA("camera", 4),
         SOLAR_PANEL("solar_panel", 4),
         BATTERY("battery", 4),
-        ARM("arm", 4, new InstrumentRobotArm()),
-        LANDER("lander", 4, new InstrumentLander()), // will have variable purposes
+        ARM("arm", 4),
+        LANDER("lander", 4), // will have variable purposes
         NUCLEAR_REACTOR("nuclear_reactor", 4), // https://en.wikipedia.org/wiki/Kilopower
         CHEMICAL_THRUSTER("chemical_thruster", 4),
         FUEL_CELL("fuel_cell", 4),
         EARTH_LANDING_SYSTEM("earth_landing_system", 4),
-        LANDER_ONE_WAY("lander_one_way", 4, new InstrumentLanderOneWay()),
+        LANDER_ONE_WAY("lander_one_way", 4),
         MAIN_ENGINE("main_engine", 4),
         OXIDIZER_TANK("oxidizer_tank", 4),
         FUEL_TANK("fuel_tank", 4);
 
         public String name;
         public int h;
-        public Instrument instrument;
 
         Type(String name, int h) {
-            this(name, h, null);
-        }
-
-        Type(String name, int h, Instrument instrument) {
             this.name = name;
             this.h = h;
-            this.instrument = instrument;
         }
 
         @Override
@@ -167,11 +160,6 @@ public class BlockSpacecraftInstrument extends VariantBlock<BlockSpacecraftInstr
         @Override
         public String getHarvestTool(IBlockState state) {
             return "wrench";
-        }
-
-        public void act(int count, EntityAbstractRocket rocket) {
-            if (instrument != null)
-                instrument.act(count, rocket);
         }
 
         public static Type getInstrument(String name) {

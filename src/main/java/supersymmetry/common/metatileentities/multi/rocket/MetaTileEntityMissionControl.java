@@ -8,9 +8,7 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.text.ITextComponent;
 import net.minecraft.util.text.TextComponentString;
-import net.minecraft.util.text.TextComponentTranslation;
 import net.minecraft.world.WorldServer;
 
 import org.jetbrains.annotations.NotNull;
@@ -31,11 +29,11 @@ import gregtech.client.renderer.ICubeRenderer;
 import gregtech.client.renderer.texture.Textures;
 import gregtech.common.blocks.BlockMetalCasing;
 import gregtech.common.blocks.MetaBlocks;
-import supersymmetry.api.space.Planetoid;
 import supersymmetry.common.entities.EntityBlueprintRocket;
 import supersymmetry.common.mui.widget.ConditionalWidget;
-import supersymmetry.common.rocketry.RocketConfiguration.*;
+import supersymmetry.common.rocketry.RocketConfiguration;
 import supersymmetry.common.rocketry.SuccessCalculation.LaunchResult;
+import supersymmetry.common.rocketry.spacecraft.ProgramStep;
 
 public class MetaTileEntityMissionControl extends MultiblockWithDisplayBase implements IDataStickIntractable {
 
@@ -132,12 +130,6 @@ public class MetaTileEntityMissionControl extends MultiblockWithDisplayBase impl
         return false;
     }
 
-    private static ITextComponent dimensionName(int dimension) {
-        Planetoid planetoid = Planetoid.fromDimension(dimension);
-        return planetoid == null ? new TextComponentString(String.valueOf(dimension)) :
-                new TextComponentTranslation(planetoid.getTranslationKey());
-    }
-
     private EntityBlueprintRocket getRocket() {
         if (this.selectedRocketUuid == null) {
             return null;
@@ -231,15 +223,14 @@ public class MetaTileEntityMissionControl extends MultiblockWithDisplayBase impl
         mainGroup.addWidget(new AdvancedTextWidget(4, 24 + 40, (l) -> {
             var rocket = getRocket();
             if (rocket != null) {
-                List<MissionConfiguration> missions = rocket.getRocketConfiguration().getMissions();
-                for (int i = 0; i < missions.size(); i++) {
-                    MissionConfiguration mission = missions.get(i);
-                    l.add(new TextComponentString("Mission " + (i + 1) + ": "));
-                    l.add(dimensionName(mission.dimension));
-                    l.add(new TextComponentString(", " + mission.destinationType.name()));
+                RocketConfiguration configuration = rocket.getRocketConfiguration();
+                List<ProgramStep> steps = configuration.getProgram().getSteps();
+                for (int i = 0; i < steps.size(); i++) {
+                    l.add(new TextComponentString((i + 1) + ". ")
+                            .appendSibling(steps.get(i).describe(configuration.getInstruments())));
                 }
-                if (missions.isEmpty()) {
-                    l.add(new TextComponentString("No missions"));
+                if (steps.isEmpty()) {
+                    l.add(new TextComponentString("No program"));
                 }
             }
         }, 0xffffff));

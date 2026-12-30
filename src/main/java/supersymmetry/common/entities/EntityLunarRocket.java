@@ -1,7 +1,5 @@
 package supersymmetry.common.entities;
 
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
 
@@ -9,10 +7,7 @@ import org.jetbrains.annotations.Nullable;
 
 import supersymmetry.api.items.CargoItemStackHandler;
 import supersymmetry.api.rocketry.rockets.AbstractRocketBlueprint;
-import supersymmetry.api.util.SuSyDamageSources;
 import supersymmetry.client.renderer.handler.IAlwaysRender;
-import supersymmetry.common.EventHandlers;
-import supersymmetry.common.blocks.rocketry.BlockSpacecraftInstrument;
 
 /**
  * The rocket built and launched by the lunar launch complex. Lunar escape
@@ -81,21 +76,6 @@ public class EntityLunarRocket extends EntityBlueprintRocket implements IAlwaysR
     @Override
     protected float getExplosionStrength() {
         return 40; // Smaller than the Soyuz, but still needs to cover a passenger sat at 29 blocks
-    }
-
-    @Override
-    protected void act() {
-        if (this.world.isRemote)
-            return;
-        BlockSpacecraftInstrument.Type instrument = BlockSpacecraftInstrument.Type.LANDER;
-        instrument.act(1, this);
-        for (Entity passenger : this.getPassengers()) {
-            if (!EventHandlers.isEntityTravelling(passenger)) {
-                if (passenger instanceof EntityLivingBase living) {
-                    living.attackEntityFrom(SuSyDamageSources.REENTRY, 100000000);
-                }
-            }
-        }
     }
 
     @Override

@@ -1,7 +1,5 @@
 package supersymmetry.common.entities;
 
-import static supersymmetry.api.rocketry.rockets.AbstractRocketBlueprint.INSTRUMENTS_KEY;
-
 import java.util.Arrays;
 
 import net.minecraft.entity.Entity;
@@ -27,8 +25,8 @@ import supersymmetry.api.rocketry.fuels.RocketFuelEntry;
 import supersymmetry.api.util.SuSyDamageSources;
 import supersymmetry.api.util.SuSyUtility;
 import supersymmetry.common.EventHandlers;
-import supersymmetry.common.blocks.rocketry.BlockSpacecraftInstrument;
 import supersymmetry.common.rocketry.RocketConfiguration;
+import supersymmetry.common.rocketry.spacecraft.SpacecraftTransport;
 import supersymmetry.integration.baubles.BaublesModule;
 import supersymmetry.modules.SuSyModules;
 
@@ -165,14 +163,7 @@ public abstract class EntityAbstractRocket extends EntityLivingBase {
     protected void act() {
         if (this.world.isRemote)
             return;
-        NBTTagCompound instruments = this.getEntityData().getCompoundTag("rocket").getCompoundTag(INSTRUMENTS_KEY);
-        for (String key : instruments.getKeySet()) {
-            BlockSpacecraftInstrument.Type instrument = BlockSpacecraftInstrument.Type.getInstrument(key);
-            int count = instruments.getInteger(key);
-            if (instrument != null) {
-                instrument.act(count, this);
-            }
-        }
+        SpacecraftTransport.launch(this);
         for (Entity passenger : this.getPassengers()) {
             if (!EventHandlers.isEntityTravelling(passenger)) {
                 if (passenger instanceof EntityLivingBase living) {
@@ -183,11 +174,7 @@ public abstract class EntityAbstractRocket extends EntityLivingBase {
     }
 
     public RocketConfiguration getRocketConfiguration() {
-        return new RocketConfiguration(this.getEntityData().getCompoundTag(ROCKET_CONFIG_KEY));
-    }
-
-    public void setRocketConfiguration(RocketConfiguration rocketConfiguration) {
-        this.getEntityData().setTag(ROCKET_CONFIG_KEY, rocketConfiguration.serialize());
+        return RocketConfiguration.fromNBT(this.getEntityData().getCompoundTag(ROCKET_CONFIG_KEY));
     }
 
     @Override

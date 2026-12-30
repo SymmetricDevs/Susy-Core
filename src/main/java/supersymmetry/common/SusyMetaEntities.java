@@ -34,6 +34,8 @@ public class SusyMetaEntities {
                 EntityEarthLandingSystem.class, "Earth Landing System", 7, Supersymmetry.instance, 64, 3, true);
         EntityRegistry.registerModEntity(new ResourceLocation(Supersymmetry.MODID, "kirov_airship"), EntityKirov.class,
                 "Kirov Airship", 8, Supersymmetry.instance, 64, 3, true);
+        EntityRegistry.registerModEntity(new ResourceLocation(Supersymmetry.MODID, "spacecraft"),
+                EntitySpacecraft.class, "Spacecraft", 9, Supersymmetry.instance, 256, 3, true);
     }
 
     @SideOnly(Side.CLIENT)
@@ -48,5 +50,7 @@ public class SusyMetaEntities {
         RenderingRegistry.registerEntityRenderingHandler(EntityEarthLandingSystem.class,
                 manager -> new SusyOBJRenderer<>(manager, SuSyValues.modelEarthLandingSystem));
         RenderingRegistry.registerEntityRenderingHandler(EntityKirov.class, KirovRenderer::new);
+        RenderingRegistry.registerEntityRenderingHandler(EntitySpacecraft.class,
+                manager -> new SusyOBJRenderer<>(manager, SuSyValues.modelSoyuzOrbiter));
     }
 }

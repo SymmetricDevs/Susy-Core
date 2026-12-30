@@ -57,7 +57,6 @@ import software.bernie.geckolib3.core.event.predicate.AnimationEvent;
 import software.bernie.geckolib3.core.manager.AnimationData;
 import software.bernie.geckolib3.core.manager.AnimationFactory;
 import supersymmetry.Supersymmetry;
-import supersymmetry.api.SusyLog;
 import supersymmetry.api.gui.SusyGuiTextures;
 import supersymmetry.api.items.CargoItemStackHandler;
 import supersymmetry.api.rocketry.ICargoInventory;
@@ -66,12 +65,10 @@ import supersymmetry.api.util.SuSyUtility;
 import supersymmetry.client.audio.MovingSoundDropPod;
 import supersymmetry.client.renderer.particles.SusyParticleFlame;
 import supersymmetry.client.renderer.particles.SusyParticleSmoke;
-import supersymmetry.common.EventHandlers;
-import supersymmetry.common.event.DimensionRidingSwapData;
 import supersymmetry.common.event.GravityHandler;
 import supersymmetry.common.network.CPacketRocketInteract;
-import supersymmetry.common.rocketry.RocketConfiguration;
-import supersymmetry.common.rocketry.instruments.InstrumentLander;
+import supersymmetry.common.rocketry.spacecraft.Spacecraft;
+import supersymmetry.common.rocketry.spacecraft.SpacecraftTransport;
 import supersymmetry.integration.baubles.BaublesModule;
 import supersymmetry.modules.SuSyModules;
 
@@ -222,29 +219,22 @@ public class EntityLander extends EntityAbstractRocket
 
     @Override
     protected void act() {
-        // Land on next planet
-        RocketConfiguration.MissionConfiguration mission = InstrumentLander
-                .getNextLanderConfig(this.getRocketConfiguration());
-        RocketConfiguration config = this.getRocketConfiguration().clipAt(mission);
-        if (mission == null) {
-            SusyLog.logger.error(
-                    "The next mission really should have been defined if the lander launched... welp, you deserve this NPE");
-        }
-        if (this.getPassengers().isEmpty()) {
-            return;
-        }
-        // Cannot use TeleportHandler here because it doesn't get the new entity
-        Entity teleported = InstrumentLander.spawnLander(this, config, mission, true);
-        EventHandlers.travellingPassengers.add(new DimensionRidingSwapData(teleported, this.getPassengers()));
+        SpacecraftTransport.ascend(this);
     }
 
     @Override
     public boolean canStartCountdown() {
-        if (InstrumentLander.getNextLanderConfig(this.getRocketConfiguration()) == null) {
+        Spacecraft mothership = SpacecraftTransport.getMothership(this);
+        if (mothership == null) {
             sendMessageToPassengers(new TextComponentTranslation("susy.rocket.msg.not_configured"));
             if (cargo.isEmpty()) {
                 this.setDead();
             }
+            return false;
+        }
+        if (cargo.getCurrentVolume() + mothership.getCargo().getCurrentVolume() >
+                mothership.getCargo().getMaxVolume()) {
+            sendMessageToPassengers(new TextComponentTranslation("susy.rocket.msg.mothership_full"));
             return false;
         }
         double gravMult = GravityHandler.getGravityMultiplier(this.world);
