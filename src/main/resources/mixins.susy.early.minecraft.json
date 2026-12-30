@@ -11,12 +11,14 @@
     "EntityMinecartMixin",
     "EntityMixin",
     "EntityPlayerMixin",
-    "EntityTNTPrimedMixin"
+    "EntityTNTPrimedMixin",
+    "WorldServerPlanetGrowthMixin"
   ],
   "client" : [
     "BlockModelRendererMixin",
     "RenderChunkMixin",
     "TileEntityRendererDispatcherMixin",
-    "RenderGlobalMixin"
+    "RenderGlobalMixin",
+    "WorldMixin"
   ]
 }

@@ -17,8 +17,10 @@ import net.minecraftforge.fml.relauncher.SideOnly;
 
 import org.jetbrains.annotations.NotNull;
 
+import gregtech.api.GTValues;
 import gregtech.api.block.VariantActiveBlock;
 import gregtech.api.block.VariantBlock;
+import gregtech.api.fluids.GTFluidRegistration;
 import gregtech.api.util.BlockUtility;
 import supersymmetry.common.blocks.active.BlockActiveAssemblyLine;
 import supersymmetry.common.blocks.active.BlockActiveBasicIntakeCasing;
@@ -50,6 +52,8 @@ import supersymmetry.common.blocks.active.BlockInvertedActiveSinteringBrick;
 import supersymmetry.common.blocks.active.BlockInvertedActiveWireCoil;
 import supersymmetry.common.blocks.bmrf.*;
 import supersymmetry.common.blocks.rocketry.*;
+import supersymmetry.common.blocks.vehicles.BlockKirovInterior;
+import supersymmetry.common.blocks.warfare.BlockIronCurtainCasing;
 import supersymmetry.common.item.SuSyMetaItems;
 import supersymmetry.common.tileentities.SuSyTileEntities;
 
@@ -137,10 +141,24 @@ public class SuSyBlocks {
     public static BlocksS14BMRF S14BMRF;
     public static BlocksS15BMRF S15BMRF;
     public static BlocksS16BMRF S16BMRF;
+    public static BlocksS17BMRF S17BMRF;
+    public static BlocksS18BMRF S18BMRF;
+    public static BlocksS19BMRF S19BMRF;
+    public static BlocksS20BMRF S20BMRF;
+    public static BlocksS21BMRF S21BMRF;
+    public static BlocksS22BMRF S22BMRF;
+    public static BlocksS23BMRF S23BMRF;
+    public static BlocksS24BMRF S24BMRF;
+    public static BlocksS25BMRF S25BMRF;
+    public static BlocksS26BMRF S26BMRF;
+    public static BlocksS27BMRF S27BMRF;
     public static BlocksRaidFlare BLOCKBANDITFLARE;
     public static BlockGoog GOOG;
+    public static BlockFlammableAir BLOCKRADICALAIR;
+    public static BlockDeadWater DEADWATER;
+    public static BlockFluidPlacer BLOCKFLUIDPLACER;
     public static BlockSpeaker SPEAKER;
-    public static BlockCrucible CRUCIBLE;
+    public static BlockInductionCrucible INDUCTION_CRUCIBLE;
 
     public static BlockRocketMultiblockCasing ROCKET_MULTIBLOCK_CASING;
     public static BlockProcessorCluster PROCESSOR_CLUSTER;
@@ -167,6 +185,7 @@ public class SuSyBlocks {
     public static BlockInvertedActiveEccentricRoll INVERTED_ACTIVE_ECCENTRIC_ROLL;
     public static BlockGrinderCasing GRINDER_CASING;
     public static BlockGirthGearTooth GIRTH_GEAR_TOOTH;
+    public static BlockMercuryFluid MERCURY_FLUID;
     public static BlockEDMElectrode EDM_ELECTRODE;
     public static BlockRobotArm ROBOT_ARM;
     public static BlockRobotArmLayup ROBOT_ARM_LAYUP;
@@ -182,7 +201,11 @@ public class SuSyBlocks {
     public static BlockLunarConcrete LUNAR_CONCRETE;
     public static BlockSuSyMultiblockCasing2 MULTIBLOCK_CASING_2;
     public static BlockAirlockDoor AIRLOCK_DOOR;
+
+    public static BlockKirovInterior KIROV_INTERIOR;
+
     public static ArrayList<VariantBlock<?>> susyBlocks;
+    public static BlockIronCurtainCasing IRON_CURTAIN_CASING;
 
     public static void init() {
         for (SusyStoneVariantBlock.StoneVariant shape : SusyStoneVariantBlock.StoneVariant.values()) {
@@ -222,6 +245,10 @@ public class SuSyBlocks {
         REGOLITH = new BlockRegolith();
         REGOLITH.setRegistryName("regolith");
         registerWalkingSpeedBonus();
+
+        MERCURY_FLUID = new BlockMercuryFluid();
+        MERCURY_FLUID.setRegistryName(GTValues.MODID, "fluid.mercury");
+        GTFluidRegistration.INSTANCE.registerFluidBlock(MERCURY_FLUID);
 
         SuSyTileEntities.register();
     }

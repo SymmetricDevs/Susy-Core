@@ -4,7 +4,6 @@ import static net.minecraftforge.common.BiomeDictionary.*;
 import static supersymmetry.common.blocks.SuSyBlocks.GOOG;
 import static supersymmetry.common.blocks.SuSyBlocks.REGOLITH;
 import static supersymmetry.common.blocks.SuSyBlocks.susyBlocks;
-import static supersymmetry.common.blocks.SuSyMetaBlocks.SHEETED_FRAMES;
 import static supersymmetry.common.blocks.SuSyMetaBlocks.TANKLESS_FLUID_PIPES;
 
 import java.io.File;
@@ -20,6 +19,7 @@ import net.minecraft.item.ItemBlock;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.crafting.IRecipe;
 import net.minecraft.launchwrapper.Launch;
+import net.minecraft.potion.Potion;
 import net.minecraft.world.biome.Biome;
 import net.minecraftforge.event.RegistryEvent;
 import net.minecraftforge.event.entity.player.ItemTooltipEvent;
@@ -62,8 +62,10 @@ import supersymmetry.common.blocks.SuSyBlocks;
 import supersymmetry.common.blocks.SuSyMetaBlocks;
 import supersymmetry.common.blocks.SusyStoneVariantBlock;
 import supersymmetry.common.item.SuSyMetaItems;
+import supersymmetry.common.item.behavior.HyperDefoliantBehavior;
 import supersymmetry.common.materials.SusyMaterials;
 import supersymmetry.common.pipelike.tanklessfluid.ItemBlockTanklessFluidPipe;
+import supersymmetry.common.potion.PotionDropPodSickness;
 import supersymmetry.common.world.SuSyBiomes;
 import supersymmetry.common.world.SuSyDimensions;
 import supersymmetry.common.world.biome.BiomeLunarHighlands;
@@ -100,17 +102,16 @@ public class CommonProxy {
                     if (!canaryFile.delete()) {
                         SusyLog.logger.warn("Failed to delete canary file: {}", canaryFile.getAbsolutePath());
                     }
+                    // Clean up Groovy cache
+                    File gameDir = Loader.instance().getConfigDir().getParentFile();
+                    File groovyCacheDir = new File(gameDir, "cache/groovy");
+                    if (groovyCacheDir.exists() && groovyCacheDir.isDirectory()) {
+                        SusyLog.logger.info("Cleaning up Groovy cache at: {}", groovyCacheDir.getAbsolutePath());
+                        deleteDirectory(groovyCacheDir);
+                    }
                 }
             } else {
                 SusyLog.logger.warn("Failed to access or create susy config directory");
-            }
-
-            // Clean up Groovy cache
-            File gameDir = Loader.instance().getConfigDir().getParentFile();
-            File groovyCacheDir = new File(gameDir, "cache/groovy");
-            if (groovyCacheDir.exists() && groovyCacheDir.isDirectory()) {
-                SusyLog.logger.info("Cleaning up Groovy cache at: {}", groovyCacheDir.getAbsolutePath());
-                deleteDirectory(groovyCacheDir);
             }
         } catch (Exception e) {
             SusyLog.logger.error("Error during cleanup operations", e);
@@ -142,6 +143,7 @@ public class CommonProxy {
             new MobHordeEvent((p) -> new EntityZombie(p.world), 4, 8, "zombies").setMaximumDistanceUnderground(10)
                     .setNightOnly(true);
         }
+        HyperDefoliantBehavior.registerDispenserBehavior(new ItemStack(SuSyMetaItems.HYPER_DEFOLIANT.getMetaItem()));
     }
 
     public void postLoad() {
@@ -164,7 +166,7 @@ public class CommonProxy {
         registry.register(GOOG);
         registry.register(SuSyBlocks.AIRLOCK_DOOR);
 
-        SHEETED_FRAMES.values().stream().distinct().forEach(registry::register);
+        SuSyMetaBlocks.SHEETED_FRAME_BLOCKS.forEach(registry::register);
 
         for (val materialRegistry : GregTechAPI.materialManager.getRegistries()) {
             for (val material : materialRegistry) {
@@ -191,7 +193,7 @@ public class CommonProxy {
         susyBlocks.stream().distinct().forEach(vb -> registry.register(createItemBlock(vb, VariantItemBlock::new)));
         registry.register(createItemBlock(REGOLITH, VariantItemBlockFalling::new));
         registry.register(createItemBlock(GOOG, ItemBlock::new));
-        SHEETED_FRAMES.values().stream().distinct().map(block -> createItemBlock(block, SheetedFrameItemBlock::new))
+        SuSyMetaBlocks.SHEETED_FRAME_BLOCKS.stream().map(block -> createItemBlock(block, SheetedFrameItemBlock::new))
                 .forEach(registry::register);
 
         for (val materialRegistry : GregTechAPI.materialManager.getRegistries()) {
@@ -222,12 +224,15 @@ public class CommonProxy {
         MetaItems.addOrePrefix(SusyOrePrefix.electrode);
         MetaItems.addOrePrefix(SusyOrePrefix.pin);
         MetaItems.addOrePrefix(SusyOrePrefix.target);
+        MetaItems.addOrePrefix(SusyOrePrefix.linerConical);
+        MetaItems.addOrePrefix(SusyOrePrefix.chargeExplosive);
+        MetaItems.addOrePrefix(SusyOrePrefix.ballast);
+        MetaItems.addOrePrefix(SusyOrePrefix.bearingBall);
 
         Materials.Aluminium.addFlags("continuously_cast");
         SusyGeneratedFluidHandler.init();
 
-        // SusyMaterials.removeFlags();
-        SusyMaterials.addFlags();
+        SusyMaterials.changeFlags();
     }
 
     @SubscribeEvent
@@ -326,6 +331,10 @@ public class CommonProxy {
         addTypes(SuSyBiomes.LUNAR_KREEP_TERRANE, Type.DEAD, Type.VOID, Type.NETHER);
 
         SuSyDimensions.init();
-        // ReEntryDimensions.init();
+    }
+
+    @SubscribeEvent
+    public static void registerPotions(@NotNull RegistryEvent.Register<Potion> event) {
+        event.getRegistry().register(PotionDropPodSickness.INSTANCE);
     }
 }

@@ -21,6 +21,7 @@ import gregtech.api.recipes.ingredients.GTRecipeInput;
 import gregtech.api.recipes.ingredients.IntCircuitIngredient;
 import gregtech.api.unification.OreDictUnifier;
 import gregtech.api.unification.material.Material;
+import gregtech.api.unification.material.Materials;
 import gregtech.api.unification.material.info.MaterialFlag;
 import gregtech.api.unification.material.info.MaterialFlags;
 import gregtech.api.unification.material.properties.DustProperty;
@@ -34,6 +35,7 @@ import gregtech.common.items.ToolItems;
 import gregtech.loaders.recipe.handlers.RecyclingRecipeHandler;
 import supersymmetry.api.recipes.SuSyRecipeMaps;
 import supersymmetry.api.unification.material.info.SuSyMaterialFlags;
+import supersymmetry.api.unification.material.properties.ElasticityProperty;
 import supersymmetry.api.unification.material.properties.FiberProperty;
 import supersymmetry.api.unification.material.properties.MillBallProperty;
 import supersymmetry.api.unification.material.properties.SuSyPropertyKey;
@@ -43,7 +45,7 @@ import supersymmetry.common.item.SuSyMetaItems;
 public class SuSyMaterialRecipeHandler {
 
     // For SUSY molds to be put into
-    public static final Map<OrePrefix, ItemStack> mapMolds = new HashMap<>();
+    public static final Map<OrePrefix, ItemStack> mapMolds = new LinkedHashMap<>();
 
     public static void init() {
         SusyOrePrefix.catalystBed.addProcessingHandler(PropertyKey.DUST, SuSyMaterialRecipeHandler::processCatalystBed);
@@ -72,6 +74,8 @@ public class SuSyMaterialRecipeHandler {
                 SuSyMaterialRecipeHandler::processInductionMelt);
         addProcessingHandler(PropertyKey.DUST, OrePrefix.dust, SuSyMaterialFlags.RESISTANCE_MELT,
                 SuSyMaterialRecipeHandler::processResistanceMelt);
+        SusyOrePrefix.linerConical.addProcessingHandler(SuSyPropertyKey.ELASTICITY,
+                SuSyMaterialRecipeHandler::processLinerConical);
     }
 
     public static <T extends IMaterialProperty> void addProcessingHandler(PropertyKey<T> propertyKey, OrePrefix prefix,
@@ -181,22 +185,28 @@ public class SuSyMaterialRecipeHandler {
     }
 
     public static void processInductionMelt(OrePrefix orePrefix, Material material, DustProperty dustProperty) {
-        int temp = material.getFluid().getTemperature();
+        String mat = "Silicon Carbide";
+
+        if (material.hasFlag(SuSyMaterialFlags.ALUMINA_CRUCIBLE)) {
+            mat = "Alumina";
+        } else if (material == Materials.Magnesium) {
+            mat = "Magnesia";
+        }
 
         SuSyRecipeMaps.INDUCTION_FURNACE.recipeBuilder()
                 .circuitMeta(1)
                 .input(ingot, material)
                 .fluidOutputs(material.getFluid(144))
-                .duration(Math.round((float) temp / 32))
                 .EUt(30)
+                .material(mat)
                 .buildAndRegister();
 
         SuSyRecipeMaps.INDUCTION_FURNACE.recipeBuilder()
                 .circuitMeta(1)
                 .input(dust, material)
                 .fluidOutputs(material.getFluid(144))
-                .duration(Math.round((float) temp / 32))
                 .EUt(30)
+                .material(mat)
                 .buildAndRegister();
     }
 
@@ -207,6 +217,7 @@ public class SuSyMaterialRecipeHandler {
             throw new IllegalArgumentException("Melting point too high for resistance furnace");
         } else {
             SuSyRecipeMaps.RESISTANCE_FURNACE.recipeBuilder()
+                    .circuitMeta(1)
                     .input(ingot, material)
                     .notConsumable(SuSyMetaItems.CLAY_GRAPHITE_CRUCIBLE)
                     .fluidOutputs(material.getFluid(144))
@@ -216,6 +227,7 @@ public class SuSyMaterialRecipeHandler {
                     .buildAndRegister();
 
             SuSyRecipeMaps.RESISTANCE_FURNACE.recipeBuilder()
+                    .circuitMeta(1)
                     .input(dust, material)
                     .notConsumable(SuSyMetaItems.CLAY_GRAPHITE_CRUCIBLE)
                     .fluidOutputs(material.getFluid(144))
@@ -345,5 +357,9 @@ public class SuSyMaterialRecipeHandler {
         SuSyRecipeMaps.SINTERING_RECIPES.recipeBuilder().notConsumable(SuSyMetaItems.SHAPE_MOLD_TARGET)
                 .input(OrePrefix.dust, mat, 8).output(SusyOrePrefix.target, mat, 1).EUt(VA[MV]).duration(200)
                 .buildAndRegister();
+    }
+
+    public static void processLinerConical(OrePrefix linerConicalPrefix, Material mat, ElasticityProperty property) {
+        // TODO: Recipes for conical shaped charge liners
     }
 }

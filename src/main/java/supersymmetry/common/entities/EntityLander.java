@@ -5,7 +5,6 @@ import net.minecraft.block.material.Material;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.Minecraft;
 import net.minecraft.entity.Entity;
-import net.minecraft.entity.EntityLiving;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
@@ -240,7 +239,7 @@ public class EntityLander extends EntityAbstractRocket
     }
 
     @Override
-    protected boolean canStartCountdown() {
+    public boolean canStartCountdown() {
         if (InstrumentLander.getNextLanderConfig(this.getRocketConfiguration()) == null) {
             sendMessageToPassengers(new TextComponentTranslation("susy.rocket.msg.not_configured"));
             if (cargo.isEmpty()) {
@@ -346,9 +345,6 @@ public class EntityLander extends EntityAbstractRocket
     protected void removePassenger(@NotNull Entity passenger) {
         if (this.canPlayerDismount()) {
             super.removePassenger(passenger);
-            if (passenger instanceof EntityLiving living) {
-                living.setNoAI(false);
-            }
         }
     }
 
@@ -401,16 +397,6 @@ public class EntityLander extends EntityAbstractRocket
     @Override
     public AnimationFactory getFactory() {
         return factory;
-    }
-
-    @Override
-    protected void addPassenger(Entity passenger) {
-        if (this.getPassengers().isEmpty()) {
-            super.addPassenger(passenger);
-            if (passenger instanceof EntityLiving living) {
-                living.setNoAI(true);
-            }
-        }
     }
 
     @Override
@@ -627,7 +613,9 @@ public class EntityLander extends EntityAbstractRocket
             GuiFactories.entity().open(player, this);
             return true;
         }
-        player.startRiding(this);
+        if (!player.isRidingSameEntity(this)) {
+            player.startRiding(this);
+        }
         return false;
     }
 

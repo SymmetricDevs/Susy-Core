@@ -43,10 +43,11 @@ import gregtech.common.blocks.MetaBlocks;
 import supersymmetry.api.capability.SuSyDataCodes;
 import supersymmetry.api.gui.SusyGuiTextures;
 import supersymmetry.api.metatileentity.multiblock.IRedstoneControllable;
-import supersymmetry.api.metatileentity.multiblock.SuSyMultiblockAbilities;
+import supersymmetry.api.metatileentity.multiblock.SignalDispatch;
+import supersymmetry.api.rocketry.ICargoInventory;
 import supersymmetry.common.blocks.BlockSuSyMultiblockCasing;
 import supersymmetry.common.blocks.SuSyBlocks;
-import supersymmetry.common.entities.EntityLander;
+import supersymmetry.common.entities.EntityAbstractRocket;
 import supersymmetry.common.metatileentities.multiblockpart.MetaTileEntityComponentRedstoneController;
 
 public class MetaTileEntityLandingPad extends MultiblockWithDisplayBase implements IRedstoneControllable {
@@ -55,14 +56,14 @@ public class MetaTileEntityLandingPad extends MultiblockWithDisplayBase implemen
     protected IItemHandlerModifiable inputInventory;
     protected IItemHandlerModifiable outputInventory;
     protected IEnergyContainer energyContainer;
-    private List<Runnable> signalActions = new ArrayList<>();
+    private final SignalDispatch signals = new SignalDispatch();
     protected boolean extractItems;
 
     public MetaTileEntityLandingPad(ResourceLocation metaTileEntityId) {
         super(metaTileEntityId);
-        signalActions.add(this::toggleExtractItems);
-        signalActions.add(this::launchLander);
-        signalActions.add(this::destroyLander);
+        signals.add(this::toggleExtractItems);
+        signals.add(this::launchLander);
+        signals.add(this::destroyLander);
     }
 
     @Override
@@ -88,7 +89,7 @@ public class MetaTileEntityLandingPad extends MultiblockWithDisplayBase implemen
         super.invalidateStructure();
         this.inputInventory = null;
         this.outputInventory = null;
-        this.energyContainer = null;
+        this.energyContainer = new EnergyContainerList(new ArrayList<>());
     }
 
     @Override
@@ -109,16 +110,15 @@ public class MetaTileEntityLandingPad extends MultiblockWithDisplayBase implemen
 
     @Override
     protected void updateFormedValid() {
-        EntityLander lander = getLander();
+        EntityAbstractRocket lander = getLander();
+        ICargoInventory cargo = (ICargoInventory) lander;
         if (lander != null && energyContainer.changeEnergy(-VA[LV]) == -VA[LV]) {
             if (extractItems) {
-                if (!lander.isEmpty()) {
+                if (!cargo.isEmpty()) {
                     GTTransferUtils.moveInventoryItems(lander.getInventory(), this.outputInventory);
-                    lander.markDirty();
                 }
             } else {
                 GTTransferUtils.moveInventoryItems(this.inputInventory, lander.getInventory());
-                lander.getInventory();
             }
             if (this.isBlockRedstonePowered() && !lander.isCountdownStarted()) {
                 lander.startCountdown(20);
@@ -127,16 +127,22 @@ public class MetaTileEntityLandingPad extends MultiblockWithDisplayBase implemen
     }
 
     protected void launchLander() {
-        EntityLander lander = getLander();
+        EntityAbstractRocket lander = getLander();
         if (lander != null && !getLander().isCountdownStarted()) {
             lander.startCountdown(20);
         }
     }
 
     protected void destroyLander() {
-        EntityLander lander = getLander();
-        if (lander != null && !getLander().isEmpty()) {
-            lander.setDead();
+        EntityAbstractRocket lander = getLander();
+        if (lander != null) {
+            if (lander instanceof ICargoInventory cargo) {
+                if (cargo.isEmpty()) {
+                    lander.setDead();
+                }
+            } else {
+                lander.setDead();
+            }
         }
     }
 
@@ -201,11 +207,12 @@ public class MetaTileEntityLandingPad extends MultiblockWithDisplayBase implemen
                 .where('A', air())
                 .where('S', selfPredicate())
                 .where('C', abilities(MultiblockAbility.IMPORT_ITEMS).setPreviewCount(1)
-                                .or(abilities(MultiblockAbility.EXPORT_ITEMS)).setPreviewCount(1)
-                                .or(abilities(MultiblockAbility.INPUT_ENERGY)).setPreviewCount(1)
-                                .or(abilities(MultiblockAbility.MAINTENANCE_HATCH).setExactLimit(1))
-                                .or(MetaTileEntityComponentRedstoneController.controllerPredicate().setMaxGlobalLimited(2).setPreviewCount(0))
-                                .or(states(getCasingState()).setMinGlobalLimited(58).setPreviewCount(59)))
+                        .or(abilities(MultiblockAbility.EXPORT_ITEMS)).setPreviewCount(1)
+                        .or(abilities(MultiblockAbility.INPUT_ENERGY)).setPreviewCount(1)
+                        .or(abilities(MultiblockAbility.MAINTENANCE_HATCH).setExactLimit(1))
+                        .or(MetaTileEntityComponentRedstoneController.controllerPredicate().setMaxGlobalLimited(2)
+                                .setPreviewCount(0))
+                        .or(states(getCasingState()).setMinGlobalLimited(58).setPreviewCount(59)))
                 .where('P', states(getPadState())).build();
     }
 
@@ -224,9 +231,10 @@ public class MetaTileEntityLandingPad extends MultiblockWithDisplayBase implemen
         return Textures.ASSEMBLER_OVERLAY;
     }
 
-    public EntityLander getLander() {
-        for (EntityLander entity : this.getWorld().getEntitiesWithinAABB(EntityLander.class, this.landingAreaBB)) {
-            if (entity.onGround) {
+    public EntityAbstractRocket getLander() {
+        for (EntityAbstractRocket entity : this.getWorld().getEntitiesWithinAABB(EntityAbstractRocket.class,
+                this.landingAreaBB)) {
+            if (entity.onGround && entity instanceof ICargoInventory) {
                 return entity;
             }
         }
@@ -256,12 +264,7 @@ public class MetaTileEntityLandingPad extends MultiblockWithDisplayBase implemen
     }
 
     @Override
-    public int getSignalCeiling() {
-        return 3;
-    }
-
-    @Override
-    public void pulse(int sig) {
-        this.signalActions.get(sig).run();
+    public SignalDispatch signalDispatch() {
+        return signals;
     }
 }

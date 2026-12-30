@@ -2,6 +2,7 @@ package supersymmetry.common.item;
 
 import static gregtech.common.items.MetaItems.SPRAY_EMPTY;
 import static supersymmetry.common.metatileentities.multi.electric.MetaTileEntityCargoDronePad.*;
+import static supersymmetry.common.metatileentities.storage.MetaTileEntityLockedCrate.BREACH_DURABILITY;
 
 import java.util.Arrays;
 import java.util.Collections;
@@ -21,6 +22,7 @@ import gregtech.api.items.metaitem.*;
 import gregtech.api.items.metaitem.ElectricStats;
 import gregtech.api.items.metaitem.MetaItem.MetaValueItem;
 import gregtech.api.items.metaitem.MetaOreDictItem.OreDictValueItem;
+import gregtech.api.items.metaitem.stats.IItemDurabilityManager;
 import gregtech.api.unification.material.Material;
 import gregtech.api.unification.material.info.MaterialIconSet;
 import gregtech.api.unification.material.registry.MaterialRegistry;
@@ -34,6 +36,9 @@ import supersymmetry.common.blocks.SuSyBlocks;
 import supersymmetry.common.item.armor.SuSyMetaArmor;
 import supersymmetry.common.item.behavior.*;
 import supersymmetry.common.item.behavior.ElectrodeDurabilityManager;
+import supersymmetry.common.warfare.ammunition.PayloadShellBehaviour;
+import supersymmetry.common.warfare.ammunition.WarheadBlueprintBehaviour;
+import supersymmetry.common.warfare.payload.SuSyPayloads;
 
 public class SuSyMetaItems {
 
@@ -49,6 +54,7 @@ public class SuSyMetaItems {
     public static MetaValueItem EARTH_ORBITAL_SCRAP;
     public static MetaValueItem TUNGSTEN_ELECTRODE;
     public static MetaValueItem CODE_BREACHER;
+    public static MetaValueItem CODE_BREACHER_DEV;
     public static MetaValueItem SHAPE_MOLD_TARGET;
     public static MetaValueItem ENTITY_TAGGER;
     public static MetaValueItem FACTION_RADIO;
@@ -57,6 +63,26 @@ public class SuSyMetaItems {
     public static MetaValueItem LOCATION_CARD;
     public static MetaValueItem ELITE_CARGO_DRONE;
     public static MetaValueItem CLAY_GRAPHITE_CRUCIBLE;
+    public static MetaValueItem INTEL_CHIP;
+    public static MetaValueItem INTEL_CHIP_FULL;
+    public static MetaValueItem ENTITY_PROMOTER;
+    public static MetaValueItem HYPER_DEFOLIANT;
+    public static MetaValueItem SKYWATCH_CHIP;
+
+    public static MetaValueItem WARHEAD_BLUEPRINT;
+
+    public static MetaValueItem ARTILLERY_SHELL_50MM;
+    public static MetaValueItem ARTILLERY_SHELL_380MM;
+
+    public static MetaValueItem BOMB_SHELL_100MM;
+    public static MetaValueItem BOMB_SHELL_200MM;
+    public static MetaValueItem BOMB_SHELL_400MM;
+    public static MetaValueItem BOMB_SHELL_1000MM;
+
+    public static MetaValueItem IMPACT_FUZE;
+    public static MetaValueItem DISTANCE_FUZE;
+    public static MetaValueItem ALTITUDE_FUZE;
+    public static MetaValueItem DELAYED_FUZE;
 
     public static MetaValueItem DATA_CARD;
     public static MetaValueItem DATA_CARD_ACTIVE;
@@ -145,7 +171,12 @@ public class SuSyMetaItems {
         RESTRICTIVE_FILTER = metaItem.addItem(6, "restrictive_filter");
         EARTH_ORBITAL_SCRAP = metaItem.addItem(7, "orbital.scrap.earth").setMaxStackSize(8);
 
-        CODE_BREACHER = metaItem.addItem(8, "code_breacher").setMaxStackSize(1);
+        CODE_BREACHER = metaItem.addItem(8, "code_breacher").setMaxStackSize(1)
+                .addComponents((IItemDurabilityManager) itemStack -> {
+                    int uses = itemStack.hasTagCompound() ? itemStack.getTagCompound().getInteger("Uses") : 0;
+                    return (double) (BREACH_DURABILITY - uses) / BREACH_DURABILITY;
+                });
+
         ENTITY_TAGGER = metaItem.addItem(9, "entity_tagger").setMaxStackSize(1);
 
         FACTION_RADIO = metaItem.addItem(10, "faction_radio").setMaxStackSize(1)
@@ -167,7 +198,7 @@ public class SuSyMetaItems {
         ROCKET_CONFIGURER = metaItem.addItem(15, "rocket_configurer").setMaxStackSize(1)
                 .addComponents(new RocketConfigBehavior());
 
-        // Free ID
+        CODE_BREACHER_DEV = metaItem.addItem(16, "code_breacher_dev").setMaxStackSize(1);
 
         SHAPE_MOLD_TARGET = metaItem.addItem(17, "shape.mold.target");
 
@@ -193,6 +224,39 @@ public class SuSyMetaItems {
 
         AIRLOCK = metaItem.addItem(25, "airlock")
                 .addComponents(new AirlockBehavior(SuSyBlocks.AIRLOCK_DOOR));
+
+        ENTITY_PROMOTER = metaItem.addItem(26, "entity_promoter").setMaxStackSize(1);
+
+        INTEL_CHIP = metaItem.addItem(27, "intel_chip").setMaxStackSize(1)
+                .addComponents(IntelChipBehaviour.INSTANCE);
+
+        INTEL_CHIP_FULL = metaItem.addItem(28, "intel_chip_full")
+                .addComponents(IntelChipFullBehaviour.INSTANCE);
+        HYPER_DEFOLIANT = metaItem.addItem(29, "hyper_defoliant")
+                .addComponents(new HyperDefoliantBehavior());
+        SKYWATCH_CHIP = metaItem.addItem(30, "skywatch_chip").setMaxStackSize(1)
+                .addComponents(SkywatchChipBehaviour.INSTANCE);
+
+        WARHEAD_BLUEPRINT = metaItem.addItem(31, "blueprint.warhead").addComponents(new WarheadBlueprintBehaviour());
+
+        IMPACT_FUZE = metaItem.addItem(32, "fuze.impact").setMaxStackSize(64);
+        DISTANCE_FUZE = metaItem.addItem(33, "fuze.distance").setMaxStackSize(64);
+        ALTITUDE_FUZE = metaItem.addItem(34, "fuze.altitude").setMaxStackSize(64);
+        DELAYED_FUZE = metaItem.addItem(35, "fuze.delayed").setMaxStackSize(64);
+
+        ARTILLERY_SHELL_50MM = metaItem.addItem(36, "shell.artillery.50mm").setMaxStackSize(64)
+                .addComponents(new PayloadShellBehaviour(SuSyPayloads.ARTILLERY_SHELL_50MM));
+        ARTILLERY_SHELL_380MM = metaItem.addItem(37, "shell.artillery.380mm").setMaxStackSize(1)
+                .addComponents(new PayloadShellBehaviour(SuSyPayloads.ARTILLERY_SHELL_380MM));
+
+        BOMB_SHELL_100MM = metaItem.addItem(38, "shell.bomb.100mm").setMaxStackSize(32)
+                .addComponents(new PayloadShellBehaviour(SuSyPayloads.BOMB_SHELL_100MM));
+        BOMB_SHELL_200MM = metaItem.addItem(39, "shell.bomb.200mm").setMaxStackSize(16)
+                .addComponents(new PayloadShellBehaviour(SuSyPayloads.BOMB_SHELL_200MM));
+        BOMB_SHELL_400MM = metaItem.addItem(40, "shell.bomb.400mm").setMaxStackSize(8)
+                .addComponents(new PayloadShellBehaviour(SuSyPayloads.BOMB_SHELL_400MM));
+        BOMB_SHELL_1000MM = metaItem.addItem(41, "shell.bomb.1000mm").setMaxStackSize(1)
+                .addComponents(new PayloadShellBehaviour(SuSyPayloads.BOMB_SHELL_1000MM));
     }
 
     private static void addExtraBehaviours() {

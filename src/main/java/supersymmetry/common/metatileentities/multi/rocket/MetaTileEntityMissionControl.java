@@ -1,12 +1,16 @@
 package supersymmetry.common.metatileentities.multi.rocket;
 
-import java.util.*;
+import java.util.List;
+import java.util.UUID;
 
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.ResourceLocation;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.text.ITextComponent;
 import net.minecraft.util.text.TextComponentString;
+import net.minecraft.util.text.TextComponentTranslation;
 import net.minecraft.world.WorldServer;
 
 import org.jetbrains.annotations.NotNull;
@@ -15,6 +19,7 @@ import gregtech.api.capability.IDataStickIntractable;
 import gregtech.api.gui.GuiTextures;
 import gregtech.api.gui.ModularUI;
 import gregtech.api.gui.widgets.AdvancedTextWidget;
+import gregtech.api.gui.widgets.LabelWidget;
 import gregtech.api.metatileentity.MetaTileEntity;
 import gregtech.api.metatileentity.interfaces.IGregTechTileEntity;
 import gregtech.api.metatileentity.multiblock.IMultiblockPart;
@@ -26,178 +31,22 @@ import gregtech.client.renderer.ICubeRenderer;
 import gregtech.client.renderer.texture.Textures;
 import gregtech.common.blocks.BlockMetalCasing;
 import gregtech.common.blocks.MetaBlocks;
-import supersymmetry.api.rocketry.fuels.RocketFuelEntry;
-import supersymmetry.api.rocketry.rockets.RocketStage;
 import supersymmetry.api.space.Planetoid;
-import supersymmetry.common.entities.EntityAbstractRocket;
 import supersymmetry.common.entities.EntityBlueprintRocket;
-import supersymmetry.common.entities.EntityEarthLandingSystem;
-import supersymmetry.common.entities.EntityLander;
 import supersymmetry.common.mui.widget.ConditionalWidget;
 import supersymmetry.common.rocketry.RocketConfiguration.*;
 import supersymmetry.common.rocketry.SuccessCalculation.LaunchResult;
-import supersymmetry.common.rocketry.rockets.SimpleStagedRocketBlueprint;
-
-import static supersymmetry.SuSyValues.GRAVITATIONAL_CONSTANT;
-import static supersymmetry.api.rocketry.NozzleFlow.GAS_CONSTANT;
-import static supersymmetry.api.space.CelestialObjects.*;
 
 public class MetaTileEntityMissionControl extends MultiblockWithDisplayBase implements IDataStickIntractable {
 
-    private static final List<MetaTileEntityMissionControl> MISSION_CONTROLS = new ArrayList<>();
     private UUID selectedRocketUuid;
-    private EntityBlueprintRocket selectedRocket = null;
-    private EntityAbstractRocket selectedLander = null;
-
-    // private MetaTileEntityGroundStation groundStation;
-    private final Map<Integer, String> dimensionNames = Map.of(
-            0, "Earth",
-            800, "Moon");
-    // Rocket Stat Simulation
-    double[] prevMotion = {0, 0, 0};
-
-    double turnAltitude;
-    int time; // in ticks
-    double dryMass;
-    double fuelMass;
-    LinkedHashMap<RocketStage, Double> activeStages = new LinkedHashMap<>(); // stage, remaining fuel mass
-    LinkedHashMap<RocketStage, Double> remainingStages = new LinkedHashMap<>();
-    // don't forget to populate them
-    double speed;
-    double altitude;
-    double headingAngle;
-    double dragCoeff;
-    double vertThrust;
-    double horiThrust;
-    double totalThrust;
-    double acceleration; // per tick
-
-    List<Double> stageSepAltitudes = new ArrayList<>();
-    List<Double> stageSepTimes = new ArrayList<>();
-
-    double cargoMass;
-    RocketFuelEntry fuel;
-    Planetoid planet;
-    boolean launching = false;
 
     public MetaTileEntityMissionControl(ResourceLocation metaTileEntityId) {
         super(metaTileEntityId);
-        MISSION_CONTROLS.add(this);
     }
 
     @Override
-    protected void updateFormedValid() {
-        SimpleStagedRocketBlueprint selectedRocketBlueprint = null;
-
-        if (selectedRocket != null)  {
-            selectedRocketBlueprint = (SimpleStagedRocketBlueprint) selectedRocket.getBlueprint();
-        } else {
-            launching = false;
-        }
-
-        if (!launching) {
-            if (selectedRocket != null && selectedRocketBlueprint != null && selectedRocket.isLaunched()) {
-                launching = true;
-
-                NBTTagCompound rocketnbt = selectedRocket.getEntityData();
-                NBTTagCompound configTag = rocketnbt.getCompoundTag(EntityAbstractRocket.ROCKET_CONFIG_KEY);
-                turnAltitude = configTag.getFloat("turn_altitude") * 1000;
-                time = 0;
-                cargoMass = selectedRocket.getCargoMass();
-                dryMass = cargoMass;
-                fuelMass = 0;
-                fuel = selectedRocket.getFuel();
-
-                planet = Planetoid.PLANETOIDS.inverse().get(selectedRocket.world.provider.getDimension());
-
-                if (planet == null) {
-                    launching = false;
-                    return;
-                }
-
-                for (RocketStage stage : selectedRocketBlueprint.stages) {
-                    remainingStages.put(stage, stage.getFuelCapacity() * fuel.getDensity());
-                    dryMass += stage.getMass();
-                    fuelMass += stage.getFuelCapacity() * fuel.getDensity();
-                }
-
-                dragCoeff = selectedRocketBlueprint.getMaxRadius() / selectedRocketBlueprint.getHeight() + selectedRocketBlueprint.getTotalRadiusMismatch() / 200;
-                speed = 0;
-            } else if (selectedRocket != null) {
-                fuelMass = selectedRocket.getFuelVolume() * selectedRocket.getFuel().getDensity();
-                cargoMass = selectedRocket.getCargoMass();
-            }
-        } else {
-            if (planet == null || fuel == null || selectedRocketBlueprint == null) {
-                launching = false;
-            } else if (!remainingStages.isEmpty() ||
-                    (!activeStages.isEmpty() && activeStages.firstEntry().getKey().getComponentCount("engine") > 0)) {
-                // ignite stages when previous ones have burned out
-                if (activeStages.isEmpty()) {
-                    Map.Entry<RocketStage, Double> entry = remainingStages.pollFirstEntry();
-                    activeStages.put(entry.getKey(), entry.getValue());
-                }
-                // I'm assuming all parallel-burning stages are going to be called "boosters" in the future
-                if (activeStages.size() == 1 && activeStages.firstEntry().getKey().name.equals("boosters")) {
-                    Map.Entry<RocketStage, Double> entry = remainingStages.pollFirstEntry();
-                    activeStages.put(entry.getKey(), entry.getValue());
-                }
-
-                double currentThrust = 0;
-                double gravitationalForce = 0;
-                double dragForce = 0;
-                double currentMass = cargoMass;
-                List<Map.Entry<RocketStage, Double>> stagesToRemove = new ArrayList<>();
-                for (Map.Entry<RocketStage, Double> currentStage : activeStages.entrySet()) {
-                    currentThrust += currentStage.getKey().getThrust(fuel, "engine",
-                            planet.getPressureFromAltitude(altitude));
-                    currentStage.setValue(currentStage.getValue() - currentStage.getKey().getFuelThroughput("engine") / 20.0);
-                    currentMass += currentStage.getKey().getMass() + currentStage.getValue();
-                    if (currentStage.getValue() <= 0) {
-                        stagesToRemove.add(currentStage);
-                        stageSepAltitudes.add(altitude);
-                        stageSepTimes.add((double) time / 20.0); // in seconds
-                    }
-
-                }
-                for (Map.Entry<RocketStage, Double> stage : stagesToRemove) {
-                    activeStages.remove(stage.getKey());
-                }
-
-                for (Map.Entry<RocketStage, Double> remainingStage : remainingStages.entrySet()) {
-                    currentMass += remainingStage.getKey().getMass() + remainingStage.getValue();
-                }
-                gravitationalForce = GRAVITATIONAL_CONSTANT * (currentMass * planet.getMass() * EARTH_MASS) /
-                        (Math.pow((planet.getRadius() * EARTH_RADIUS + altitude), 2));
-                double atmosphereDensity = planet.getAtmosphereMolarMass() * planet.getPressureFromAltitude(altitude) /
-                        (GAS_CONSTANT * planet.getGroundTemperature()); // this ignores temperature change with altitude,
-                // but calculating that isn't easily possible :(
-
-                // https://en.wikipedia.org/wiki/Drag_equation
-                dragForce = 0.5 * atmosphereDensity * speed * speed * dragCoeff * selectedRocketBlueprint.getMaxRadius() *
-                        selectedRocketBlueprint.getMaxRadius() * Math.PI;
-                // this doesn't take into account stage separation, but after the first stage separates drag is already
-                // fairly miniscule
-                dragForce = (dragForce > 10000 ? dragForce : 0); // ignore drag if it's small
-                vertThrust = currentThrust * Math.cos(headingAngle);
-                horiThrust = currentThrust * Math.sin(headingAngle);
-                totalThrust = Math.sqrt(Math.pow(vertThrust, 2) + Math.pow(horiThrust, 2));
-
-                fuelMass -= (totalThrust / (fuel.getSpecificImpulse() * 9.807)) * 0.05;
-
-                acceleration = Math.sqrt(Math.pow(selectedRocket.motionX - prevMotion[0], 2) + Math.pow(selectedRocket.motionY - prevMotion[1], 2) + Math.pow(selectedRocket.motionZ - prevMotion[2], 2));
-                prevMotion = new double[]{selectedRocket.motionX, selectedRocket.motionY, selectedRocket.motionZ};
-
-                headingAngle = Math.asin(
-                        horiThrust / Math.sqrt(horiThrust * horiThrust + Math.pow(vertThrust - gravitationalForce, 2)));
-                // Gravity turn maneuver (this should consume a little thrust but idc)
-                if (headingAngle == 0 && selectedRocket.getPosition().getY() > turnAltitude) {
-                    headingAngle = Math.PI / 72.0; // 2.5 degrees
-                }
-                time++;
-            }
-        }
-    }
+    protected void updateFormedValid() {}
 
     @Override
     protected @NotNull BlockPattern createStructurePattern() {
@@ -237,9 +86,8 @@ public class MetaTileEntityMissionControl extends MultiblockWithDisplayBase impl
     @Override
     public void readFromNBT(NBTTagCompound data) {
         super.readFromNBT(data);
-        UUID rocketUuid = data.getUniqueId("RocketUUID");
-        if (rocketUuid != null) {
-            selectedRocketUuid = rocketUuid;
+        if (data.hasUniqueId("RocketUUID")) {
+            selectedRocketUuid = data.getUniqueId("RocketUUID");
         }
     }
 
@@ -250,10 +98,32 @@ public class MetaTileEntityMissionControl extends MultiblockWithDisplayBase impl
             return;
         }
 
-        UUID rocketUuid = tag.getUniqueId("RocketUUID");
-        if (rocketUuid != null) {
-            this.selectedRocketUuid = rocketUuid;
-            getRocket();
+        // Not Focus Rn
+        /*
+         * String metaName = tag.getString("MetaTileEntity");
+         * if (metaName == null || !metaName.equals("susy:ground_station")) {
+         * return;
+         * }
+         * if (tag.getInteger("Dimension") != this.getWorld().provider.getDimension()) {
+         * return;
+         * }
+         * 
+         * int[] pos = tag.getIntArray("Position");
+         * BlockPos blockPos = new BlockPos(pos[0], pos[1], pos[2]);
+         * 
+         * TileEntity tileEntity = this.getWorld().getTileEntity(blockPos);
+         * if (!(tileEntity instanceof IGregTechTileEntity gtTileEntity)) {
+         * return;
+         * }
+         * if (!(gtTileEntity.getMetaTileEntity() instanceof MetaTileEntityGroundStation groundStation)) {
+         * return;
+         * }
+         * 
+         * this.groundStation = groundStation;
+         */
+
+        if (tag.hasUniqueId("RocketUUID")) {
+            this.selectedRocketUuid = tag.getUniqueId("RocketUUID");
         }
     }
 
@@ -262,39 +132,22 @@ public class MetaTileEntityMissionControl extends MultiblockWithDisplayBase impl
         return false;
     }
 
-    private void getRocket() {
+    private static ITextComponent dimensionName(int dimension) {
+        Planetoid planetoid = Planetoid.PLANETOIDS.inverse().get(dimension);
+        return planetoid == null ? new TextComponentString(String.valueOf(dimension)) :
+                new TextComponentTranslation(planetoid.getTranslationKey());
+    }
 
+    private EntityBlueprintRocket getRocket() {
         if (this.selectedRocketUuid == null) {
-            this.selectedRocket = null;
+            return null;
         }
 
         if (!(this.getWorld() instanceof WorldServer worldServer)) {
-            return;
+            return null;
         }
-        this.selectedRocket = (EntityBlueprintRocket) worldServer.getEntityFromUuid(this.selectedRocketUuid);
-    }
-
-    private String formatSI(double number) {
-        if (number > 1000000) {
-            return String.format("%.2f M", number / 1000000);
-        } else if (number > 1000) {
-            return String.format("%.2f k", number / 1000);
-        }
-        return String.format("%.2f ", number);
-    }
-
-    public static void notifyLanderSpawned(EntityAbstractRocket rocket, EntityAbstractRocket dropPod) {
-        UUID rocketUuid = rocket.getUniqueID();
-        for (MetaTileEntityMissionControl missionControl : MISSION_CONTROLS) {
-            if (missionControl.selectedRocketUuid.equals(rocketUuid)) {
-                missionControl.spawnedLander(dropPod);
-            }
-        }
-    }
-
-    void spawnedLander(EntityAbstractRocket dropPod) {
-        this.selectedRocketUuid = dropPod.getUniqueID();
-        this.selectedLander = dropPod;
+        return worldServer.getEntityFromUuid(this.selectedRocketUuid) instanceof EntityBlueprintRocket rocket ?
+                rocket : null;
     }
 
     @Override
@@ -304,7 +157,7 @@ public class MetaTileEntityMissionControl extends MultiblockWithDisplayBase impl
 
     private ModularUI.Builder createGUITemplate(EntityPlayer entityPlayer) {
         int width = 320;
-        int height = 240;
+        int height = 210;
 
         ModularUI.Builder builder = ModularUI.builder(GuiTextures.BACKGROUND, width, height);
         builder.image(4, 4, width - 8, height - 8, GuiTextures.DISPLAY);
@@ -314,29 +167,29 @@ public class MetaTileEntityMissionControl extends MultiblockWithDisplayBase impl
 
         // TODO: switch to lang
         mainGroup.addWidget(new AdvancedTextWidget(4, 4, (l) -> {
-            if (selectedRocket != null) {
-                l.add(new TextComponentString("Selected Rocket: " + selectedRocket.getName()));
-            } else if (selectedLander != null) {
-                l.add(new TextComponentString("Selected Rocket: " + selectedLander.getName()));
+            var rocket = getRocket();
+            if (rocket != null) {
+                l.add(new TextComponentString("Selected Rocket: " + rocket.getName()));
             } else {
                 l.add(new TextComponentString("No Rocket Selected"));
             }
         }, 0xe38a0e));
-        mainGroup.addWidget(new AdvancedTextWidget(4, 16, (l) -> {
-            if (selectedRocket != null) {
-                if (selectedRocket.isLaunched()) {
-                    if (selectedRocket.posY == selectedRocket.prevPosY) {
-                        LaunchResult result = selectedRocket.getLaunchResult();
+        mainGroup.addWidget(new AdvancedTextWidget(4, 8 + 8, (l) -> {
+            var rocket = getRocket();
+            if (rocket != null) {
+                if (rocket.isLaunched()) {
+                    if (rocket.posY == rocket.prevPosY) {
+                        LaunchResult result = rocket.getLaunchResult();
                         if (result == LaunchResult.CRASHES) {
-                            l.add(new TextComponentString("Launch Status: Crashed, Position: " +
-                                    selectedRocket.getCrashPosition().toString()));
+                            BlockPos crash = rocket.getCrashPosition();
+                            l.add(new TextComponentString("Launch Status: Crashed" +
+                                    (crash == null ? "" : ", Position: " + crash)));
                         } else if (result == LaunchResult.EXPLODES) {
                             l.add(new TextComponentString("Launch Status: Exploded"));
                         } else {
-                            l.add(new TextComponentString("Launch Status: Unknown, rocket stopped moving up"));
+                            l.add(new TextComponentString("Launch Status: Launching"));
                         }
                     } else {
-                        // TODO: make sure it is actually launching, like not in orbit or smth
                         l.add(new TextComponentString("Launch Status: Launching"));
                     }
                 } else {
@@ -345,58 +198,45 @@ public class MetaTileEntityMissionControl extends MultiblockWithDisplayBase impl
             }
         }, 0xffffff));
 
-        mainGroup.addWidget(new AdvancedTextWidget(4, 28, (l) -> {
-            if (selectedRocket != null) {
-                l.add(new TextComponentString("Fuel: " + String.format("%,.2f", fuelMass / 1000) + " tonnes Cargo: " + formatSI(cargoMass * 1000) + "kg"));
+        mainGroup.addWidget(new AdvancedTextWidget(4, 16 + 24, (l) -> {
+            var rocket = getRocket();
+            if (rocket != null) {
+                l.add(new TextComponentString("Cargo: " + rocket.getCargoMass() + " kg"));
             }
         }, 0xffffff));
-        mainGroup.addWidget(new AdvancedTextWidget(4, 40, (l) -> {
-            if (selectedRocket != null) {
-                l.add(new TextComponentString("Altitude: " + formatSI(selectedRocket.getPosition().getY()) + "m Heading Angle: " + Math.round(Math.toDegrees(headingAngle)) + "°"));
+        mainGroup.addWidget(new AdvancedTextWidget((width - 8) / 3, 12 + 16, (l) -> {
+            var rocket = getRocket();
+            if (rocket != null) {
+                l.add(new TextComponentString("Height: " + rocket.getPosition().getY() + " m"));
             }
         }, 0xffffff));
-
-        mainGroup.addWidget(new AdvancedTextWidget(4, 52, (l) -> {
-            if (selectedRocket != null) {
-                double totalVelocity = Math.sqrt(Math.pow(selectedRocket.motionX, 2) + Math.pow(selectedRocket.motionY, 2) + Math.pow(selectedRocket.motionZ, 2));
-                l.add(new TextComponentString("Velocity: " + formatSI(totalVelocity) + "ms⁻¹ Acceleration: " + formatSI(acceleration) + "ms⁻²"));
+        mainGroup.addWidget(new AdvancedTextWidget((width - 8) / 3, 16 + 24, (l) -> {
+            var rocket = getRocket();
+            if (rocket != null) {
+                double totalVelocity = Math.sqrt(Math.pow(rocket.motionX, 2) +
+                        Math.pow(rocket.motionY, 2) + Math.pow(rocket.motionZ, 2));
+                l.add(new TextComponentString("Velocity: " + Math.round(totalVelocity * 20) + " m/s"));
             }
         }, 0xffffff));
-
-        mainGroup.addWidget(new AdvancedTextWidget(4, 64, (l) -> {
-            if (selectedRocket != null) {
-                l.add(new TextComponentString("Thrust: " + formatSI(totalThrust) + "N"));
-            }
-        }, 0xffffff));
-
-        mainGroup.addWidget(new AdvancedTextWidget(4, 76, (l) -> {
-            if (selectedRocket != null) {
-                if (selectedRocket.hasActed()) {
+        mainGroup.addWidget(new AdvancedTextWidget(4, 20 + 32, (l) -> {
+            var rocket = getRocket();
+            if (rocket != null) {
+                if (rocket.hasActed()) {
                     l.add(new TextComponentString("Action Status: Has acted"));
                 } else {
                     l.add(new TextComponentString("Action Status: Waiting to act"));
                 }
             }
         }, 0xffffff));
-        mainGroup.addWidget(new AdvancedTextWidget((width - 8) / 2, 76, (l) -> {
-            if (selectedRocket != null) {
-                l.add(new TextComponentString("Current Dimension: Earth"));
-            } else if (selectedLander != null) {
-                if (selectedLander instanceof EntityLander) {
-                    l.add(new TextComponentString("Current Dimension: Moon"));
-                } else if (selectedLander instanceof EntityEarthLandingSystem) {
-                    l.add(new TextComponentString("Current Dimension: Earth"));
-                }
-            }
-        }, 0xffffff));
-
-        mainGroup.addWidget(new AdvancedTextWidget(4, 100, (l) -> {
-            if (selectedRocket != null) {
-                List<MissionConfiguration> missions = selectedRocket.getRocketConfiguration().getMissions();
+        mainGroup.addWidget(new AdvancedTextWidget(4, 24 + 40, (l) -> {
+            var rocket = getRocket();
+            if (rocket != null) {
+                List<MissionConfiguration> missions = rocket.getRocketConfiguration().getMissions();
                 for (int i = 0; i < missions.size(); i++) {
                     MissionConfiguration mission = missions.get(i);
-                    l.add(new TextComponentString("Mission " + (i + 1) + ": " + dimensionNames.get(mission.dimension) +
-                            ", " + mission.destinationType.name()));
+                    l.add(new TextComponentString("Mission " + (i + 1) + ": "));
+                    l.add(dimensionName(mission.dimension));
+                    l.add(new TextComponentString(", " + mission.destinationType.name()));
                 }
                 if (missions.isEmpty()) {
                     l.add(new TextComponentString("No missions"));
@@ -404,14 +244,17 @@ public class MetaTileEntityMissionControl extends MultiblockWithDisplayBase impl
             }
         }, 0xffffff));
 
-        /*// Debug stuff
+        // Debug stuff
         mainGroup.addWidget(new LabelWidget(4, 32 + 64, "[DEBUG]", 0xff0000));
         mainGroup.addWidget(new AdvancedTextWidget(4, 36 + 72, (l) -> {
-            if (selectedRocket != null) {
-                l.add(new TextComponentString("Launch Result: " + selectedRocket.getLaunchResult()));
+            var rocket = getRocket();
+            if (rocket != null) {
+                l.add(new TextComponentString("Launch Result: " + rocket.getLaunchResult()));
             }
-        }, 0xff9999));*/
+        }, 0xff9999));
+
         builder.widget(mainGroup);
+
         return builder;
     }
 }

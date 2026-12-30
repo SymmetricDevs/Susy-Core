@@ -45,7 +45,6 @@ import com.cleanroommc.modularui.widgets.slot.ItemSlot;
 import com.cleanroommc.modularui.widgets.slot.ModularSlot;
 import com.cleanroommc.modularui.widgets.slot.SlotGroup;
 
-import gregtech.api.GTValues;
 import gregtech.api.GregTechAPI;
 import gregtech.modules.ModuleManager;
 import io.netty.buffer.ByteBuf;
@@ -56,8 +55,6 @@ import supersymmetry.api.rocketry.ICargoInventory;
 import supersymmetry.api.rocketry.fuels.RocketFuelEntry;
 import supersymmetry.api.util.SuSyUtility;
 import supersymmetry.client.audio.MovingSoundDropPod;
-import supersymmetry.client.renderer.particles.SusyParticleFlame;
-import supersymmetry.client.renderer.particles.SusyParticleSmoke;
 import supersymmetry.common.network.CPacketRocketInteract;
 import supersymmetry.common.rocketry.instruments.InstrumentLander;
 import supersymmetry.integration.baubles.BaublesModule;
@@ -167,7 +164,7 @@ public class EntityEarthLandingSystem extends EntityAbstractRocket
     protected void act() {}
 
     @Override
-    protected boolean canStartCountdown() {
+    public boolean canStartCountdown() {
         if (InstrumentLander.getNextLanderConfig(this.getRocketConfiguration()) == null) {
             sendMessageToPassengers(new TextComponentTranslation("susy.rocket.msg.not_configured"));
             if (cargo.isEmpty()) {
@@ -236,9 +233,6 @@ public class EntityEarthLandingSystem extends EntityAbstractRocket
     protected void removePassenger(@NotNull Entity passenger) {
         if (this.canPlayerDismount()) {
             super.removePassenger(passenger);
-            if (passenger instanceof EntityLiving living) {
-                living.setNoAI(false);
-            }
         }
     }
 
@@ -498,7 +492,10 @@ public class EntityEarthLandingSystem extends EntityAbstractRocket
             GuiFactories.entity().open(player, this);
             return true;
         }
-        player.startRiding(this);
+        if (!player.isRidingSameEntity(this)) {
+            player.startRiding(this);
+            return true;
+        }
         return false;
     }
 

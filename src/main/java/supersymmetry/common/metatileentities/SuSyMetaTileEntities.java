@@ -24,6 +24,7 @@ import gregtech.common.blocks.BlockTurbineCasing;
 import gregtech.common.blocks.MetaBlocks;
 import gregtech.common.metatileentities.multi.multiblockpart.MetaTileEntityEnergyHatch;
 import gregtech.common.metatileentities.multi.multiblockpart.MetaTileEntityMultiFluidHatch;
+import gregtech.common.metatileentities.multi.multiblockpart.MetaTileEntityMultiblockPart;
 import gregtech.common.metatileentities.multi.multiblockpart.MetaTileEntitySubstationEnergyHatch;
 import gregtech.common.metatileentities.storage.MetaTileEntityCrate;
 import gregtech.common.metatileentities.storage.MetaTileEntityDrum;
@@ -40,6 +41,7 @@ import supersymmetry.api.util.SuSyUtility;
 import supersymmetry.client.renderer.textures.SusyTextures;
 import supersymmetry.common.blocks.BlockTurbineRotor;
 import supersymmetry.common.blocks.SuSyBlocks;
+import supersymmetry.common.metatileentities.creative.MetaTileEntityCreativeParticleSource;
 import supersymmetry.common.metatileentities.logistics.MetaTileEntityBridge;
 import supersymmetry.common.metatileentities.logistics.MetaTileEntityExtender;
 import supersymmetry.common.metatileentities.multi.electric.*;
@@ -54,6 +56,12 @@ import supersymmetry.common.metatileentities.multi.steam.MetaTileEntitySuSyLarge
 import supersymmetry.common.metatileentities.multi.steam.MetaTileEntitySuSyLargeHammer;
 import supersymmetry.common.metatileentities.multi.steam.MetaTileEntitySuSyLogWasher;
 import supersymmetry.common.metatileentities.multi.steam.SuSyBoilerType;
+import supersymmetry.common.metatileentities.multi.tank.MetaTileEntitySuSyMultiblockTank;
+import supersymmetry.common.metatileentities.multi.tank.MetaTileEntitySuSyTankValve;
+import supersymmetry.common.metatileentities.multi.tank.SuSyTankType;
+import supersymmetry.common.metatileentities.multi.warfare.MetaTileEntityArtillery;
+import supersymmetry.common.metatileentities.multi.warfare.MetaTileEntityIronCurtain;
+import supersymmetry.common.metatileentities.multi.warfare.MetaTileEntityWarheadWorkshop;
 import supersymmetry.common.metatileentities.multiblockpart.*;
 import supersymmetry.common.metatileentities.multiblockpart.active.MetaTileEntityActiveMuffler;
 import supersymmetry.common.metatileentities.single.active.MetaTileEntityFluidActiveCasing;
@@ -272,6 +280,11 @@ public class SuSyMetaTileEntities {
     public static MetaTileEntityMetallurgicalConverter METALLURGICAL_CONVERTER;
 
     public static MetaTileEntityInjectionMolder INJECTION_MOLDER;
+    public static MetaTileEntityLargeBatchReactor LARGE_BATCH_REACTOR;
+    public static MetaTileEntityLargeContinuousStirredTankReactor LARGE_CONTINUOUS_STIRRED_TANK_REACTOR;
+    public static MetaTileEntityLargeFixedBedReactor LARGE_FIXED_BED_REACTOR;
+    public static MetaTileEntityLargeTrickleBedReactor LARGE_TRICKLE_BED_REACTOR;
+    public static MetaTileEntityLargeBubbleColumnReactor LARGE_BUBBLE_COLUMN_REACTOR;
 
     // public static BlockStockDetector STOCK_DETECTOR;
     public static MetaTileEntityStockFluidExchanger STOCK_FLUID_EXCHANGER;
@@ -308,6 +321,21 @@ public class SuSyMetaTileEntities {
     public static SuSyLiquidBoiler STEAM_BOILER_LIQUID_BRONZE;
     public static SuSyLiquidBoiler STEAM_BOILER_LIQUID_STEEL;
 
+    // SUSY's tanks
+    public static MetaTileEntitySuSyMultiblockTank WOOD_TANK_CONTROLLER;
+    public static MetaTileEntitySuSyMultiblockTank STEEL_TANK_CONTROLLER;
+    public static MetaTileEntitySuSyMultiblockTank MONEL_TANK_CONTROLLER;
+    public static MetaTileEntitySuSyMultiblockTank STAINLESS_STEEL_TANK_CONTROLLER;
+    public static MetaTileEntitySuSyMultiblockTank TITANIUM_TANK_CONTROLLER;
+    public static MetaTileEntitySuSyMultiblockTank TUNGSTEN_STEEL_TANK_CONTROLLER;
+
+    public static MetaTileEntityMultiblockPart WOOD_TANK_VALVES;
+    public static MetaTileEntityMultiblockPart STEEL_TANK_VALVES;
+    public static MetaTileEntityMultiblockPart MONEL_TANK_VALVES;
+    public static MetaTileEntitySuSyTankValve STAINLESS_STEEL_TANK_VALVES;
+    public static MetaTileEntitySuSyTankValve TITANIUM_TANK_VALVES;
+    public static MetaTileEntitySuSyTankValve TUNGSTEN_STEEL_TANK_VALVES;
+
     // Generators
     public static MetaTileEntityFuelCell[] FUEL_CELL = new MetaTileEntityFuelCell[2];
     public static SuSyMetaTileEntitySingleCombustion[] COMBUSTION_GENERATOR = new SuSyMetaTileEntitySingleCombustion[3];
@@ -337,6 +365,26 @@ public class SuSyMetaTileEntities {
     public static MetaTileEntityLunarLaunchComplex LUNAR_LAUNCH_COMPLEX;
     public static SimpleMachineMetaTileEntity[] SIMPLE_CONDENSER;
 
+    public static SimpleMachineMetaTileEntity[] REACTIVE_ION_ETCHER;
+    public static SimpleMachineMetaTileEntity[] PLASMA_ASHER;
+    public static SimpleMachineMetaTileEntity[] WIRE_BONDER;
+    public static SimpleMachineMetaTileEntity[] RESIST_PROCESSOR;
+
+    public static MetaTileEntityDefoliator[] DEFOLIATOR = new MetaTileEntityDefoliator[8];
+    public static MetaTileEntityInterferenceDynamo[] INTERFERENCE_DYNAMO = new MetaTileEntityInterferenceDynamo[8];
+    public static MetaTileEntityToxicSpewer[] TOXIC_SPEWER = new MetaTileEntityToxicSpewer[8];
+    public static MetaTileEntityHydrocarbonSaturator[] HYDROCARBON_SATURATOR = new MetaTileEntityHydrocarbonSaturator[8];
+    public static MetaTileEntityDustAgitator[] DUST_AGITATOR = new MetaTileEntityDustAgitator[8];
+    public static MetaTileEntityFederationDropBeacon[] FED_BEACON = new MetaTileEntityFederationDropBeacon[8];
+    public static MetaTileEntityFederationReinforcementBeacon[] FED_REINFORCER = new MetaTileEntityFederationReinforcementBeacon[8];
+
+    // CREATIVE STUFF
+    public static MetaTileEntityCreativeParticleSource CREATIVE_PARTICLE_SOURCE;
+
+    // WARFARE STUFF
+    public static MetaTileEntityIronCurtain IRON_CURTAIN;
+    public static MetaTileEntityArtillery ARTILLERY;
+    public static MetaTileEntityWarheadWorkshop WARHEAD_WORKSHOP;
 
     public static void init() {
         MAGNETIC_REFRIGERATOR = registerMetaTileEntity(14500,
@@ -516,7 +564,7 @@ public class SuSyMetaTileEntities {
         registerSimpleMTE(SPUTTER_DEPOSITION, 12, 14755, "sputter_deposition",
                 SuSyRecipeMaps.SPUTTER_DEPOSITION_RECIPES, SusyTextures.SPUTTER_DEPOSITION_OVERLAY, true,
                 GTUtility.defaultTankSizeFunction);
-        registerSimpleMTE(SCREEN_PRINTER, 3, 19000, "screen_printer", SuSyRecipeMaps.SCREEN_PRINTER,
+        registerSimpleMTE(SCREEN_PRINTER, 12, 19000, "screen_printer", SuSyRecipeMaps.SCREEN_PRINTER,
                 SusyTextures.SCREEN_PRINTER_OVERLAY, true, GTUtility.defaultTankSizeFunction);
         registerSimpleMTE(EVAPORATION_DEPOSITION, 12, 19026, "evaporation_deposition",
                 SuSyRecipeMaps.EVAPORATION_DEPOSITION_RECIPES, SusyTextures.SPUTTER_DEPOSITION_OVERLAY, true,
@@ -744,8 +792,7 @@ public class SuSyMetaTileEntities {
         ROCKET_PROGRAMMER = registerMetaTileEntity(18055,
                 new MetaTileEntityRocketProgrammer(susyId("rocket_programmer")));
 
-        SCRAP_RECYCLER = registerMetaTileEntity(18056, new MetaTileEntityScrapRecycler(susyId("scrap_recycler")));
-        // Free: 18057-8
+        // Free: 18056-8
         MISSION_CONTROL = registerMetaTileEntity(18057, new MetaTileEntityMissionControl(susyId("mission_control")));
         LAUNCH_PAD = registerMetaTileEntity(18059, new MetaTileEntityLaunchPad(susyId("launch_pad")));
         AEROSPACE_FLIGHT_SIMULATOR = registerMetaTileEntity(18060,
@@ -761,7 +808,19 @@ public class SuSyMetaTileEntities {
                 new MetaTileEntityElectricDischargeMachine(susyId("electric_discharge_machine")));
 
         CARGO_DRONE_PAD = registerMetaTileEntity(18112, new MetaTileEntityCargoDronePad(susyId("cargo_drone_pad")));
-        SIMPLE_CONDENSER[0] = registerMetaTileEntity(18113, new MetaTileEntitySimpleCondenser(susyId("simple_condenser")));
+        SIMPLE_CONDENSER[0] = registerMetaTileEntity(18113,
+                new MetaTileEntitySimpleCondenser(susyId("simple_condenser")));
+
+        LARGE_BATCH_REACTOR = registerMetaTileEntity(18114,
+                new MetaTileEntityLargeBatchReactor(susyId("large_batch_reactor")));
+        LARGE_CONTINUOUS_STIRRED_TANK_REACTOR = registerMetaTileEntity(18115,
+                new MetaTileEntityLargeContinuousStirredTankReactor(susyId("large_continuous_stirred_tank_reactor")));
+        LARGE_FIXED_BED_REACTOR = registerMetaTileEntity(18116,
+                new MetaTileEntityLargeFixedBedReactor(susyId("large_fixed_bed_reactor")));
+        LARGE_TRICKLE_BED_REACTOR = registerMetaTileEntity(18117,
+                new MetaTileEntityLargeTrickleBedReactor(susyId("large_trickle_bed_reactor")));
+        LARGE_BUBBLE_COLUMN_REACTOR = registerMetaTileEntity(18118,
+                new MetaTileEntityLargeBubbleColumnReactor(susyId("large_bubble_column_reactor")));
 
         // Locked Loot Crates
         LOCKED_HERMETICALLY_SEALED_CRATE = registerMetaTileEntity(18200,
@@ -860,6 +919,71 @@ public class SuSyMetaTileEntities {
 
         EXTENDED_CHISEL_MAKER = registerMetaTileEntity(18528,
                 new MetaTileEntityExtendedChiselMaker(susyId("extended_chisel_maker")));
+
+        // Tanks
+
+        WOOD_TANK_CONTROLLER = registerMetaTileEntity(18530,
+                new MetaTileEntitySuSyMultiblockTank(susyId("tank.wood"), SuSyTankType.WOOD));
+        STEEL_TANK_CONTROLLER = registerMetaTileEntity(18531,
+                new MetaTileEntitySuSyMultiblockTank(susyId("tank.steel"), SuSyTankType.STEEL));
+        MONEL_TANK_CONTROLLER = registerMetaTileEntity(18532,
+                new MetaTileEntitySuSyMultiblockTank(susyId("tank.monel_400"), SuSyTankType.MONEL));
+        STAINLESS_STEEL_TANK_CONTROLLER = registerMetaTileEntity(18533,
+                new MetaTileEntitySuSyMultiblockTank(susyId("tank.stainless_steel"), SuSyTankType.STAINLESS_STEEL));
+        TITANIUM_TANK_CONTROLLER = registerMetaTileEntity(18534,
+                new MetaTileEntitySuSyMultiblockTank(susyId("tank.titanium"), SuSyTankType.TITANIUM));
+        TUNGSTEN_STEEL_TANK_CONTROLLER = registerMetaTileEntity(18535,
+                new MetaTileEntitySuSyMultiblockTank(susyId("tank.tungsten_steel"), SuSyTankType.TUNGSTEN_STEEL));
+
+        WOOD_TANK_VALVES = gregtech.common.metatileentities.MetaTileEntities.WOODEN_TANK_VALVE;
+        STEEL_TANK_VALVES = gregtech.common.metatileentities.MetaTileEntities.STEEL_TANK_VALVE;
+
+        MONEL_TANK_VALVES = registerMetaTileEntity(18540,
+                new MetaTileEntitySuSyTankValve(susyId("tank_valve.monel_400"), SuSyTankType.MONEL));
+        STAINLESS_STEEL_TANK_VALVES = registerMetaTileEntity(18541,
+                new MetaTileEntitySuSyTankValve(susyId("tank_valve.stainless_steel"), SuSyTankType.STAINLESS_STEEL));
+        TITANIUM_TANK_VALVES = registerMetaTileEntity(18542,
+                new MetaTileEntitySuSyTankValve(susyId("tank_valve.titanium"), SuSyTankType.TITANIUM));
+        TUNGSTEN_STEEL_TANK_VALVES = registerMetaTileEntity(18543,
+                new MetaTileEntitySuSyTankValve(susyId("tank_valve.tungsten_steel"), SuSyTankType.TUNGSTEN_STEEL));
+
+        // Tanks up to 18543
+
+        registerSimpleMTE(REACTIVE_ION_ETCHER, 12, 18544, "reactive_ion_etcher", SuSyRecipeMaps.RIE,
+                SusyTextures.RIE_OVERLAY, true);
+        registerSimpleMTE(RESIST_PROCESSOR, 12, 18557, "resist_processor", SuSyRecipeMaps.RESIST_PROCESSOR,
+                SusyTextures.RESIST_PROCESSOR_OVERLAY, true);
+        registerSimpleMTE(PLASMA_ASHER, 12, 18570, "plasma_asher", SuSyRecipeMaps.PLASMA_ASHER,
+                SusyTextures.PLASMA_ASHER_OVERLAY, true);
+        registerSimpleMTE(WIRE_BONDER, 12, 18583, "wire_bonder", SuSyRecipeMaps.WIRE_BONDING,
+                SusyTextures.WIRE_BONDER_OVERLAY, true);
+
+        // Siege elements: 18600-18700
+        DEFOLIATOR[0] = registerMetaTileEntity(18600,
+                new MetaTileEntityDefoliator(susyId("defoliator.lv"), SusyTextures.DEFOLIATOR_OVERLAY, 1));
+        INTERFERENCE_DYNAMO[0] = registerMetaTileEntity(18610,
+                new MetaTileEntityInterferenceDynamo(susyId("interference_dynamo.lv"),
+                        SusyTextures.INTERFERENCE_DYNAMO_OVERLAY, 1));
+        TOXIC_SPEWER[0] = registerMetaTileEntity(18620,
+                new MetaTileEntityToxicSpewer(susyId("toxic_spewer.lv"), SusyTextures.TOXIC_SPEWER_OVERLAY, 1));
+        HYDROCARBON_SATURATOR[0] = registerMetaTileEntity(18630,
+                new MetaTileEntityHydrocarbonSaturator(susyId("hydrocarbon_saturator.lv"),
+                        SusyTextures.HYDROCARBON_SATURATOR_OVERLAY, 1));
+        DUST_AGITATOR[0] = registerMetaTileEntity(18640,
+                new MetaTileEntityDustAgitator(susyId("dust_agitator.lv"), SusyTextures.DUST_AGITATOR_OVERLAY, 1));
+        FED_BEACON[0] = registerMetaTileEntity(18650,
+                new MetaTileEntityFederationDropBeacon(susyId("fed_beacon.lv"), SusyTextures.FEDERATION_DROP_OVERLAY,
+                        1));
+        FED_REINFORCER[0] = registerMetaTileEntity(18660,
+                new MetaTileEntityFederationReinforcementBeacon(susyId("fed_reinforcer.lv"),
+                        SusyTextures.FEDERATION_DROP_OVERLAY, 1));
+
+        // IRON_CURTAIN = registerMetaTileEntity(18700, new MetaTileEntityIronCurtain(susyId("iron_curtain")));
+        ARTILLERY = registerMetaTileEntity(18701, new MetaTileEntityArtillery(susyId("artillery_380mm_single")));
+        WARHEAD_WORKSHOP = registerMetaTileEntity(18702, new MetaTileEntityWarheadWorkshop(susyId("warhead_workshop")));
+
+        // Leave a small gap for creative sources of stuff please, I suggest 18900 - 18950
+        CREATIVE_PARTICLE_SOURCE = registerMetaTileEntity(18900, new MetaTileEntityCreativeParticleSource());
     }
 
     private static void registerSimpleSteamMTE(SuSySimpleSteamMetaTileEntity[] machines, int startId, String name,
@@ -967,7 +1091,7 @@ public class SuSyMetaTileEntities {
         ALD = new SimpleMachineMetaTileEntity[GTValues.OpV];
         ION_IMPLANTER = new SimpleMachineMetaTileEntity[GTValues.OpV];
         SPUTTER_DEPOSITION = new SimpleMachineMetaTileEntity[GTValues.OpV];
-        SCREEN_PRINTER = new SimpleMachineMetaTileEntity[GTValues.EV];
+        SCREEN_PRINTER = new SimpleMachineMetaTileEntity[GTValues.OpV];
         EVAPORATION_DEPOSITION = new SimpleMachineMetaTileEntity[GTValues.OpV];
 
         FLUID_COMPRESSOR = new SimpleMachineMetaTileEntity[GTValues.OpV];
@@ -983,5 +1107,11 @@ public class SuSyMetaTileEntities {
         BATH_CONDENSER = new SimpleMachineMetaTileEntity[1];
 
         RESISTANCE_FURNACE = new SimpleMachineMetaTileEntity[GTValues.OpV];
+
+        REACTIVE_ION_ETCHER = new SimpleMachineMetaTileEntity[GTValues.OpV];
+        RESIST_PROCESSOR = new SimpleMachineMetaTileEntity[GTValues.OpV];
+        PLASMA_ASHER = new SimpleMachineMetaTileEntity[GTValues.OpV];
+        WIRE_BONDER = new SimpleMachineMetaTileEntity[GTValues.OpV];
+
     }
 }

@@ -17,6 +17,11 @@ public class SusyParticleSmokeLarge extends ParticleSmokeNormal {
         super(worldIn, xCoordIn, yCoordIn, zCoordIn, xSpeedIn, ySpeedIn, zSpeedIn, 15.F);
     }
 
+    public SusyParticleSmokeLarge(World worldIn, double xCoordIn, double yCoordIn, double zCoordIn, double xSpeedIn,
+                                  double ySpeedIn, double zSpeedIn, float scale) {
+        super(worldIn, xCoordIn, yCoordIn, zCoordIn, xSpeedIn, ySpeedIn, zSpeedIn, scale);
+    }
+
     @SideOnly(Side.CLIENT)
     public static class Factory implements IParticleFactory {
 

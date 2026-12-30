@@ -32,7 +32,9 @@ import net.minecraftforge.client.event.RenderGameOverlayEvent;
 import net.minecraftforge.client.event.TextureStitchEvent;
 import net.minecraftforge.client.model.IModel;
 import net.minecraftforge.client.model.ModelLoader;
+import net.minecraftforge.client.model.ModelLoaderRegistry;
 import net.minecraftforge.client.model.obj.OBJLoader;
+import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.entity.living.LivingEquipmentChangeEvent;
 import net.minecraftforge.event.entity.player.ItemTooltipEvent;
 import net.minecraftforge.event.world.WorldEvent;
@@ -64,12 +66,17 @@ import gregtech.client.utils.TooltipHelper;
 import software.bernie.geckolib3.GeckoLib;
 import supersymmetry.SuSyValues;
 import supersymmetry.Supersymmetry;
+import supersymmetry.SusyConfig;
 import supersymmetry.api.items.CargoItemStackHandler;
 import supersymmetry.api.recipes.catalysts.CatalystGroup;
 import supersymmetry.api.recipes.catalysts.CatalystInfo;
 import supersymmetry.api.util.RenderMaskManager;
 import supersymmetry.api.util.SuSyUtility;
+import supersymmetry.client.audio.ClientSoundScheduler;
 import supersymmetry.client.event.ActiveFluidVisualHandler;
+import supersymmetry.client.event.MissingModelCreator;
+import supersymmetry.client.renderer.block.FlammableAirModelLoader;
+import supersymmetry.client.renderer.handler.DustFogRenderer;
 import supersymmetry.client.renderer.handler.VariantCoverableBlockRenderer;
 import supersymmetry.client.renderer.particles.SusyParticleRocketFlame;
 import supersymmetry.client.renderer.pipe.TanklessFluidPipeRenderer;
@@ -82,6 +89,7 @@ import supersymmetry.common.blocks.SuSyMetaBlocks;
 import supersymmetry.common.entities.EntityAbstractRocket;
 import supersymmetry.common.item.SuSyMetaItems;
 import supersymmetry.common.item.armor.AdvancedBreathingApparatus;
+import supersymmetry.common.item.armor.SpaceSuit;
 import supersymmetry.common.item.behavior.PipeNetWalkerBehavior;
 import supersymmetry.common.network.CPacketRocketLaunch;
 import supersymmetry.common.network.SPacketSpeakerAudio;
@@ -105,6 +113,9 @@ public class ClientProxy extends CommonProxy {
         SuSyIRLoader.initEntityRenderers();
         VariantCoverableBlockRenderer.preInit();
         TanklessFluidPipeRenderer.INSTANCE.preInit();
+        ModelLoaderRegistry.registerLoader(FlammableAirModelLoader.INSTANCE); // can be moved somewhere else if
+                                                                              // necessary
+                                                                              // (I think)
     }
 
     @Override
@@ -112,6 +123,8 @@ public class ClientProxy extends CommonProxy {
         super.load();
         SuSyMetaBlocks.registerColors();
         SuSyFluidTooltipLoader.registerTooltips();
+        MinecraftForge.EVENT_BUS.register(DustFogRenderer.class);
+        MinecraftForge.EVENT_BUS.register(ClientSoundScheduler.class);
     }
 
     @Override
@@ -245,6 +258,7 @@ public class ClientProxy extends CommonProxy {
         map.registerSprite(new ResourceLocation(Supersymmetry.MODID, "entities/earth_landing_system"));
         map.registerSprite(new ResourceLocation(Supersymmetry.MODID, "armor/jet_wingpack"));
         map.registerSprite(new ResourceLocation(Supersymmetry.MODID, "particle/bubble"));
+        map.registerSprite(new ResourceLocation(Supersymmetry.MODID, "particle/plume"));
         for (ResourceLocation flame : SusyParticleRocketFlame.SPRITE_NAMES) {
             map.registerSprite(flame);
         }
@@ -349,7 +363,8 @@ public class ClientProxy extends CommonProxy {
             // Using a Class#equals(Class) here to avoid counting in child classes
             // May be changed later
             if (metaValueArmor != null &&
-                    metaValueArmor.getArmorLogic().getClass().equals(AdvancedBreathingApparatus.class)) {
+                    metaValueArmor.getArmorLogic() instanceof AdvancedBreathingApparatus ||
+                    metaValueArmor.getArmorLogic() instanceof SpaceSuit) {
                 boolean visible = !into;
                 // Is it a bit too cursed to access game settings for this?
                 GameSettings settings = Minecraft.getMinecraft().gameSettings;
@@ -372,7 +387,7 @@ public class ClientProxy extends CommonProxy {
 
     /*
      * TODO for space 2.0: fix atmosphere renderer
-     * 
+     *
      * @SubscribeEvent
      * public static void onWorldLoad(WorldEvent.Load event) {
      * World world = event.getWorld();
@@ -406,6 +421,18 @@ public class ClientProxy extends CommonProxy {
                     GregTechAPI.networkHandler.sendToServer(new CPacketRocketLaunch(lander));
                 }
             }
+        }
+    }
+
+    @SubscribeEvent
+    public static void afterModelsBake(ModelBakeEvent event) {
+        if (!SusyConfig.enableMissingModelGen) {
+            return;
+        }
+        try {
+            MissingModelCreator.createModels(event);
+        } catch (Exception e) {
+            throw new RuntimeException(e);
         }
     }
 }

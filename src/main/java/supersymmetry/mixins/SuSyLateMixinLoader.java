@@ -24,12 +24,19 @@ public class SuSyLateMixinLoader implements ILateMixinLoader {
             "projectred-core",
             "rs_ctr",
             "icbmclassic",
+            "gaspunk",
+            "icbmclassic",
             "appliedenergistics2",
             "universalmodcore",
             "dimstack",
             "visualores",
             "gcym",
-            "immersiverailroading");
+            "opencomputers",
+            "gcym",
+            "immersiverailroading",
+            "rftools",
+            "industrialrenewal",
+            "techguns");
 
     @Override
     public List<String> getMixinConfigs() {

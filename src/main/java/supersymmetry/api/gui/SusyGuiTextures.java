@@ -87,6 +87,8 @@ public class SusyGuiTextures {
     public static final TextureArea PROGRESS_BAR_ROCKET_ASSEMBLER_OVERALL = TextureArea
             .fullImage("textures/gui/progress_bar/rocket_assembler_overall.png");
 
+    public static final TextureArea RED_SLOT = TextureArea.fullImage("textures/gui/widget/red_slot.png");
+    public static final TextureArea CIRCLE_GREEN = TextureArea.fullImage("textures/gui/widget/circle_green.png");
     public static final TextureArea GREEN_CIRCLE = TextureArea.fullImage("textures/gui/widget/green.png");
     public static final TextureArea RED_CIRCLE = TextureArea.fullImage("textures/gui/widget/red.png");
     public static final TextureArea RED_X = TextureArea.fullImage("textures/gui/widget/x.png");

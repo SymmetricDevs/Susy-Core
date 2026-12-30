@@ -64,7 +64,8 @@ public class CelestialObjects {
         DimDisplayRegistry.setDisplayItem(EARTH.getDimension(), new ItemStack(Blocks.STONE));
 
         MOON = new Planetoid("moon", 0.0123, 0., 1., 0., 0., EARTH, PlanetType.TERRESTRIAL)
-                .setDimension(800).setLowOrbitAltitude(100000).setRotationPeriod(27.321661);
+                .setDimension(800).setGrowthPolicy(PlanetGrowthPolicy.ATMOSPHERE_REQUIRED)
+                .setLowOrbitAltitude(100000).setRotationPeriod(27.321661);
         MOON.setRadius(0.2724);
         DimDisplayRegistry.setDisplayItem(MOON.getDimension(), new ItemStack(SuSyBlocks.SUSY_STONE_BLOCKS.get(SusyStoneVariantBlock.StoneType.LEUCOBASALT)));
 

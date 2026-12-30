@@ -5,12 +5,10 @@ import java.util.Map;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.registry.RegistryDefaulted;
 
-import org.jetbrains.annotations.Nullable;
 import org.jspecify.annotations.NonNull;
 
-import com.google.common.collect.HashBiMap;
-
 import dev.tianmi.sussypatches.api.util.ItemAndMeta;
+import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
 
 public class ItemMassRegistry extends RegistryDefaulted<ItemAndMeta, Integer> {
 
@@ -20,9 +18,9 @@ public class ItemMassRegistry extends RegistryDefaulted<ItemAndMeta, Integer> {
         super(0);
     }
 
-    @Nullable public static Integer getMass(ItemStack stack) {
+    public static int getMass(ItemStack stack) {
         if (stack.isEmpty()) return 0;
-        return INSTANCE.getMap().get(new ItemAndMeta(stack));
+        return INSTANCE.getMap().getOrDefault(new ItemAndMeta(stack), 0);
     }
 
     public static void setMass(ItemStack itemStack, int mass) {
@@ -31,7 +29,7 @@ public class ItemMassRegistry extends RegistryDefaulted<ItemAndMeta, Integer> {
 
     @Override
     protected @NonNull Map<ItemAndMeta, Integer> createUnderlyingMap() {
-        return HashBiMap.create();
+        return new Object2IntOpenHashMap<>();
     }
 
     private Map<ItemAndMeta, Integer> getMap() {

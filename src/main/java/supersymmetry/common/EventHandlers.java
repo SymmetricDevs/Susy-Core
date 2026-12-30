@@ -36,12 +36,17 @@ import gregtech.api.util.GTTeleporter;
 import gregtech.api.util.TeleportHandler;
 import gregtech.common.items.MetaItems;
 import gregtechfoodoption.item.GTFOMetaItem;
+import supersymmetry.SuSyValues;
 import supersymmetry.Supersymmetry;
 import supersymmetry.api.SusyLog;
 import supersymmetry.api.items.CargoItemStackHandler;
+import supersymmetry.api.rocketry.ICargoInventory;
+import supersymmetry.api.space.Planetoid;
 import supersymmetry.api.space.dimension.WorldProviderSpace;
+import supersymmetry.api.warfare.simulation.GlobalClock;
 import supersymmetry.common.entities.EntityAbstractRocket;
 import supersymmetry.common.entities.EntityDropPod;
+import supersymmetry.common.entities.EntityEarthLandingSystem;
 import supersymmetry.common.entities.EntityLander;
 import supersymmetry.common.event.DimensionBreathabilityHandler;
 import supersymmetry.common.event.DimensionRidingSwapData;
@@ -50,6 +55,9 @@ import supersymmetry.common.item.SuSyArmorItem;
 import supersymmetry.common.network.SPacketFirstJoin;
 import supersymmetry.common.rocketry.LanderSpawnEntry;
 import supersymmetry.common.rocketry.LanderSpawnQueue;
+import supersymmetry.common.sound.SoundPropagation;
+import supersymmetry.common.warfare.simulations.Simulations;
+import supersymmetry.common.world.PlanetoidHandler;
 import supersymmetry.common.world.WorldProviderPlanet;
 import supersymmetry.common.world.atmosphere.AtmosphereWorldData;
 
@@ -92,7 +100,8 @@ public class EventHandlers {
 
     @SubscribeEvent
     public static void onWorldLoad(WorldEvent.Load event) {
-        GameRules gameRules = event.getWorld().getGameRules();
+        World world = event.getWorld();
+        GameRules gameRules = world.getGameRules();
 
         if (!gameRules.hasRule("doInvasions")) {
             gameRules.addGameRule("doInvasions", "true", GameRules.ValueType.BOOLEAN_VALUE);
@@ -101,6 +110,39 @@ public class EventHandlers {
         if (!gameRules.hasRule("factionViolence")) {
             gameRules.addGameRule("factionViolence", "true", GameRules.ValueType.BOOLEAN_VALUE);
         }
+
+        if (!gameRules.hasRule("factionTagger")) {
+            gameRules.addGameRule("factionTagger", "false", GameRules.ValueType.BOOLEAN_VALUE);
+        }
+
+        if (!world.isRemote) {
+            // The clock lives in the overworld's map storage and must exist before any simulation
+            // loaded from that world is reconstructed
+            if (world.provider.getDimension() == 0) {
+                GlobalClock.load(world);
+            }
+            // Load existing simulation data, or create it the first time this world is loaded
+            Simulations.get(world);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onWorldUnload(WorldEvent.Unload event) {
+        if (!event.getWorld().isRemote) {
+            Simulations.unload(event.getWorld());
+        }
+    }
+
+    @SubscribeEvent
+    public static void onServerTick(TickEvent.ServerTickEvent event) {
+        if (event.phase != TickEvent.Phase.END) {
+            return;
+        }
+
+        // One global tick for the whole server, not one per dimension.
+        GlobalClock.tick();
+        Simulations.tick();
+        SoundPropagation.tickServer();
     }
 
     @SubscribeEvent
@@ -122,7 +164,10 @@ public class EventHandlers {
         }
         // Tick atmosphere system for planet dimensions
         if (world.provider instanceof WorldProviderPlanet) {
-            AtmosphereWorldData.get(world).getGraph().tick(world);
+            AtmosphereWorldData data = AtmosphereWorldData.get(world);
+            if (data.getGraph().tick(world)) {
+                data.markDirty();
+            }
         }
         if (world.provider instanceof WorldProviderSpace) {
             WorldInfo info = world.getWorldInfo();
@@ -263,14 +308,17 @@ public class EventHandlers {
     }
 
     @SubscribeEvent
-    public static void onBlockBreak(BlockEvent.BreakEvent event) {
+    public static void onNeighborNotify(BlockEvent.NeighborNotifyEvent event) {
         World world = event.getWorld();
-        if (world.isRemote)
-            return;
-        if (!(world.provider instanceof WorldProviderPlanet))
-            return;
-        AtmosphereWorldData.get(world).getGraph().onBlockBreak(world, event.getPos());
-        AtmosphereWorldData.get(world).markDirty();
+        if (world.isRemote || !(world.provider instanceof WorldProviderPlanet)) return;
+
+        AtmosphereWorldData data = AtmosphereWorldData.getIfPresent(world);
+        if (data == null) return; // fake world (e.g. LittleTiles animation). fixes crash
+                                  // https://discord.com/channels/881234100504109166/1350749915969490974/1554872016610402348
+
+        if (data.getGraph().onBlockChanged(world, event.getPos())) {
+            data.markDirty();
+        }
     }
 
     @SubscribeEvent
@@ -279,13 +327,6 @@ public class EventHandlers {
             Block block = event.getPlacedBlock().getBlock();
             if (block instanceof BlockTorch) {
                 event.setCanceled(true);
-            }
-        }
-        if (!event.isCanceled()) {
-            World world = event.getWorld();
-            if (!world.isRemote && world.provider instanceof WorldProviderPlanet) {
-                AtmosphereWorldData.get(world).getGraph().onBlockPlace(world, event.getPos());
-                AtmosphereWorldData.get(world).markDirty();
             }
         }
     }
@@ -346,7 +387,17 @@ public class EventHandlers {
             }
 
             // Create the lander entity
-            EntityLander lander = new EntityLander(targetWorld, entry.getX(), 350, entry.getZ());
+            ICargoInventory lander;
+            int dim = entry.getDimensionId();
+            Planetoid p = Planetoid.PLANETOIDS.inverse().get(dim);
+            double g = PlanetoidHandler.get(dim) == null ? SuSyValues.G0 :
+                    PlanetoidHandler.get(dim).gravity * SuSyValues.G0;
+            if (p.getSurfacePressure() > 10000 && g > 0.4) {
+                lander = new EntityEarthLandingSystem(targetWorld, entry.getX(), 350, entry.getZ());
+            } else {
+                lander = new EntityLander(targetWorld, entry.getX(), 350, entry.getZ());
+            }
+
             CargoItemStackHandler cargo = new CargoItemStackHandler(36, Integer.MAX_VALUE);
             lander.setInventory(cargo);
 
@@ -356,13 +407,13 @@ public class EventHandlers {
                 inventory.deserializeNBT(entry.getInventoryData());
 
                 // Copy items to lander's inventory
-                for (int i = 0; i < Math.min(inventory.getSlots(), lander.getInventory().getSlots()); i++) {
+                for (int i = 0; i < Math.min(inventory.getSlots(), cargo.getSlots()); i++) {
                     cargo.insertItem(0, inventory.getStackInSlot(i), false);
                 }
             }
 
             // Spawn the lander
-            targetWorld.spawnEntity(lander);
+            targetWorld.spawnEntity((Entity) lander);
 
             SusyLog.logger.info("Spawned lander at ({}, {}, {}) in dimension {}", entry.getX(), entry.getY(),
                     entry.getZ(), entry.getDimensionId());

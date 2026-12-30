@@ -110,7 +110,7 @@ public class SimpleStagedRocketBlueprint extends AbstractRocketBlueprint impleme
         tag.setDouble("maxCargoVolume", this.getCargoVolume());
         NBTTagCompound instrumentList = new NBTTagCompound();
         this.getInstruments().forEach(instrumentList::setInteger);
-        tag.setTag("instruments", instrumentList);
+        tag.setTag(INSTRUMENTS_KEY, instrumentList);
         tag.setBoolean("solidRocket", solidRocket);
 
         return tag;
@@ -138,7 +138,9 @@ public class SimpleStagedRocketBlueprint extends AbstractRocketBlueprint impleme
             if (!ok)
                 return false;
         } else {
-            this.stages = new ArrayList<>(AbstractRocketBlueprint.getBlueprintsRegistry().get(name).stages);
+            for (RocketStage registered : AbstractRocketBlueprint.getRegistered(name).stages) {
+                this.stages.add((RocketStage) registered.clone());
+            }
         }
         this.setName(tag.getString("name"));
         this.AFSimprovement = tag.getLong("AFSimprovement");
@@ -153,7 +155,7 @@ public class SimpleStagedRocketBlueprint extends AbstractRocketBlueprint impleme
                                                                long augmentation) {
         SuccessCalculation.AFSStats initStats = simulateRocketTakeoff(planet, fuel, turnAltitude, cargoMass);
         double success = initStats.success();
-        success *= Math.pow(0.995, this.getComponentCount("engine"));
+        success *= Math.pow(0.995, this.getEngineCount());
 
         success *= this.getGuidanceMultiplier();
         double redundancyMult = Math.clamp(0.85 + 0.35 * Math.pow(this.getRedundancy(), 0.625), 0.85, 1.2);
@@ -161,6 +163,8 @@ public class SimpleStagedRocketBlueprint extends AbstractRocketBlueprint impleme
 
         success = augmentSuccess(success, augmentation);
         success *= redundancyMult;
+
+        success = Math.clamp(success, 0.0, 1.0);
 
         return new SuccessCalculation.AFSStats(success, initStats.mass(), initStats.fuelMass(), initStats.deltaV(),
                 initStats.dragCoefficient(), initStats.sepAltitudes(), initStats.sepTimes(),
@@ -172,7 +176,7 @@ public class SimpleStagedRocketBlueprint extends AbstractRocketBlueprint impleme
         NBTTagCompound configTag = rocketnbt.getCompoundTag(EntityAbstractRocket.ROCKET_CONFIG_KEY);
         double turnAltitude = configTag.getFloat("turn_altitude");
         Planetoid launchSite = EARTH;
-        if (rocket.world.provider instanceof WorldProviderPlanet planet) {
+        if (rocket.world.provider instanceof WorldProviderPlanet) {
             launchSite = Planetoid.PLANETOIDS.inverse().get(rocket.world.provider.getDimension());
         }
         SuccessCalculation.AFSStats stats = simulateRocketTakeoff(launchSite, rocket.getFuel(),
@@ -180,7 +184,7 @@ public class SimpleStagedRocketBlueprint extends AbstractRocketBlueprint impleme
         double success = stats.success();
 
         // Number of engines
-        success *= Math.pow(0.995, this.getComponentCount("engine"));
+        success *= Math.pow(0.995, this.getEngineCount());
 
         // Guidance system
         double weatherChallenge = rocket.world.rainingStrength + rocket.world.thunderingStrength;
@@ -193,10 +197,12 @@ public class SimpleStagedRocketBlueprint extends AbstractRocketBlueprint impleme
         success = augmentSuccess(success, augmentation);
         success *= redundancyMult; // afs can't fix technical unreliabilities :tr:
 
+        success = Math.clamp(success, 0.0, 1.0);
+
         if (Math.random() < success) {
             return SuccessCalculation.LaunchResult.LAUNCHES;
         } else {
-            double engineActivity = stats.fuelMass() * this.getComponentCount("engine");
+            double engineActivity = stats.fuelMass() * this.getEngineCount();
             double chanceExplosion = 1 - Math.exp(-engineActivity / 10000000);
             return Math.random() < chanceExplosion ? SuccessCalculation.LaunchResult.EXPLODES :
                     SuccessCalculation.LaunchResult.CRASHES;
@@ -209,18 +215,19 @@ public class SimpleStagedRocketBlueprint extends AbstractRocketBlueprint impleme
         int time = 0; // seconds
         double dryMass = cargoMass;
         double fuelMass = 0;
+        if (this.isSolidRocket()) {
+            // hardcode
+            return new SuccessCalculation.AFSStats(Math.clamp(getFuelVolume() / 2 - 5, 0, 1),
+                    10000, 100000, 10000, 0.01, Collections.emptyList(), Collections.emptyList(),
+                    10000, 10000);
+        }
+
         LinkedHashMap<RocketStage, Double> activeStages = new LinkedHashMap<>(); // stage, remaining fuel mass
         LinkedHashMap<RocketStage, Double> remainingStages = new LinkedHashMap<>();
         for (RocketStage stage : this.stages) {
             remainingStages.put(stage, stage.getFuelCapacity() * fuel.getDensity());
             dryMass += stage.getMass();
             fuelMass += stage.getFuelCapacity() * fuel.getDensity();
-        }
-        if (this.isSolidRocket()) {
-            // hardcode
-            return new SuccessCalculation.AFSStats(Math.clamp(getFuelVolume() / 2 - 5, 0, 1),
-                    dryMass, fuelMass, 10000, 0.01, Collections.emptyList(), Collections.emptyList(),
-                    10000, 10000);
         }
 
         double speed = 0; // m/s, speed along gravity direction
@@ -242,7 +249,7 @@ public class SimpleStagedRocketBlueprint extends AbstractRocketBlueprint impleme
         List<Double> stageSepTimes = new ArrayList<>();
 
         while (!remainingStages.isEmpty() ||
-                (!activeStages.isEmpty() && activeStages.firstEntry().getKey().getComponentCount("engine") > 0)) { //
+                (!activeStages.isEmpty() && activeStages.firstEntry().getKey().getEngineCount() > 0)) { //
             // ignite stages when previous ones have burned out
             if (activeStages.isEmpty()) {
                 Map.Entry<RocketStage, Double> entry = remainingStages.pollFirstEntry();
@@ -261,9 +268,8 @@ public class SimpleStagedRocketBlueprint extends AbstractRocketBlueprint impleme
             double currentMass = cargoMass;
             List<Map.Entry<RocketStage, Double>> stagesToRemove = new ArrayList<>();
             for (Map.Entry<RocketStage, Double> currentStage : activeStages.entrySet()) {
-                currentThrust += currentStage.getKey().getThrust(fuel, "engine",
-                        planet.getPressureFromAltitude(altitude));
-                currentStage.setValue(currentStage.getValue() - currentStage.getKey().getFuelThroughput("engine"));
+                currentThrust += currentStage.getKey().getThrust(fuel, planet.getPressureFromAltitude(altitude));
+                currentStage.setValue(currentStage.getValue() - currentStage.getKey().getFuelThroughput());
                 currentMass += currentStage.getKey().getMass() + currentStage.getValue();
                 if (currentStage.getValue() <= 0) {
                     stagesToRemove.add(currentStage);
@@ -320,7 +326,8 @@ public class SimpleStagedRocketBlueprint extends AbstractRocketBlueprint impleme
         }
         success *= altitudeMult;
         return new SuccessCalculation.AFSStats(success, dryMass, fuelMass,
-                (finalSpeed - orbitalSpeed > 0 ? finalSpeed - orbitalSpeed : 0), dragCoeff, stageSepAltitudes, stageSepTimes,
+                (finalSpeed - orbitalSpeed > 0 ? finalSpeed - orbitalSpeed : 0), dragCoeff, stageSepAltitudes,
+                stageSepTimes,
                 speed, horizontalSpeed);
     }
 
