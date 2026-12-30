@@ -18,6 +18,8 @@ import net.minecraft.client.renderer.block.model.ModelResourceLocation;
 import net.minecraft.client.renderer.texture.TextureMap;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import net.minecraft.client.resources.I18n;
+import net.minecraft.client.resources.IReloadableResourceManager;
+import net.minecraft.client.resources.IResourceManager;
 import net.minecraft.client.settings.GameSettings;
 import net.minecraft.client.shader.Framebuffer;
 import net.minecraft.entity.player.EntityPlayer;
@@ -142,6 +144,10 @@ public class ClientProxy extends CommonProxy {
         Framebuffer fb = Minecraft.getMinecraft().getFramebuffer();
         if (fb != null && !fb.isStencilEnabled()) {
             fb.enableStencil();
+        }
+        IResourceManager resourceManager = Minecraft.getMinecraft().getResourceManager();
+        if (resourceManager instanceof IReloadableResourceManager reloadable) {
+            reloadable.registerReloadListener(GunItemStackRenderer::onResourceManagerReload);
         }
         if (Loader.isModLoaded("sussypatches") && Mods.CTM.isModLoaded() && SusConfig.FEAT.multiCTM) {
             SuSyConnectedTextures.init();

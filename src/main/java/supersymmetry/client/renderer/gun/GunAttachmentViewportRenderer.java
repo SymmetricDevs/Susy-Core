@@ -69,6 +69,10 @@ public final class GunAttachmentViewportRenderer {
 
     private GunAttachmentViewportRenderer() {}
 
+    static void invalidateProjectionCache() {
+        lastGunItem = null;
+    }
+
     public static void renderViewport(ItemStack gun, Set<AttachmentSlot> changeable, AttachmentSlot selectedSlot,
                                       AttachmentSlot hoveredSlot, float yaw, float pitch, float zoom, float panX,
                                       float panY, int width, int height, float partialTicks,

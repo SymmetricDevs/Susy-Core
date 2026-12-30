@@ -11,6 +11,7 @@ import java.util.Collections;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.IdentityHashMap;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
@@ -25,6 +26,7 @@ import javax.vecmath.Vector3f;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.entity.EntityPlayerSP;
 import net.minecraft.client.renderer.BufferBuilder;
+import net.minecraft.client.renderer.GLAllocation;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
@@ -125,6 +127,7 @@ public final class GunItemStackRenderer extends TileEntityItemStackRenderer impl
     private static final Map<MetaValueItem, GunModel> MODELS = new HashMap<>();
     private static final Map<MetaValueItem, GunModel> ATTACHMENT_MODELS = new HashMap<>();
     private static final Map<MetaValueItem, AttachmentRender> ATTACHMENT_RENDER = new HashMap<>();
+    private static final Map<String, Integer> HIDDEN_BONE_BITS = new HashMap<>();
     private static final Set<String> WARNED_EFFECTS = new HashSet<>();
     private static final List<MuzzleFlash> MUZZLE_FLASHES = new ArrayList<>();
     private static final AttachmentSlot[] ATTACHMENT_SLOTS = AttachmentSlot.values();
@@ -262,6 +265,21 @@ public final class GunItemStackRenderer extends TileEntityItemStackRenderer impl
         return MOUNTED_SCRATCH;
     }
 
+    private static int hiddenBoneBit(String boneName) {
+        return HIDDEN_BONE_BITS.computeIfAbsent(boneName, k -> 1 << HIDDEN_BONE_BITS.size());
+    }
+
+    private static int hiddenBonesMask(ItemStack[] mounted) {
+        int mask = 0;
+        for (ItemStack attachment : mounted) {
+            AttachmentRender render = getAttachmentRender(attachment);
+            if (render != null) {
+                mask |= render.hiddenBoneMask;
+            }
+        }
+        return mask;
+    }
+
     /**
      * Hides the gun bones an attachment covers (iron sights under an optic, the stock under a replacement stock).
      * The hidden flag lives on the shared gun bones, so it is cleared and reapplied every frame from the mounted
@@ -326,21 +344,15 @@ public final class GunItemStackRenderer extends TileEntityItemStackRenderer impl
             return;
         }
 
-        // the first person pass may have left the bones in an animated pose; inventory and third person models are
-        // shared with it, so they always start from the authored pose
-        gun.resetAnimations();
-        gun.applyMagazine(stack, null, 0f, 0);
         ItemStack[] mounted = resolveMountedAttachments(stack);
-        applyAttachmentVisibility(gun, mounted);
 
         GlStateManager.pushMatrix();
-        Minecraft.getMinecraft().getTextureManager().bindTexture(gun.texture);
 
-        GlStateManager.translate(gunBone.getPositionX(), gunBone.getPositionY(), gunBone.getPositionZ());
+        GlStateManager.translate(gun.restGunPosition.x, gun.restGunPosition.y, gun.restGunPosition.z);
         GlStateManager.rotate(gun.yaw, 0, 1, 0);
         GlStateManager.scale(gun.scale, gun.scale, gun.scale);
 
-        render(model, stack, partialTicks, 1, 1, 1, 1);
+        gun.renderStaticGun(stack, mounted, partialTicks, 0);
         renderMountedAttachments(gun, mounted, partialTicks);
 
         GlStateManager.popMatrix();
@@ -389,13 +401,8 @@ public final class GunItemStackRenderer extends TileEntityItemStackRenderer impl
         if (model == null || gun.getGunBone() == null) {
             return false;
         }
-        gun.resetAnimations();
-        gun.applyMagazine(stack, null, 0f, 0);
         ItemStack[] mounted = resolveMountedAttachments(stack);
-        applyAttachmentVisibility(gun, mounted);
-        Tessellator.getInstance().getBuffer().setTranslation(0.0D, 0.0D, 0.0D);
-        Minecraft.getMinecraft().getTextureManager().bindTexture(gun.texture);
-        INSTANCE.render(model, stack, partialTicks, 1, 1, 1, 1);
+        gun.renderStaticGun(stack, mounted, partialTicks, 0);
         renderMountedAttachments(gun, mounted, partialTicks);
         return true;
     }
@@ -456,7 +463,6 @@ public final class GunItemStackRenderer extends TileEntityItemStackRenderer impl
     }
 
     private static void renderAttachmentItem(GunModel attModel, ItemStack stack, float partialTicks) {
-        attModel.resetAnimations();
         GlStateManager.pushMatrix();
         // TileEntityItemStackRenderer draws in [0, 1]^3 item space; center at (0.5, 0.5, 0.5)
         GlStateManager.translate(0.5f, 0.5f, 0.5f);
@@ -482,18 +488,13 @@ public final class GunItemStackRenderer extends TileEntityItemStackRenderer impl
         if (model == null) return;
 
         boolean scoped = aimProgress > SCOPE_AIM_THRESHOLD;
-        attModel.setBoneHidden(SCOPE_HIDDEN_BONE, scoped);
-        drawGeoModel(attModel, model, attStack, partialTicks);
+        boolean hideScopeBone = scoped && attModel.bonesByName.containsKey(SCOPE_HIDDEN_BONE);
+        attModel.renderStatic(attStack, partialTicks, hideScopeBone ? 1L : 0L,
+                () -> attModel.setBoneHidden(SCOPE_HIDDEN_BONE, hideScopeBone),
+                hideScopeBone ? () -> attModel.setBoneHidden(SCOPE_HIDDEN_BONE, false) : null);
         if (scoped) {
             drawOpticReticle(attModel, attStack);
         }
-        attModel.setBoneHidden(SCOPE_HIDDEN_BONE, false);
-    }
-
-    private static void drawGeoModel(GunModel geoModel, GeoModel model, ItemStack stack, float partialTicks) {
-        Tessellator.getInstance().getBuffer().setTranslation(0.0D, 0.0D, 0.0D);
-        Minecraft.getMinecraft().getTextureManager().bindTexture(geoModel.texture);
-        INSTANCE.render(model, stack, partialTicks, 1, 1, 1, 1);
     }
 
     private static void drawOpticReticle(GunModel attModel, ItemStack attStack) {
@@ -581,19 +582,23 @@ public final class GunItemStackRenderer extends TileEntityItemStackRenderer impl
         }
 
         // the pose is handed to the animation so an authored effect can turn its locator into camera space
-        gun.applyAnimation(animation, animationTicks, pose, partialTicks);
-        gun.applyMagazine(stack, animation, animationTicks, pendingMagazine);
+        boolean animated = gun.applyAnimation(animation, animationTicks, pose, partialTicks);
         ItemStack[] mounted = resolveMountedAttachments(stack);
-        applyAttachmentVisibility(gun, mounted);
 
         GlStateManager.pushMatrix();
         multMatrix(pose);
-        // GeckoLib bakes the bone matrices into the vertices, so a translation left in the shared buffer would move
-        // the gun and the flash differently. Reset it before both draws, while the pose matrix is still active.
-        Tessellator.getInstance().getBuffer().setTranslation(0.0D, 0.0D, 0.0D);
-        Minecraft.getMinecraft().getTextureManager().bindTexture(gun.texture);
-        INSTANCE.render(gun.getModel(), stack, partialTicks, 1, 1, 1, 1);
-        renderMountedAttachments(gun, mounted, partialTicks, aimProgress, animation != null);
+        if (animated) {
+            gun.applyMagazine(stack, animation, animationTicks, pendingMagazine);
+            applyAttachmentVisibility(gun, mounted);
+            // GeckoLib bakes the bone matrices into the vertices, so a translation left in the shared buffer would move
+            // the gun and the flash differently. Reset it before both draws, while the pose matrix is still active.
+            Tessellator.getInstance().getBuffer().setTranslation(0.0D, 0.0D, 0.0D);
+            Minecraft.getMinecraft().getTextureManager().bindTexture(gun.texture);
+            INSTANCE.render(gun.getModel(), stack, partialTicks, 1, 1, 1, 1);
+        } else {
+            gun.renderStaticGun(stack, mounted, partialTicks, pendingMagazine);
+        }
+        renderMountedAttachments(gun, mounted, partialTicks, aimProgress, animated);
 
         // effects author their own locators; drawing them in the gun's matrix keeps them on the muzzle at any FOV
         renderMuzzleFlashes(gun, partialTicks);
@@ -720,8 +725,30 @@ public final class GunItemStackRenderer extends TileEntityItemStackRenderer impl
         return matrix;
     }
 
-    private static GeoModel loadModel(GunModel gun) {
-        GeoModel model = MODEL_LOADER.loadModel(Minecraft.getMinecraft().getResourceManager(), gun.modelLocation);
+    public static void onResourceManagerReload(IResourceManager resourceManager) {
+        MUZZLE_FLASHES.clear();
+        WARNED_EFFECTS.clear();
+        GunAttachmentViewportRenderer.invalidateProjectionCache();
+        for (GunModel gun : MODELS.values()) {
+            gun.resetLoadedState();
+            gun.getModel(resourceManager);
+        }
+        for (GunModel attachment : ATTACHMENT_MODELS.values()) {
+            attachment.resetLoadedState();
+            attachment.getModel(resourceManager);
+        }
+    }
+
+    private static boolean resourceExists(IResourceManager manager, ResourceLocation location) {
+        try (IResource ignored = manager.getResource(location)) {
+            return true;
+        } catch (IOException e) {
+            return false;
+        }
+    }
+
+    private static GeoModel loadModel(IResourceManager manager, GunModel gun) {
+        GeoModel model = MODEL_LOADER.loadModel(manager, gun.modelLocation);
         for (GeoBone bone : model.topLevelBones) {
             hideArmMarkers(bone);
         }
@@ -1223,10 +1250,12 @@ public final class GunItemStackRenderer extends TileEntityItemStackRenderer impl
         private final Set<String> warnedLocators = new HashSet<>();
         private final Map<Integer, GeoBone> magazineBones = new HashMap<>();
         private final Map<Integer, GeoBone> insertedMagazineBones = new HashMap<>();
+        private final Map<GeoBone, Integer> magazineBoneIds = new IdentityHashMap<>();
         private final Set<String> attachmentHiddenBones = new HashSet<>();
         private final Map<AttachmentSlot, RestAnchor> restAnchors = new EnumMap<>(AttachmentSlot.class);
         private final Vector3f boundsMin = new Vector3f();
         private final Vector3f boundsMax = new Vector3f();
+        private final Vector3f restGunPosition = new Vector3f();
         private boolean hasBounds;
 
         private ViewNode idleView;
@@ -1236,6 +1265,11 @@ public final class GunItemStackRenderer extends TileEntityItemStackRenderer impl
         private GeoBone gunBone;
         private GunAnimation rest;
         private boolean loadFailed;
+
+        private long[] displayListKeys = new long[4];
+        private int[] displayListIds = new int[4];
+        private int displayListCount = 0;
+        private boolean bonesDirtyFromAnimation = false;
 
         // first person pose and frame time of the apply that is currently running, for turning effect locators
         // into world positions when an effect is not drawn with the gun
@@ -1252,16 +1286,62 @@ public final class GunItemStackRenderer extends TileEntityItemStackRenderer impl
             this.scale = scale;
         }
 
+        private void disposeDisplayLists() {
+            for (int i = 0; i < this.displayListCount; i++) {
+                if (this.displayListIds[i] > 0) {
+                    GLAllocation.deleteDisplayLists(this.displayListIds[i], 1);
+                }
+            }
+            this.displayListCount = 0;
+        }
+
+        private void resetLoadedState() {
+            this.disposeDisplayLists();
+            this.model = null;
+            this.gunBone = null;
+            this.rest = null;
+            this.loadFailed = false;
+            this.hasBounds = false;
+            this.bonesDirtyFromAnimation = false;
+            this.restGunPosition.set(0f, 0f, 0f);
+            this.idleView = null;
+            this.sightView = null;
+            this.effectPose = null;
+            this.armMarkers.clear();
+            this.animations.clear();
+            this.bonesByName.clear();
+            this.locators.clear();
+            this.warnedLocators.clear();
+            this.magazineBones.clear();
+            this.insertedMagazineBones.clear();
+            this.magazineBoneIds.clear();
+            this.attachmentHiddenBones.clear();
+            this.restAnchors.clear();
+        }
+
         private GeoModel getModel() {
+            return this.getModel(Minecraft.getMinecraft().getResourceManager());
+        }
+
+        private GeoModel getModel(IResourceManager manager) {
             if (this.model == null && !this.loadFailed) {
+                if (!resourceExists(manager, this.modelLocation)) {
+                    this.loadFailed = true;
+                    return null;
+                }
                 try {
-                    this.model = loadModel(this);
+                    this.model = loadModel(manager, this);
                     this.gunBone = this.model.getBone("gun").orElse(null);
+                    if (this.gunBone != null) {
+                        this.restGunPosition.set(this.gunBone.getPositionX(), this.gunBone.getPositionY(),
+                                this.gunBone.getPositionZ());
+                    } else {
+                        this.restGunPosition.set(0f, 0f, 0f);
+                    }
                     this.armMarkers.clear();
                     this.bonesByName.clear();
                     this.locators.clear();
-                    this.locators.putAll(readLocators(Minecraft.getMinecraft().getResourceManager(),
-                            this.modelLocation));
+                    this.locators.putAll(readLocators(manager, this.modelLocation));
                     Map<String, ViewNode> views = new HashMap<>();
                     Matrix4f root = new Matrix4f();
                     root.setIdentity();
@@ -1271,6 +1351,8 @@ public final class GunItemStackRenderer extends TileEntityItemStackRenderer impl
                     }
                     this.magazineBones.clear();
                     this.insertedMagazineBones.clear();
+                    this.magazineBoneIds.clear();
+                    int nextMagId = 1;
                     for (GeoBone bone : this.bonesByName.values()) {
                         String name = bone.getName();
                         if (name == null || !name.startsWith(MAGAZINE_PREFIX)) {
@@ -1283,6 +1365,7 @@ public final class GunItemStackRenderer extends TileEntityItemStackRenderer impl
                         try {
                             int size = Integer.parseInt(value);
                             (inserted ? this.insertedMagazineBones : this.magazineBones).put(size, bone);
+                            this.magazineBoneIds.put(bone, nextMagId++);
                         } catch (NumberFormatException ignored) {
                             // a bone named after a prefix that is not a capacity cannot be a magazine variant
                         }
@@ -1297,7 +1380,7 @@ public final class GunItemStackRenderer extends TileEntityItemStackRenderer impl
                     }
                     // the model is in its authored pose right here, which is the rest pose the animations reset to
                     this.computeRestGeometry();
-                    this.loadAnimations();
+                    this.loadAnimations(manager);
                 } catch (RuntimeException e) {
                     this.loadFailed = true;
                     SusyLog.logger.error("Failed to load gun model {}", this.modelLocation, e);
@@ -1306,11 +1389,11 @@ public final class GunItemStackRenderer extends TileEntityItemStackRenderer impl
             return this.model;
         }
 
-        private void loadAnimations() {
+        private void loadAnimations(IResourceManager manager) {
             this.animations.clear();
             if (this.animationLocation != null) {
                 try {
-                    this.animations.putAll(GunAnimation.loadAll(Minecraft.getMinecraft().getResourceManager(),
+                    this.animations.putAll(GunAnimation.loadAll(manager,
                             this.animationLocation, this.animationPrefix, this.model));
                 } catch (RuntimeException e) {
                     SusyLog.logger.error("Failed to load gun animations from {}", this.animationLocation, e);
@@ -1353,23 +1436,31 @@ public final class GunItemStackRenderer extends TileEntityItemStackRenderer impl
             return animation == null ? 0f : animation.length();
         }
 
-        private void applyAnimation(String name, float ticks, Matrix4f pose, float partialTicks) {
+        private boolean applyAnimation(String name, float ticks, Matrix4f pose, float partialTicks) {
             if (this.getModel() == null) {
-                return;
+                return false;
             }
 
-            this.resetAnimations();
             GunAnimation animation = name == null ? null : this.animations.get(name);
             if (isPlaying(animation, ticks)) {
+                this.resetAnimations();
                 this.effectPose = pose;
                 this.effectPartialTicks = partialTicks;
                 animation.setParticleListener(pose == null ? null : this::summonParticle);
                 animation.setSoundListener(this::playSound);
                 animation.apply(ticks);
                 this.effectPose = null;
+                this.refreshNodes();
+                this.bonesDirtyFromAnimation = true;
+                return true;
             }
 
-            this.refreshNodes();
+            if (this.bonesDirtyFromAnimation) {
+                this.resetAnimations();
+                this.refreshNodes();
+                this.bonesDirtyFromAnimation = false;
+            }
+            return false;
         }
 
         // animation-driven sounds fire here; the animation file decides the sound and the time it happens at
@@ -1464,6 +1555,70 @@ public final class GunItemStackRenderer extends TileEntityItemStackRenderer impl
             }
         }
 
+        private void renderStaticGun(ItemStack stack, ItemStack[] mounted, float partialTicks, int pendingMagazine) {
+            GeoBone selectedMag = this.resolveMagazineBone(stack, null, 0f, pendingMagazine);
+            int magId = this.magazineBoneId(selectedMag);
+            int hiddenMask = hiddenBonesMask(mounted);
+            long poseKey = ((long) magId << 32) | (hiddenMask & 0xFFFFFFFFL);
+            this.renderStatic(stack, partialTicks, poseKey, () -> {
+                this.applySelectedMagazine(selectedMag);
+                applyAttachmentVisibility(this, mounted);
+            }, null);
+        }
+
+        private void renderStatic(ItemStack stack, float partialTicks, long poseKey, Runnable preparePose,
+                                  @Nullable Runnable afterCompile) {
+            for (int i = 0; i < this.displayListCount; i++) {
+                if (this.displayListKeys[i] == poseKey) {
+                    Minecraft.getMinecraft().getTextureManager().bindTexture(this.texture);
+                    GlStateManager.callList(this.displayListIds[i]);
+                    return;
+                }
+            }
+
+            this.resetAnimations();
+            this.bonesDirtyFromAnimation = false;
+            preparePose.run();
+            Tessellator.getInstance().getBuffer().setTranslation(0.0D, 0.0D, 0.0D);
+
+            int listId = GLAllocation.generateDisplayLists(1);
+            if (listId > 0) {
+                boolean compiled = false;
+                GlStateManager.glNewList(listId, GL11.GL_COMPILE);
+                try {
+                    INSTANCE.render(this.model, stack, partialTicks, 1, 1, 1, 1);
+                    compiled = true;
+                } finally {
+                    GlStateManager.glEndList();
+                    if (!compiled) {
+                        GLAllocation.deleteDisplayLists(listId, 1);
+                    }
+                    if (afterCompile != null) {
+                        afterCompile.run();
+                    }
+                }
+                if (this.displayListCount == this.displayListKeys.length) {
+                    int newLen = this.displayListKeys.length * 2;
+                    this.displayListKeys = Arrays.copyOf(this.displayListKeys, newLen);
+                    this.displayListIds = Arrays.copyOf(this.displayListIds, newLen);
+                }
+                this.displayListKeys[this.displayListCount] = poseKey;
+                this.displayListIds[this.displayListCount] = listId;
+                this.displayListCount++;
+                Minecraft.getMinecraft().getTextureManager().bindTexture(this.texture);
+                GlStateManager.callList(listId);
+            } else {
+                try {
+                    Minecraft.getMinecraft().getTextureManager().bindTexture(this.texture);
+                    INSTANCE.render(this.model, stack, partialTicks, 1, 1, 1, 1);
+                } finally {
+                    if (afterCompile != null) {
+                        afterCompile.run();
+                    }
+                }
+            }
+        }
+
         /**
          * Hides every magazine variant of the model but the one the current stack has installed, or none when the gun
          * has no magazine at all. A gun fed without a detachable magazine only shows its magazine bone while a clip
@@ -1475,13 +1630,19 @@ public final class GunItemStackRenderer extends TileEntityItemStackRenderer impl
                 // the model has no magazine variants to switch between
                 return;
             }
+            this.applySelectedMagazine(this.resolveMagazineBone(stack, clip, ticks, pendingMagazine));
+        }
+
+        @Nullable private GeoBone resolveMagazineBone(ItemStack stack, String clip, float ticks, int pendingMagazine) {
+            if (this.magazineBones.isEmpty() && this.insertedMagazineBones.isEmpty()) {
+                return null;
+            }
 
             GunAnimation animation = clip == null ? null : this.animations.get(clip);
             if (usesInternalMagazine(stack) && !isPlaying(animation, ticks)) {
                 // integral magazines and stripper clips have no detachable magazine to draw, so their bone is only
                 // shown while a clip is playing and can pose it
-                hideMagazines();
-                return;
+                return null;
             }
 
             int installed = installedMagazineSize(stack);
@@ -1492,10 +1653,21 @@ public final class GunItemStackRenderer extends TileEntityItemStackRenderer impl
                 // every modelled magazine size of the gun accepted, but the exact size has no bone of its own
                 selected = closestMagazineBone(inserted ? this.insertedMagazineBones : this.magazineBones, size);
             }
+            return selected;
+        }
+
+        private void applySelectedMagazine(@Nullable GeoBone selected) {
+            if (this.magazineBones.isEmpty() && this.insertedMagazineBones.isEmpty()) {
+                return;
+            }
             // the second argument skips child bones too, so it must only be set on the variants that are hidden:
             // a visible magazine still has to draw everything parented to it (the belt rounds hang off magazine_200)
             hideMagazinesExcept(this.magazineBones, selected);
             hideMagazinesExcept(this.insertedMagazineBones, selected);
+        }
+
+        private int magazineBoneId(@Nullable GeoBone bone) {
+            return bone == null ? 0 : this.magazineBoneIds.getOrDefault(bone, 0);
         }
 
         /** Bone of the magazine the gun currently has installed, by capacity. */
@@ -1542,11 +1714,6 @@ public final class GunItemStackRenderer extends TileEntityItemStackRenderer impl
         /** Whether the clip exists and its playhead is inside it, the same range the animation is applied in. */
         private static boolean isPlaying(GunAnimation animation, float ticks) {
             return animation != null && ticks >= 0f && ticks < animation.length();
-        }
-
-        private void hideMagazines() {
-            hideMagazinesExcept(this.magazineBones, null);
-            hideMagazinesExcept(this.insertedMagazineBones, null);
         }
 
         /** Shows the selected magazine variant and hides the rest, children included. */
@@ -1960,12 +2127,18 @@ public final class GunItemStackRenderer extends TileEntityItemStackRenderer impl
         private static final AttachmentRender NONE = new AttachmentRender(Collections.emptySet(), null, null);
 
         private final Set<String> hiddenGunBones;
+        private final int hiddenBoneMask;
         @Nullable private final String leftArmMarker;
         @Nullable private final String rightArmMarker;
 
         private AttachmentRender(Set<String> hiddenGunBones, @Nullable String leftArmMarker,
                                  @Nullable String rightArmMarker) {
             this.hiddenGunBones = hiddenGunBones;
+            int mask = 0;
+            for (String bone : hiddenGunBones) {
+                mask |= hiddenBoneBit(bone);
+            }
+            this.hiddenBoneMask = mask;
             this.leftArmMarker = leftArmMarker;
             this.rightArmMarker = rightArmMarker;
         }

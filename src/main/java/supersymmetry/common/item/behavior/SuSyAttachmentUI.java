@@ -10,7 +10,6 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.function.BiPredicate;
 import java.util.function.Function;
-import java.util.function.IntSupplier;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 
@@ -35,6 +34,7 @@ import com.cleanroommc.modularui.drawable.GuiTextures;
 import com.cleanroommc.modularui.drawable.ItemDrawable;
 import com.cleanroommc.modularui.network.NetworkUtils;
 import com.cleanroommc.modularui.screen.ModularPanel;
+import com.cleanroommc.modularui.screen.RichTooltip;
 import com.cleanroommc.modularui.screen.viewport.ModularGuiContext;
 import com.cleanroommc.modularui.theme.WidgetThemeEntry;
 import com.cleanroommc.modularui.utils.Alignment;
@@ -259,8 +259,7 @@ public final class SuSyAttachmentUI {
             for (int i = 0; i < COMPAT_COUNT; i++) {
                 int col = i % 4;
                 int row = i / 4;
-                container.child(new CompatAttachmentWidget(player, viewport::getSelectedSlot, i,
-                        () -> pager.offset(viewport.getSelectedSlot()), actionSync, filter)
+                container.child(new CompatAttachmentWidget(player, viewport::getSelectedSlot, i, pager, actionSync)
                         .pos(col * SLOT_SIZE, 44 + row * SLOT_SIZE)
                         .size(SLOT_SIZE, SLOT_SIZE));
             }
@@ -334,6 +333,10 @@ public final class SuSyAttachmentUI {
         private int lastMouseX;
         private int lastMouseY;
 
+        private RichTooltip nodeTooltip;
+        private AttachmentSlot lastTooltipSlot;
+        private ItemStack lastTooltipMounted = ItemStack.EMPTY;
+
         private GunViewportWidget(Supplier<ItemStack> gunSupplier, EntityPlayer player,
                                   Set<AttachmentSlot> changeable, AttachmentActionSyncHandler actionSync) {
             this.gunSupplier = gunSupplier;
@@ -343,18 +346,12 @@ public final class SuSyAttachmentUI {
             this.selectedSlot = initialSlot(changeable);
 
             tooltip(t -> {
-                t.setAutoUpdate(true);
+                this.nodeTooltip = t;
                 t.tooltipBuilder(tooltip -> {
-                    if (!isHovering()) return;
-                    AttachmentSlot hovered = hitTestNode(getContext().getMouseX(), getContext().getMouseY());
-                    if (hovered == null) return;
-                    tooltip.addLine(IKey.lang(LANG_KEY + ".slot." + hovered.getSerializedName()));
-                    ItemStack gunStack = gunSupplier.get();
-                    SuSyGunBehavior gunBehavior = SuSyMetaItems.getGunBehaviour(gunStack);
-                    ItemStack mounted = gunBehavior != null ? gunBehavior.getMountedAttachment(gunStack, hovered) :
-                            SuSyAttachmentData.getAttachment(gunStack, hovered);
-                    if (mounted != null) {
-                        tooltip.addLine(IKey.str(mounted.getDisplayName()).style(TextFormatting.AQUA));
+                    if (!isHovering() || lastTooltipSlot == null) return;
+                    tooltip.addLine(IKey.lang(LANG_KEY + ".slot." + lastTooltipSlot.getSerializedName()));
+                    if (!lastTooltipMounted.isEmpty()) {
+                        tooltip.addLine(IKey.str(lastTooltipMounted.getDisplayName()).style(TextFormatting.AQUA));
                     }
                     tooltip.addLine(IKey.lang(LANG_KEY + ".node.hint").style(TextFormatting.GRAY));
                 });
@@ -386,9 +383,25 @@ public final class SuSyAttachmentUI {
         public void draw(ModularGuiContext context, WidgetThemeEntry<?> widgetTheme) {
             super.draw(context, widgetTheme);
             if (NetworkUtils.isClient()) {
+                ItemStack gunStack = gunSupplier.get();
                 AttachmentSlot hovered = isHovering() ? hitTestNode(context.getMouseX(), context.getMouseY()) : null;
+                if (hovered != lastTooltipSlot) {
+                    lastTooltipSlot = hovered;
+                    lastTooltipMounted = getMountedForTooltip(gunStack, hovered);
+                    if (nodeTooltip != null) {
+                        nodeTooltip.markDirty();
+                    }
+                } else if (hovered != null) {
+                    ItemStack mounted = getMountedForTooltip(gunStack, hovered);
+                    if (!ItemStack.areItemStacksEqual(mounted, lastTooltipMounted)) {
+                        lastTooltipMounted = mounted;
+                        if (nodeTooltip != null) {
+                            nodeTooltip.markDirty();
+                        }
+                    }
+                }
                 viewportRenderer.renderViewport(
-                        gunSupplier.get(),
+                        gunStack,
                         changeable,
                         selectedSlot,
                         hovered,
@@ -402,6 +415,16 @@ public final class SuSyAttachmentUI {
                         context.getPartialTicks(),
                         projectedNodes);
             }
+        }
+
+        private static ItemStack getMountedForTooltip(ItemStack gunStack, AttachmentSlot slot) {
+            if (slot == null || gunStack == null || gunStack.isEmpty()) {
+                return ItemStack.EMPTY;
+            }
+            SuSyGunBehavior gunBehavior = SuSyMetaItems.getGunBehaviour(gunStack);
+            ItemStack mounted = gunBehavior != null ? gunBehavior.getMountedAttachment(gunStack, slot) :
+                    SuSyAttachmentData.getAttachment(gunStack, slot);
+            return mounted == null ? ItemStack.EMPTY : mounted;
         }
 
         @Override
@@ -485,22 +508,80 @@ public final class SuSyAttachmentUI {
         private AttachmentSlot lastSlot;
         private int page;
 
+        private AttachmentSlot cachedSlot;
+        private int cachedTimesChanged = Integer.MIN_VALUE;
+        private int cachedTick = Integer.MIN_VALUE;
+        private ItemStack[] snapshotStacks = new ItemStack[0];
+        private Item[] snapshotItems = new Item[0];
+        private int[] snapshotMetas = new int[0];
+        private boolean[] snapshotEmpty = new boolean[0];
+        private int[] matchingIndices = new int[0];
+        private int matchCount = 0;
+
         private CompatPager(EntityPlayer player, BiPredicate<AttachmentSlot, ItemStack> filter) {
             this.player = player;
             this.filter = filter;
         }
 
-        private int pageCount(AttachmentSlot slot) {
+        private void ensureFresh(AttachmentSlot slot) {
             if (player == null || slot == null) {
-                return 1;
+                cachedSlot = slot;
+                matchCount = 0;
+                return;
             }
-            int count = 0;
-            for (int i = 0; i < player.inventory.mainInventory.size(); i++) {
-                if (filter.test(slot, player.inventory.mainInventory.get(i))) {
-                    count++;
+            int invSize = player.inventory.mainInventory.size();
+            int timesChanged = player.inventory.getTimesChanged();
+            int tick = player.ticksExisted;
+            boolean slotChanged = slot != cachedSlot;
+            if (!slotChanged && timesChanged == cachedTimesChanged && tick == cachedTick) {
+                return;
+            }
+
+            if (snapshotStacks.length != invSize) {
+                snapshotStacks = new ItemStack[invSize];
+                snapshotItems = new Item[invSize];
+                snapshotMetas = new int[invSize];
+                snapshotEmpty = new boolean[invSize];
+                matchingIndices = new int[invSize];
+                slotChanged = true;
+            }
+
+            boolean inventoryChanged = slotChanged;
+            for (int i = 0; i < invSize; i++) {
+                ItemStack stack = player.inventory.mainInventory.get(i);
+                boolean empty = stack.isEmpty();
+                Item item = empty ? null : stack.getItem();
+                int meta = empty ? 0 : stack.getMetadata();
+                if (snapshotStacks[i] != stack || snapshotEmpty[i] != empty ||
+                        snapshotItems[i] != item || snapshotMetas[i] != meta) {
+                    snapshotStacks[i] = stack;
+                    snapshotEmpty[i] = empty;
+                    snapshotItems[i] = item;
+                    snapshotMetas[i] = meta;
+                    inventoryChanged = true;
                 }
             }
-            return Math.max(1, (count + COMPAT_COUNT - 1) / COMPAT_COUNT);
+
+            cachedSlot = slot;
+            cachedTimesChanged = timesChanged;
+            cachedTick = tick;
+
+            if (!inventoryChanged) {
+                return;
+            }
+
+            int count = 0;
+            for (int i = 0; i < invSize; i++) {
+                if (filter.test(slot, player.inventory.mainInventory.get(i))) {
+                    matchingIndices[count++] = i;
+                }
+            }
+            matchCount = count;
+        }
+
+        private int pageCount(AttachmentSlot slot) {
+            ensureFresh(slot);
+            return Math.max(1, (matchCount + COMPAT_COUNT - 1) / COMPAT_COUNT);
         }
 
         private int currentPage(AttachmentSlot slot) {
@@ -512,8 +593,9 @@ public final class SuSyAttachmentUI {
             return page;
         }
 
-        private int offset(AttachmentSlot slot) {
-            return currentPage(slot) * COMPAT_COUNT;
+        private int inventoryIndexFor(AttachmentSlot slot, int compatIndex) {
+            int idx = currentPage(slot) * COMPAT_COUNT + compatIndex;
+            return idx >= 0 && idx < matchCount ? matchingIndices[idx] : -1;
         }
 
         private void prev(AttachmentSlot slot) {
@@ -537,25 +619,26 @@ public final class SuSyAttachmentUI {
         private final EntityPlayer player;
         private final Supplier<AttachmentSlot> selectedSlot;
         private final int compatIndex;
-        private final IntSupplier pageOffset;
+        private final CompatPager pager;
         private final AttachmentActionSyncHandler actionSync;
-        private final BiPredicate<AttachmentSlot, ItemStack> filter;
         private final ItemDrawable itemDrawable = new ItemDrawable();
+
+        private RichTooltip itemTooltip;
+        private ItemStack lastTooltipStack = ItemStack.EMPTY;
+        private boolean lastTooltipShift = false;
 
         private CompatAttachmentWidget(EntityPlayer player,
                                        Supplier<AttachmentSlot> selectedSlot, int compatIndex,
-                                       IntSupplier pageOffset,
-                                       AttachmentActionSyncHandler actionSync,
-                                       BiPredicate<AttachmentSlot, ItemStack> filter) {
+                                       CompatPager pager,
+                                       AttachmentActionSyncHandler actionSync) {
             this.player = player;
             this.selectedSlot = selectedSlot;
             this.compatIndex = compatIndex;
-            this.pageOffset = pageOffset;
+            this.pager = pager;
             this.actionSync = actionSync;
-            this.filter = filter;
 
             tooltip(t -> {
-                t.setAutoUpdate(true);
+                this.itemTooltip = t;
                 t.tooltipBuilder(tooltip -> {
                     int invIdx = findCompatibleInventoryIndex();
                     if (invIdx >= 0) {
@@ -571,11 +654,26 @@ public final class SuSyAttachmentUI {
             super.draw(context, widgetTheme);
             SusyGuiTextures.SLOT.draw(context, 0, 0, SLOT_SIZE, SLOT_SIZE, widgetTheme.getTheme());
             int invIdx = findCompatibleInventoryIndex();
-            if (invIdx >= 0) {
-                ItemStack stack = player.inventory.mainInventory.get(invIdx);
+            ItemStack stack = invIdx >= 0 ? player.inventory.mainInventory.get(invIdx) : ItemStack.EMPTY;
+            if (!stack.isEmpty()) {
                 itemDrawable.setItem(stack).draw(context, 1, 1, 16, 16, widgetTheme.getTheme());
                 if (isHovering()) {
                     GuiDraw.drawRect(1, 1, 16, 16, 0x50FFFFFF);
+                }
+            }
+            if (isHovering()) {
+                boolean shift = Interactable.hasShiftDown();
+                if (shift != lastTooltipShift || !ItemStack.areItemStacksEqual(stack, lastTooltipStack)) {
+                    lastTooltipShift = shift;
+                    lastTooltipStack = stack.isEmpty() ? ItemStack.EMPTY : stack.copy();
+                    if (itemTooltip != null) {
+                        itemTooltip.markDirty();
+                    }
+                }
+            } else if (!lastTooltipStack.isEmpty()) {
+                lastTooltipStack = ItemStack.EMPTY;
+                if (itemTooltip != null) {
+                    itemTooltip.markDirty();
                 }
             }
         }
@@ -595,22 +693,7 @@ public final class SuSyAttachmentUI {
         }
 
         private int findCompatibleInventoryIndex() {
-            AttachmentSlot slot = selectedSlot.get();
-            if (player == null || slot == null) {
-                return -1;
-            }
-            int target = pageOffset.getAsInt() + compatIndex;
-            int seen = 0;
-            for (int i = 0; i < player.inventory.mainInventory.size(); i++) {
-                ItemStack candidate = player.inventory.mainInventory.get(i);
-                if (filter.test(slot, candidate)) {
-                    if (seen == target) {
-                        return i;
-                    }
-                    seen++;
-                }
-            }
-            return -1;
+            return pager.inventoryIndexFor(selectedSlot.get(), compatIndex);
         }
     }
 
