@@ -30,6 +30,7 @@ import net.minecraft.client.renderer.GLAllocation;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.client.renderer.texture.TextureManager;
 import net.minecraft.client.renderer.texture.TextureMap;
 import net.minecraft.client.renderer.tileentity.TileEntityItemStackRenderer;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
@@ -49,6 +50,7 @@ import net.minecraftforge.fml.relauncher.SideOnly;
 
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.BufferUtils;
+import org.lwjgl.opengl.Display;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL14;
 
@@ -593,6 +595,7 @@ public final class GunItemStackRenderer extends TileEntityItemStackRenderer impl
             // GeckoLib bakes the bone matrices into the vertices, so a translation left in the shared buffer would move
             // the gun and the flash differently. Reset it before both draws, while the pose matrix is still active.
             Tessellator.getInstance().getBuffer().setTranslation(0.0D, 0.0D, 0.0D);
+            GlStateManager.enableTexture2D();
             Minecraft.getMinecraft().getTextureManager().bindTexture(gun.texture);
             INSTANCE.render(gun.getModel(), stack, partialTicks, 1, 1, 1, 1);
         } else {
@@ -729,13 +732,57 @@ public final class GunItemStackRenderer extends TileEntityItemStackRenderer impl
         MUZZLE_FLASHES.clear();
         WARNED_EFFECTS.clear();
         GunAttachmentViewportRenderer.invalidateProjectionCache();
-        for (GunModel gun : MODELS.values()) {
+
+        Minecraft mc = Minecraft.getMinecraft();
+        boolean canPrecompileGl = mc != null && mc.isCallingFromMinecraftThread() && Display.isCreated() &&
+                mc.getTextureManager() != null;
+        TextureManager textureManager = canPrecompileGl ? mc.getTextureManager() : null;
+
+        for (Map.Entry<MetaValueItem, GunModel> entry : MODELS.entrySet()) {
+            GunModel gun = entry.getValue();
             gun.resetLoadedState();
-            gun.getModel(resourceManager);
+            GeoModel loaded = gun.getModel(resourceManager);
+            if (canPrecompileGl && loaded != null) {
+                if (resourceExists(resourceManager, gun.texture)) {
+                    textureManager.bindTexture(gun.texture);
+                }
+                MetaValueItem item = entry.getKey();
+                ItemStack stack = item != null ? item.getStackForm() : ItemStack.EMPTY;
+                gun.precompileGunPoses(stack);
+            }
         }
-        for (GunModel attachment : ATTACHMENT_MODELS.values()) {
+        for (Map.Entry<MetaValueItem, GunModel> entry : ATTACHMENT_MODELS.entrySet()) {
+            GunModel attachment = entry.getValue();
             attachment.resetLoadedState();
-            attachment.getModel(resourceManager);
+            GeoModel loaded = attachment.getModel(resourceManager);
+            if (canPrecompileGl && loaded != null) {
+                if (resourceExists(resourceManager, attachment.texture)) {
+                    textureManager.bindTexture(attachment.texture);
+                }
+                MetaValueItem item = entry.getKey();
+                ItemStack stack = item != null ? item.getStackForm() : ItemStack.EMPTY;
+                attachment.precompileAttachmentPoses(stack);
+            }
+        }
+
+        if (canPrecompileGl) {
+            ResourceLocation[] reticleTextures = {
+                    SCOPE_RETICLE_TEXTURE,
+                    OLD_SCOPE_RETICLE_TEXTURE,
+                    RED_DOT_RETICLE_TEXTURE,
+                    HOLOGRAPHIC_RETICLE_TEXTURE
+            };
+            for (ResourceLocation tex : reticleTextures) {
+                if (resourceExists(resourceManager, tex)) {
+                    textureManager.bindTexture(tex);
+                }
+            }
+            GunAttachmentViewportRenderer.preloadUiResources(resourceManager, textureManager);
+            Tessellator.getInstance().getBuffer().setTranslation(0.0D, 0.0D, 0.0D);
+            GlStateManager.disableRescaleNormal();
+            GlStateManager.enableCull();
+            GlStateManager.enableTexture2D();
+            GlStateManager.color(1f, 1f, 1f, 1f);
         }
     }
 
@@ -1566,13 +1613,11 @@ public final class GunItemStackRenderer extends TileEntityItemStackRenderer impl
             }, null);
         }
 
-        private void renderStatic(ItemStack stack, float partialTicks, long poseKey, Runnable preparePose,
-                                  @Nullable Runnable afterCompile) {
+        private int getOrCompileDisplayList(ItemStack stack, float partialTicks, long poseKey, Runnable preparePose,
+                                            @Nullable Runnable afterCompile) {
             for (int i = 0; i < this.displayListCount; i++) {
                 if (this.displayListKeys[i] == poseKey) {
-                    Minecraft.getMinecraft().getTextureManager().bindTexture(this.texture);
-                    GlStateManager.callList(this.displayListIds[i]);
-                    return;
+                    return this.displayListIds[i];
                 }
             }
 
@@ -1582,40 +1627,83 @@ public final class GunItemStackRenderer extends TileEntityItemStackRenderer impl
             Tessellator.getInstance().getBuffer().setTranslation(0.0D, 0.0D, 0.0D);
 
             int listId = GLAllocation.generateDisplayLists(1);
+            if (listId <= 0) {
+                if (afterCompile != null) {
+                    afterCompile.run();
+                }
+                return 0;
+            }
+
+            boolean compiled = false;
+            GlStateManager.enableCull();
+            GlStateManager.disableRescaleNormal();
+            GlStateManager.glNewList(listId, GL11.GL_COMPILE);
+            try {
+                INSTANCE.render(this.model, stack, partialTicks, 1, 1, 1, 1);
+                compiled = true;
+            } finally {
+                GlStateManager.glEndList();
+                if (!compiled) {
+                    GLAllocation.deleteDisplayLists(listId, 1);
+                }
+                if (afterCompile != null) {
+                    afterCompile.run();
+                }
+            }
+            if (!compiled) {
+                return 0;
+            }
+            if (this.displayListCount == this.displayListKeys.length) {
+                int newLen = this.displayListKeys.length * 2;
+                this.displayListKeys = Arrays.copyOf(this.displayListKeys, newLen);
+                this.displayListIds = Arrays.copyOf(this.displayListIds, newLen);
+            }
+            this.displayListKeys[this.displayListCount] = poseKey;
+            this.displayListIds[this.displayListCount] = listId;
+            this.displayListCount++;
+            return listId;
+        }
+
+        private void renderStatic(ItemStack stack, float partialTicks, long poseKey, Runnable preparePose,
+                                  @Nullable Runnable afterCompile) {
+            int listId = this.getOrCompileDisplayList(stack, partialTicks, poseKey, preparePose, afterCompile);
+            GlStateManager.enableTexture2D();
+            Minecraft.getMinecraft().getTextureManager().bindTexture(this.texture);
             if (listId > 0) {
-                boolean compiled = false;
-                GlStateManager.glNewList(listId, GL11.GL_COMPILE);
-                try {
-                    INSTANCE.render(this.model, stack, partialTicks, 1, 1, 1, 1);
-                    compiled = true;
-                } finally {
-                    GlStateManager.glEndList();
-                    if (!compiled) {
-                        GLAllocation.deleteDisplayLists(listId, 1);
-                    }
-                    if (afterCompile != null) {
-                        afterCompile.run();
-                    }
-                }
-                if (this.displayListCount == this.displayListKeys.length) {
-                    int newLen = this.displayListKeys.length * 2;
-                    this.displayListKeys = Arrays.copyOf(this.displayListKeys, newLen);
-                    this.displayListIds = Arrays.copyOf(this.displayListIds, newLen);
-                }
-                this.displayListKeys[this.displayListCount] = poseKey;
-                this.displayListIds[this.displayListCount] = listId;
-                this.displayListCount++;
-                Minecraft.getMinecraft().getTextureManager().bindTexture(this.texture);
                 GlStateManager.callList(listId);
+                GlStateManager.disableRescaleNormal();
+                GlStateManager.enableCull();
             } else {
                 try {
-                    Minecraft.getMinecraft().getTextureManager().bindTexture(this.texture);
                     INSTANCE.render(this.model, stack, partialTicks, 1, 1, 1, 1);
                 } finally {
                     if (afterCompile != null) {
                         afterCompile.run();
                     }
                 }
+            }
+        }
+
+        private void precompileGunPoses(ItemStack defaultStack) {
+            this.resetAttachmentHiddenBones();
+            GeoBone defaultMag = this.resolveMagazineBone(defaultStack, null, 0f, 0);
+            int defaultMagId = this.magazineBoneId(defaultMag);
+            long defaultKey = (long) defaultMagId << 32;
+            this.getOrCompileDisplayList(defaultStack, 0f, defaultKey,
+                    () -> this.applySelectedMagazine(defaultMag), null);
+            if (defaultMagId != 0) {
+                this.getOrCompileDisplayList(defaultStack, 0f, 0L,
+                        () -> this.applySelectedMagazine(null), null);
+            }
+        }
+
+        private void precompileAttachmentPoses(ItemStack defaultStack) {
+            this.getOrCompileDisplayList(defaultStack, 0f, 0L,
+                    () -> this.setBoneHidden(SCOPE_HIDDEN_BONE, false), null);
+            if (this.bonesByName.containsKey(SCOPE_HIDDEN_BONE)) {
+                this.getOrCompileDisplayList(defaultStack, 0f, 1L,
+                        () -> this.setBoneHidden(SCOPE_HIDDEN_BONE, true),
+                        () -> this.setBoneHidden(SCOPE_HIDDEN_BONE, false));
             }
         }
 

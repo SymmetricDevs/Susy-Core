@@ -1,5 +1,6 @@
 package supersymmetry.client.renderer.gun;
 
+import java.io.IOException;
 import java.nio.FloatBuffer;
 import java.nio.IntBuffer;
 import java.util.Map;
@@ -15,9 +16,14 @@ import net.minecraft.client.renderer.RenderHelper;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.block.model.IBakedModel;
 import net.minecraft.client.renderer.block.model.ItemCameraTransforms;
+import net.minecraft.client.renderer.texture.TextureManager;
+import net.minecraft.client.renderer.texture.TextureMap;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
+import net.minecraft.client.resources.IResource;
+import net.minecraft.client.resources.IResourceManager;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
+import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.MathHelper;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
@@ -28,13 +34,19 @@ import org.lwjgl.util.glu.GLU;
 import org.lwjgl.util.glu.Project;
 
 import com.cleanroommc.modularui.drawable.GuiDraw;
+import com.cleanroommc.modularui.drawable.GuiTextures;
+import com.cleanroommc.modularui.drawable.UITexture;
 
+import dev.tianmi.sussypatches.api.mui2.factory.MetaItemGuiFactory;
 import gregtech.client.utils.RenderBufferHelper;
 import gregtech.client.utils.RenderUtil;
+import supersymmetry.api.gui.SusyGuiTextures;
 import supersymmetry.api.guns.attachment.AttachmentSlot;
+import supersymmetry.api.metatileentity.Mui2Utils;
 import supersymmetry.common.item.SuSyMetaItems;
 import supersymmetry.common.item.behavior.SuSyAttachmentBehaviour;
 import supersymmetry.common.item.behavior.SuSyAttachmentData;
+import supersymmetry.common.item.behavior.SuSyAttachmentUI;
 import supersymmetry.common.item.behavior.SuSyGunBehavior;
 
 @SideOnly(Side.CLIENT)
@@ -71,6 +83,41 @@ public final class GunAttachmentViewportRenderer {
 
     static void invalidateProjectionCache() {
         lastGunItem = null;
+    }
+
+    static void preloadUiResources(IResourceManager resourceManager, TextureManager textureManager) {
+        // Touch ModularUI2 / SussyPatches / attachment UI classes so their static initializers run during loading
+        Object ignoredFactory = MetaItemGuiFactory.INSTANCE;
+        Class<?> ignoredUi = SuSyAttachmentUI.class;
+        Class<?> ignoredUtils = Mui2Utils.class;
+        if (ignoredFactory == null || ignoredUi == null || ignoredUtils == null) {
+            return;
+        }
+        UITexture[] uiTextures = {
+                GuiTextures.MC_BACKGROUND,
+                GuiTextures.BUTTON_CLEAN,
+                GuiTextures.MC_BUTTON_HOVERED,
+                GuiTextures.REVERSE,
+                GuiTextures.GRAPH,
+                GuiTextures.CHECK_BOX_EMPTY,
+                GuiTextures.CHECK_BOX_FULL,
+                SusyGuiTextures.SLOT,
+                SusyGuiTextures.BACKGROUND_POPUP
+        };
+        for (UITexture uiTexture : uiTextures) {
+            if (uiTexture != null && uiTexture.location != null &&
+                    uiResourceExists(resourceManager, uiTexture.location)) {
+                textureManager.bindTexture(uiTexture.location);
+            }
+        }
+    }
+
+    private static boolean uiResourceExists(IResourceManager manager, ResourceLocation location) {
+        try (IResource ignored = manager.getResource(location)) {
+            return true;
+        } catch (IOException e) {
+            return false;
+        }
     }
 
     public static void renderViewport(ItemStack gun, Set<AttachmentSlot> changeable, AttachmentSlot selectedSlot,
@@ -113,9 +160,14 @@ public final class GunAttachmentViewportRenderer {
 
         RenderUtil.useScissor(guiX, guiY, width, height, () -> RenderUtil.useLightMap(240f, 240f, () -> {
             GL11.glViewport(vpX, vpY, vpW, vpH);
+            GlStateManager.enableTexture2D();
+            GlStateManager.enableAlpha();
+            GlStateManager.alphaFunc(GL11.GL_GREATER, 0.1f);
+            GlStateManager.disableBlend();
             GlStateManager.depthMask(true);
             GlStateManager.clear(GL11.GL_DEPTH_BUFFER_BIT);
             GlStateManager.enableDepth();
+            GlStateManager.depthFunc(GL11.GL_LEQUAL);
             GlStateManager.enableRescaleNormal();
 
             GlStateManager.matrixMode(GL11.GL_PROJECTION);
@@ -176,6 +228,8 @@ public final class GunAttachmentViewportRenderer {
                     GlStateManager.pushMatrix();
                     GlStateManager.rotate(90f, 0f, 1f, 0f);
                     GlStateManager.scale(1.1f, 1.1f, 1.1f);
+                    GlStateManager.enableTexture2D();
+                    mc.getTextureManager().bindTexture(TextureMap.LOCATION_BLOCKS_TEXTURE);
                     mc.getRenderItem().renderItem(gun, ItemCameraTransforms.TransformType.FIXED);
                     GlStateManager.popMatrix();
                 } else {
@@ -296,6 +350,9 @@ public final class GunAttachmentViewportRenderer {
                 GuiDraw.drawCircle(nx - 1.8f, ny - 1.8f, 3.6f, color, 12);
             }
         }
+        GlStateManager.enableTexture2D();
+        GlStateManager.enableAlpha();
+        GlStateManager.color(1f, 1f, 1f, 1f);
     }
 
     private static void drawRingOutline(float cx, float cy, float radius, float lineWidth, int argb) {
