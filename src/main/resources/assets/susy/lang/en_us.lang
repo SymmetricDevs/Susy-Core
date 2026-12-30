@@ -2348,20 +2348,26 @@ susy.command.warfare.error.not_radar=No radar controller at %s
 susy.command.warfare.never=never
 susy.command.warfare.contacts.active=active
 susy.command.warfare.contacts.inactive=inactive
-susy.command.warfare.contacts.header=Radar %s: %s, range=%s, contacts=%s
-susy.command.warfare.contacts.scan=  lastScan=%s nextScan=%s
+susy.command.warfare.contacts.header=Radar %s: %s, range=%s (base %s), contacts=%s
+susy.command.warfare.contacts.scan=  lastScan=%s nextScan=%s emitter=%s sensor=%s sensitivity=%s scanCost=%s EU heightMult=%s
 susy.command.warfare.contacts.none=  No contacts
 susy.command.warfare.contacts.entry=  %s #%s [%s] pos=%s signature=%s timestamp=%s
 susy.command.warfare.contacts.lost=  LOST #%s [%s] pos=%s signature=%s timestamp=%s
-susy.command.warfare.radar.range_set=Radar at %s range set to %s
+susy.command.warfare.radar.range_set=Radar at %s range set to %s (effective %s)
 
 # Radar
 susy.machine.radar.name=Radar
 susy.machine.radar.status=Status: %s
 susy.machine.radar.status.active=Active
 susy.machine.radar.status.inactive=Inactive
-susy.machine.radar.range=Range: %s
+susy.machine.radar.range=Range: %s (base %s)
+susy.machine.radar.emitter=Emitter: %s
+susy.machine.radar.sensor=Sensor: %s
+susy.machine.radar.sensitivity=Sensitivity: %s
+susy.machine.radar.energy=Power per scan: %s EU
 susy.machine.radar.contacts=Contacts: %s
+susy.machine.radar.slot.emitter=Radar emitter
+susy.machine.radar.slot.sensor=Radar sensor
 
 # Generic range warning
 susy.machine.generic.tooltip.radius_warning=Expands it's radius every completed cycle until destroyed.

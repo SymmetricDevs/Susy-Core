@@ -4,9 +4,7 @@ import static supersymmetry.common.warfare.payload.SuSyPayloads.ARTILLERY_SHELL_
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
 import java.util.function.IntConsumer;
-import java.util.function.Predicate;
 
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.player.EntityPlayer;
@@ -50,6 +48,7 @@ import gregtech.client.renderer.ICubeRenderer;
 import gregtech.client.renderer.texture.Textures;
 import gregtech.common.blocks.BlockMetalCasing;
 import gregtech.common.blocks.MetaBlocks;
+import supersymmetry.api.items.ValidatedItemStackHandler;
 import supersymmetry.api.metatileentity.multiblock.IWarheadAssembler;
 import supersymmetry.api.recipes.SuSyRecipeMaps;
 import supersymmetry.api.recipes.logic.WarheadWorkshopRecipeLogic;
@@ -564,7 +563,7 @@ public class MetaTileEntityWarheadWorkshop extends RecipeMapMultiblockController
     @Override
     public int getSelectedSlotIndex() {
         int redstoneLevel = this.getInputRedstoneSignal(this.getFrontFacing(), false);
-        this.highlightIndex = Math.max(0, Math.min(redstoneLevel, this.blueprintStorageInventory.getSlots() - 1));
+        this.highlightIndex = Math.clamp(redstoneLevel, 0, this.blueprintStorageInventory.getSlots() - 1);
         return this.highlightIndex;
     }
 
@@ -628,46 +627,5 @@ public class MetaTileEntityWarheadWorkshop extends RecipeMapMultiblockController
     @Override
     public boolean shouldLookForRecipe() {
         return !getSelectedBlueprint().isEmpty();
-    }
-
-    /**
-     * Item handler for the workbench's internal template and storage slots. It accepts only the
-     * items allowed by its predicate and limits each slot to a single template item. The handler
-     * stays internal to the machine's GUI; it is not an automation import or export inventory.
-     */
-    protected static final class ValidatedItemStackHandler extends GTItemStackHandler {
-
-        private final int slotLimit;
-        private final Predicate<ItemStack> validator;
-
-        ValidatedItemStackHandler(MetaTileEntity metaTileEntity, int slots, int slotLimit,
-                                  Predicate<ItemStack> validator) {
-            super(metaTileEntity, slots);
-            this.slotLimit = slotLimit;
-            this.validator = Objects.requireNonNull(validator, "Item stack validator must not be null");
-        }
-
-        @Override
-        public boolean isItemValid(int slot, @NotNull ItemStack stack) {
-            return !stack.isEmpty() && validator.test(stack);
-        }
-
-        @Override
-        public int getSlotLimit(int slot) {
-            return slotLimit;
-        }
-
-        @Override
-        public int getStackLimit(int slot, @NotNull ItemStack stack) {
-            return Math.min(slotLimit, super.getStackLimit(slot, stack));
-        }
-
-        @Override
-        public void setStackInSlot(int slot, @NotNull ItemStack stack) {
-            if (!stack.isEmpty() && !validator.test(stack)) {
-                return;
-            }
-            super.setStackInSlot(slot, stack);
-        }
     }
 }

@@ -21,6 +21,7 @@ import net.minecraft.util.text.TextComponentTranslation;
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 
+import gregtech.api.GTValues;
 import gregtech.api.metatileentity.interfaces.IGregTechTileEntity;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
@@ -326,9 +327,16 @@ public class CommandWarfare extends CommandBase {
         ITextComponent status = new TextComponentTranslation(radar.isRadarActive() ?
                 "susy.command.warfare.contacts.active" : "susy.command.warfare.contacts.inactive");
         sender.sendMessage(new TextComponentTranslation("susy.command.warfare.contacts.header",
-                formatBlockPos(pos), status, radar.getRadarRange(), radar.getContacts().size()));
+                formatBlockPos(pos), status, formatNumber(radar.getEffectiveRadarRange()),
+                formatNumber(radar.getRadarRange()), radar.getContacts().size()));
         sender.sendMessage(new TextComponentTranslation("susy.command.warfare.contacts.scan",
-                formatTick(radar.getLastScanTick()), formatTick(radar.getNextScanTick())));
+                formatTick(radar.getLastScanTick()),
+                formatTick(radar.getNextScanTick()),
+                formatTier(radar.getEmitterTier()),
+                formatTier(radar.getSensorTier()),
+                formatNumber(radar.getRadarSensitivity()),
+                radar.getScanEnergyCost(),
+                formatNumber(radar.getHeightRangeMultiplier())));
 
         List<RadarContact> contacts = new ArrayList<>(radar.getContacts());
         contacts.sort(Comparator.comparingLong(RadarContact::getObjectId));
@@ -372,7 +380,7 @@ public class CommandWarfare extends CommandBase {
         MetaTileEntityRadar radar = findRadar(sender, pos);
         radar.setRadarRange(range);
         sender.sendMessage(new TextComponentTranslation("susy.command.warfare.radar.range_set",
-                formatBlockPos(pos), range));
+                formatBlockPos(pos), formatNumber(range), formatNumber(radar.getEffectiveRadarRange())));
     }
 
     private static MetaTileEntityRadar findRadar(ICommandSender sender, BlockPos pos) throws CommandException {
@@ -529,6 +537,14 @@ public class CommandWarfare extends CommandBase {
 
     private static String formatDurationNanos(long nanos) {
         return String.format(Locale.ROOT, "%.3f ms", nanos / 1_000_000.0D);
+    }
+
+    private static String formatNumber(double value) {
+        return String.format(Locale.ROOT, "%.2f", value);
+    }
+
+    private static String formatTier(int tier) {
+        return tier > 0 && tier < GTValues.VN.length ? GTValues.VN[tier] : "none";
     }
 
     private static String describeDetections(Collection<Detection> detections) {
