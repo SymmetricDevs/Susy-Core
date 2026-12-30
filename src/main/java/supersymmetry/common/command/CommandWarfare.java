@@ -36,13 +36,19 @@ import supersymmetry.common.warfare.simulations.Simulations;
 /**
  * Admin diagnostics for warfare detection channels, simulated objects, sensors and test targets.
  * <p>
- * Usage: {@code /susywarfare channels | objects | sensors | testtarget spawn <channel> <signature>
- * [lifetime] [vx vy vz] | testtarget clear | probe <channel> <range> <ticks> [interval]}.
+ * Usage: {@code /susywarfare channels | objects | sensors | scanstats | testtarget spawn <channel>
+ * <signature> [lifetime] [vx vy vz] | testtarget clear | probe <channel> <range> <ticks> [interval]
+ * | stress targets <count>}.
  */
 public class CommandWarfare extends CommandBase {
 
     private static final long DEFAULT_TEST_TARGET_LIFETIME = 200L;
     private static final long DEFAULT_PROBE_INTERVAL = 10L;
+    private static final int MAX_STRESS_TARGETS = 1000;
+    private static final long DEFAULT_STRESS_TARGET_LIFETIME = 600L;
+    private static final double STRESS_TARGET_SPACING = 4.0D;
+    private static final float STRESS_RADAR_SIGNATURE = 0.05F;
+    private static final float STRESS_IR_SIGNATURE = 0.2F;
 
     @Override
     public @NonNull String getName() {
@@ -58,10 +64,14 @@ public class CommandWarfare extends CommandBase {
     public @NonNull List<String> getTabCompletions(@NonNull MinecraftServer server, @NonNull ICommandSender sender,
                                                    String[] args, @Nullable BlockPos targetPos) {
         if (args.length == 1) {
-            return getListOfStringsMatchingLastWord(args, "channels", "objects", "sensors", "testtarget", "probe");
+            return getListOfStringsMatchingLastWord(args, "channels", "objects", "sensors", "scanstats",
+                    "testtarget", "probe", "stress");
         }
         if (args.length == 2 && args[0].equalsIgnoreCase("testtarget")) {
             return getListOfStringsMatchingLastWord(args, "spawn", "clear");
+        }
+        if (args.length == 2 && args[0].equalsIgnoreCase("stress")) {
+            return getListOfStringsMatchingLastWord(args, "targets");
         }
         if ((args.length == 3 && args[0].equalsIgnoreCase("testtarget") &&
                 args[1].equalsIgnoreCase("spawn")) ||
@@ -92,11 +102,17 @@ public class CommandWarfare extends CommandBase {
             case "sensors":
                 listSensors(sender);
                 break;
+            case "scanstats":
+                listScanStats(sender);
+                break;
             case "testtarget":
                 handleTestTarget(sender, args);
                 break;
             case "probe":
                 handleProbe(sender, args);
+                break;
+            case "stress":
+                handleStress(sender, args);
                 break;
             default:
                 sender.sendMessage(new TextComponentTranslation(getUsage(sender)));
@@ -251,6 +267,72 @@ public class CommandWarfare extends CommandBase {
     }
 
     /**
+     * Lists recent scan work counters for every loaded simulation.
+     */
+    private static void listScanStats(ICommandSender sender) {
+        Collection<PlanetSimulation> loaded = Simulations.getLoadedSimulations();
+        if (loaded.isEmpty()) {
+            sender.sendMessage(new TextComponentTranslation("susy.command.warfare.scanstats.empty"));
+            return;
+        }
+        List<PlanetSimulation> simulations = new ArrayList<>(loaded);
+        simulations.sort(Comparator.comparingInt(simulation -> simulation.getWorld() == null ?
+                Integer.MAX_VALUE : simulation.getWorld().provider.getDimension()));
+        for (PlanetSimulation simulation : simulations) {
+            int dimension = simulation.getWorld() == null ? -1 :
+                    simulation.getWorld().provider.getDimension();
+            PlanetSimulation.ScanStats stats = simulation.getScanStats();
+            sender.sendMessage(new TextComponentTranslation("susy.command.warfare.scanstats.simulation",
+                    dimension, stats.getScanCount()));
+            if (stats.getScanCount() == 0L) {
+                sender.sendMessage(new TextComponentTranslation("susy.command.warfare.scanstats.no_scans"));
+                continue;
+            }
+            sender.sendMessage(new TextComponentTranslation("susy.command.warfare.scanstats.entry",
+                    stats.getLastScanTick(),
+                    stats.getLastObjectsVisited(),
+                    stats.getLastMaskCandidates(),
+                    stats.getLastChannelChecks(),
+                    stats.getLastDetections(),
+                    formatDurationNanos(stats.getLastScanNanos()),
+                    formatDurationNanos(stats.getMaxScanNanos())));
+        }
+    }
+
+    /**
+     * Spawns a deterministic grid of static test targets around the sender for scan stress tests.
+     */
+    private static void handleStress(ICommandSender sender, String[] args) throws CommandException {
+        if (args.length != 3 || !args[1].equalsIgnoreCase("targets")) {
+            throw new CommandException("susy.command.warfare.usage");
+        }
+        long parsedCount = parseLongArg(args[2]);
+        if (parsedCount < 1L || parsedCount > MAX_STRESS_TARGETS) {
+            throw new CommandException("susy.command.warfare.error.invalid_count",
+                    args[2], MAX_STRESS_TARGETS);
+        }
+        int count = (int) parsedCount;
+        PlanetSimulation simulation = getSimulation(sender);
+        Vec3d center = sender.getPositionVector();
+        DetectionSignature signature = DetectionSignature.builder()
+                .set(DetectionChannelRegistry.RADAR, STRESS_RADAR_SIGNATURE)
+                .set(DetectionChannelRegistry.IR, STRESS_IR_SIGNATURE)
+                .build();
+        int side = (int) Math.ceil(Math.sqrt((double) count));
+        for (int i = 0; i < count; i++) {
+            int column = i % side;
+            int row = i / side;
+            double x = center.x + (column - (side - 1) * 0.5D) * STRESS_TARGET_SPACING;
+            double z = center.z + (row - (side - 1) * 0.5D) * STRESS_TARGET_SPACING;
+            SimulatedTestTarget target = new SimulatedTestTarget(
+                    new Vec3d(x, center.y, z), signature, Vec3d.ZERO, DEFAULT_STRESS_TARGET_LIFETIME);
+            simulation.spawn(target, DEFAULT_STRESS_TARGET_LIFETIME);
+        }
+        sender.sendMessage(new TextComponentTranslation("susy.command.warfare.stress.spawned",
+                count, formatPosition(center), DEFAULT_STRESS_TARGET_LIFETIME));
+    }
+
+    /**
      * Registers a temporary debug probe sensor at the sender's position.
      */
     private static void handleProbe(ICommandSender sender, String[] args) throws CommandException {
@@ -338,13 +420,17 @@ public class CommandWarfare extends CommandBase {
                 position.x, position.y, position.z);
     }
 
+    private static String formatDurationNanos(long nanos) {
+        return String.format(Locale.ROOT, "%.3f ms", nanos / 1_000_000.0D);
+    }
+
     private static String describeDetections(Collection<Detection> detections) {
         if (detections.isEmpty()) {
             return "none";
         }
         StringBuilder builder = new StringBuilder();
         for (Detection detection : detections) {
-            if (builder.length() > 0) {
+            if (!builder.isEmpty()) {
                 builder.append("; ");
             }
             builder.append('#')

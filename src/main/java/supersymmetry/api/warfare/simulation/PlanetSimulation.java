@@ -92,6 +92,15 @@ public abstract class PlanetSimulation extends WorldSavedData {
     private final ObjectOpenHashSet<Runnable> tickListeners = new ObjectOpenHashSet<>();
     private final ObjectArrayList<Runnable> tickListenerScratch = new ObjectArrayList<>();
 
+    private long scanCount;
+    private long lastScanTick = -1L;
+    private long lastScanNanos;
+    private long maxScanNanos;
+    private int lastObjectsVisited;
+    private int lastMaskCandidates;
+    private int lastChannelChecks;
+    private int lastDetections;
+
     /** Next ID handed out to a newly registered object. Never reused within this simulation. */
     @Getter
     private long nextObjectID = 0L;
@@ -253,19 +262,26 @@ public abstract class PlanetSimulation extends WorldSavedData {
      */
     public List<Detection> scanSensor(ISensor sensor) {
         Objects.requireNonNull(sensor, "sensor");
+        long startNanos = System.nanoTime();
+        long now = GlobalClock.getTime();
         if (!sensor.isSensorValid()) {
             sensors.remove(sensor);
+            recordScanStats(now, startNanos, 0, 0, 0, 0);
             return Collections.emptyList();
         }
         SensorProfile profile = sensor.getSensorProfile();
         Vec3d sensorPosition = sensor.getSensorPosition();
         if (profile == null || sensorPosition == null || profile.isEmpty()) {
+            recordScanStats(now, startNanos, 0, 0, 0, 0);
             return Collections.emptyList();
         }
-        long now = GlobalClock.getTime();
         long sensorMask = profile.getMask();
         List<Detection> detections = new ArrayList<>();
+        int objectsVisited = 0;
+        int maskCandidates = 0;
+        int channelChecks = 0;
         for (SimulatedObject object : objects.values()) {
+            objectsVisited++;
             if (!object.isActive()) {
                 continue;
             }
@@ -274,6 +290,7 @@ public abstract class PlanetSimulation extends WorldSavedData {
             if (matching == 0L) {
                 continue;
             }
+            maskCandidates++;
             Vec3d position = object.getPos(now);
             if (position == null) {
                 continue;
@@ -286,6 +303,7 @@ public abstract class PlanetSimulation extends WorldSavedData {
             float bestSignature = 0.0F;
             long remaining = matching;
             while (remaining != 0L) {
+                channelChecks++;
                 int channelId = Long.numberOfTrailingZeros(remaining);
                 remaining &= remaining - 1L;
                 DetectionChannel channel = DetectionChannelRegistry.getByNumericId(channelId);
@@ -305,7 +323,72 @@ public abstract class PlanetSimulation extends WorldSavedData {
                 detections.add(new Detection(object, bestChannel, bestSignature, position, now));
             }
         }
+        recordScanStats(now, startNanos, objectsVisited, maskCandidates, channelChecks, detections.size());
         return detections;
+    }
+
+    /**
+     * Returns a transient snapshot of recent scan work for diagnostics. Counts describe the most
+     * recent {@link #scanSensor(ISensor)} call; {@code lastObjectsVisited} is every object in the
+     * simulation map, while mask candidates passed the active-object and channel-mask checks.
+     */
+    public ScanStats getScanStats() {
+        return new ScanStats(scanCount, lastScanTick, lastScanNanos, maxScanNanos,
+                lastObjectsVisited, lastMaskCandidates, lastChannelChecks, lastDetections);
+    }
+
+    private void recordScanStats(long now, long startNanos, int objectsVisited, int maskCandidates,
+                                 int channelChecks, int detections) {
+        long durationNanos = Math.max(0L, System.nanoTime() - startNanos);
+        scanCount++;
+        lastScanTick = now;
+        lastScanNanos = durationNanos;
+        if (durationNanos > maxScanNanos) {
+            maxScanNanos = durationNanos;
+        }
+        lastObjectsVisited = objectsVisited;
+        lastMaskCandidates = maskCandidates;
+        lastChannelChecks = channelChecks;
+        lastDetections = detections;
+    }
+
+    private void resetScanStats() {
+        scanCount = 0L;
+        lastScanTick = -1L;
+        lastScanNanos = 0L;
+        maxScanNanos = 0L;
+        lastObjectsVisited = 0;
+        lastMaskCandidates = 0;
+        lastChannelChecks = 0;
+        lastDetections = 0;
+    }
+
+    /**
+     * Snapshot of the simulation's most recent scan and maximum observed scan duration.
+     */
+    @Getter
+    public static final class ScanStats {
+
+        private final long scanCount;
+        private final long lastScanTick;
+        private final long lastScanNanos;
+        private final long maxScanNanos;
+        private final int lastObjectsVisited;
+        private final int lastMaskCandidates;
+        private final int lastChannelChecks;
+        private final int lastDetections;
+
+        ScanStats(long scanCount, long lastScanTick, long lastScanNanos, long maxScanNanos,
+                  int lastObjectsVisited, int lastMaskCandidates, int lastChannelChecks, int lastDetections) {
+            this.scanCount = scanCount;
+            this.lastScanTick = lastScanTick;
+            this.lastScanNanos = lastScanNanos;
+            this.maxScanNanos = maxScanNanos;
+            this.lastObjectsVisited = lastObjectsVisited;
+            this.lastMaskCandidates = lastMaskCandidates;
+            this.lastChannelChecks = lastChannelChecks;
+            this.lastDetections = lastDetections;
+        }
     }
 
     /**
@@ -329,6 +412,7 @@ public abstract class PlanetSimulation extends WorldSavedData {
         sensors.clear();
         tickListeners.clear();
         tickListenerScratch.clear();
+        resetScanStats();
     }
 
     /**
@@ -379,8 +463,7 @@ public abstract class PlanetSimulation extends WorldSavedData {
         }
         tickListenerScratch.clear();
         tickListenerScratch.addAll(tickListeners);
-        for (int i = 0; i < tickListenerScratch.size(); i++) {
-            Runnable listener = tickListenerScratch.get(i);
+        for (Runnable listener : tickListenerScratch) {
             if (tickListeners.contains(listener)) {
                 listener.run();
             }
@@ -393,6 +476,7 @@ public abstract class PlanetSimulation extends WorldSavedData {
         eventQueue.clear();
         currentObject = null;
         nextObjectID = 0L;
+        resetScanStats();
         dataVersion = nbt.getInteger(NBT_VERSION);
 
         if (dataVersion > DATA_VERSION) {
