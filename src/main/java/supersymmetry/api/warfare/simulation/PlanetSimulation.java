@@ -5,9 +5,11 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Objects;
 
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
+import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
 import net.minecraft.world.storage.WorldSavedData;
 import net.minecraftforge.common.util.Constants;
@@ -15,12 +17,18 @@ import net.minecraftforge.common.util.Constants;
 import org.jspecify.annotations.NonNull;
 
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectHeapPriorityQueue;
 import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
 import lombok.Getter;
 import supersymmetry.Supersymmetry;
 import supersymmetry.api.SusyLog;
 import supersymmetry.api.warfare.machines.ISensor;
+import supersymmetry.api.warfare.sensors.Detection;
+import supersymmetry.api.warfare.sensors.DetectionChannel;
+import supersymmetry.api.warfare.sensors.DetectionChannelRegistry;
+import supersymmetry.api.warfare.sensors.DetectionSignature;
+import supersymmetry.api.warfare.sensors.SensorProfile;
 
 /**
  * Base implementation of a per-dimension warfare simulation.
@@ -81,6 +89,8 @@ public abstract class PlanetSimulation extends WorldSavedData {
      */
     private final Long2ObjectOpenHashMap<SimulatedObject> objects = new Long2ObjectOpenHashMap<>();
     private final ObjectOpenHashSet<ISensor> sensors = new ObjectOpenHashSet<>();
+    private final ObjectOpenHashSet<Runnable> tickListeners = new ObjectOpenHashSet<>();
+    private final ObjectArrayList<Runnable> tickListenerScratch = new ObjectArrayList<>();
 
     /** Next ID handed out to a newly registered object. Never reused within this simulation. */
     @Getter
@@ -216,14 +226,109 @@ public abstract class PlanetSimulation extends WorldSavedData {
 
     /**
      * Sensors are transient listeners owned by their tile entities. They are intentionally not
-     * serialised with the simulation.
+     * serialised with the simulation and are not scanned by the simulation loop; each sensor
+     * queries the simulation when its own scan is due.
      */
     public void addSensor(ISensor sensor) {
-        sensors.add(sensor);
+        sensors.add(Objects.requireNonNull(sensor, "sensor"));
     }
 
     public boolean removeSensor(ISensor sensor) {
-        return sensors.remove(sensor);
+        return sensor != null && sensors.remove(sensor);
+    }
+
+    /**
+     * Returns a snapshot of the simulation's currently registered transient sensors.
+     */
+    public Collection<ISensor> getSensors() {
+        return Collections.unmodifiableCollection(new ArrayList<>(sensors));
+    }
+
+    /**
+     * Queries this simulation for objects detected by the sensor at the current global tick.
+     * <p>
+     * The sensor decides when to call this; the simulation owns the detection query. Returns a new
+     * list of detections in object iteration order, empty if the sensor profile is empty or the
+     * sensor is invalid. Contact-delta tracking is left to the caller.
+     */
+    public List<Detection> scanSensor(ISensor sensor) {
+        Objects.requireNonNull(sensor, "sensor");
+        if (!sensor.isSensorValid()) {
+            sensors.remove(sensor);
+            return Collections.emptyList();
+        }
+        SensorProfile profile = sensor.getSensorProfile();
+        Vec3d sensorPosition = sensor.getSensorPosition();
+        if (profile == null || sensorPosition == null || profile.isEmpty()) {
+            return Collections.emptyList();
+        }
+        long now = GlobalClock.getTime();
+        long sensorMask = profile.getMask();
+        List<Detection> detections = new ArrayList<>();
+        for (SimulatedObject object : objects.values()) {
+            if (!object.isActive()) {
+                continue;
+            }
+            DetectionSignature signature = object.getDetectionSignature();
+            long matching = sensorMask & signature.getMask();
+            if (matching == 0L) {
+                continue;
+            }
+            Vec3d position = object.getPos(now);
+            if (position == null) {
+                continue;
+            }
+            double dx = position.x - sensorPosition.x;
+            double dy = position.y - sensorPosition.y;
+            double dz = position.z - sensorPosition.z;
+            double distanceSq = dx * dx + dy * dy + dz * dz;
+            DetectionChannel bestChannel = null;
+            float bestSignature = 0.0F;
+            long remaining = matching;
+            while (remaining != 0L) {
+                int channelId = Long.numberOfTrailingZeros(remaining);
+                remaining &= remaining - 1L;
+                DetectionChannel channel = DetectionChannelRegistry.getByNumericId(channelId);
+                if (channel == null) {
+                    continue;
+                }
+                float signatureValue = signature.getByNumericId(channelId);
+                double range = profile.getRangeByNumericId(channelId);
+                float sensitivity = profile.getSensitivityByNumericId(channelId);
+                if (channel.isDetected(distanceSq, range, sensitivity, signatureValue) &&
+                        (bestChannel == null || signatureValue > bestSignature)) {
+                    bestChannel = channel;
+                    bestSignature = signatureValue;
+                }
+            }
+            if (bestChannel != null) {
+                detections.add(new Detection(object, bestChannel, bestSignature, position, now));
+            }
+        }
+        return detections;
+    }
+
+    /**
+     * Registers a transient server-thread task run once per simulation tick after event
+     * processing. Used by debug helpers that do not have their own tile-entity tick; not
+     * serialised.
+     */
+    public void addTickListener(Runnable listener) {
+        tickListeners.add(Objects.requireNonNull(listener, "listener"));
+    }
+
+    public boolean removeTickListener(Runnable listener) {
+        return listener != null && tickListeners.remove(listener);
+    }
+
+    /**
+     * Clears transient runtime listeners and sensor registrations, for example when the owning
+     * world unloads. Persisted simulation state is untouched.
+     */
+    public void clearTransientState() {
+        sensors.clear();
+        tickListeners.clear();
+        tickListenerScratch.clear();
     }
 
     /**
@@ -261,10 +366,25 @@ public abstract class PlanetSimulation extends WorldSavedData {
             }
         }
         currentObject = null;
+        tickTransientListeners();
         if (changed) {
             markDirty();
         }
         return changed;
+    }
+
+    private void tickTransientListeners() {
+        if (tickListeners.isEmpty()) {
+            return;
+        }
+        tickListenerScratch.clear();
+        tickListenerScratch.addAll(tickListeners);
+        for (int i = 0; i < tickListenerScratch.size(); i++) {
+            Runnable listener = tickListenerScratch.get(i);
+            if (tickListeners.contains(listener)) {
+                listener.run();
+            }
+        }
     }
 
     @Override

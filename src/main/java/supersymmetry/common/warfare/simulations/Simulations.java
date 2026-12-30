@@ -127,7 +127,10 @@ public final class Simulations {
      */
     public static void unload(World world) {
         if (world != null) {
-            loadedSimulations.remove(world.provider.getDimension());
+            PlanetSimulation simulation = loadedSimulations.remove(world.provider.getDimension());
+            if (simulation != null) {
+                simulation.clearTransientState();
+            }
         }
     }
 
@@ -135,6 +138,9 @@ public final class Simulations {
      * Clears all loaded references when the server has stopped.
      */
     public static void reset() {
+        for (PlanetSimulation simulation : loadedSimulations.values()) {
+            simulation.clearTransientState();
+        }
         loadedSimulations.clear();
     }
 

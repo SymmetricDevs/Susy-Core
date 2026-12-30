@@ -2316,7 +2316,7 @@ susy.command.ownership.block.not_owned=Looked-at block at (%s, %s, %s) is not an
 susy.command.ownership.list.empty=No loaded simulations
 susy.command.ownership.list.simulation=Simulation dimension %s: %s object(s)
 susy.command.ownership.list.object=  Object #%s [%s] ownership: %s
-susy.command.warfare.usage=Usage: /susywarfare channels | objects | testtarget spawn <channel> <signature> [lifetime] [vx vy vz] | testtarget clear
+susy.command.warfare.usage=Usage: /susywarfare channels | objects | sensors | testtarget spawn <channel> <signature> [lifetime] [vx vy vz] | testtarget clear | probe <channel> <range> <ticks> [interval]
 susy.command.warfare.channels.header=Registered detection channels: %s
 susy.command.warfare.channels.entry=  #%s %s
 susy.command.warfare.objects.empty=No loaded simulations
@@ -2327,8 +2327,17 @@ susy.command.warfare.error.invalid_channel=Unknown detection channel: %s
 susy.command.warfare.error.invalid_signature=Invalid signature value: %s
 susy.command.warfare.error.invalid_lifetime=Invalid lifetime: %s
 susy.command.warfare.error.invalid_number=Invalid number: %s
+susy.command.warfare.error.invalid_range=Invalid range: %s
+susy.command.warfare.error.invalid_ticks=Invalid lifetime ticks: %s
+susy.command.warfare.error.invalid_interval=Invalid scan interval: %s
 susy.command.warfare.testtarget.spawned=Spawned test target #%s (%s=%s, lifetime=%s ticks) at %s
 susy.command.warfare.testtarget.cleared=Removed %s test target(s)
+susy.command.warfare.sensors.empty=No registered sensors
+susy.command.warfare.sensors.simulation=Simulation dimension %s: %s sensor(s)
+susy.command.warfare.sensors.entry=  %s pos=%s interval=%s nextScan=%s
+susy.command.warfare.probe.registered=Debug probe registered (%s range=%s, lifetime=%s ticks, interval=%s ticks) at %s
+susy.command.warfare.probe.scan=Probe tick %s: contacts=[%s] acquired=[%s] lost=[%s] maintained=[%s]
+susy.command.warfare.probe.expired=Debug probe expired
 
 # Generic range warning
 susy.machine.generic.tooltip.radius_warning=Expands it's radius every completed cycle until destroyed.

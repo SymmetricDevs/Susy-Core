@@ -18,10 +18,15 @@ import net.minecraft.util.text.TextComponentTranslation;
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 
+import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
+import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
+import supersymmetry.api.warfare.machines.ISensor;
+import supersymmetry.api.warfare.sensors.Detection;
 import supersymmetry.api.warfare.sensors.DetectionChannel;
 import supersymmetry.api.warfare.sensors.DetectionChannelRegistry;
 import supersymmetry.api.warfare.sensors.DetectionSignature;
 import supersymmetry.api.warfare.sensors.ITrajectoryProvider;
+import supersymmetry.api.warfare.sensors.SensorProfile;
 import supersymmetry.api.warfare.simulation.GlobalClock;
 import supersymmetry.api.warfare.simulation.PlanetSimulation;
 import supersymmetry.api.warfare.simulation.SimulatedObject;
@@ -29,14 +34,15 @@ import supersymmetry.common.warfare.simulations.SimulatedTestTarget;
 import supersymmetry.common.warfare.simulations.Simulations;
 
 /**
- * Admin diagnostics for warfare detection channels, simulated object signatures and test targets.
+ * Admin diagnostics for warfare detection channels, simulated objects, sensors and test targets.
  * <p>
- * Usage: {@code /susywarfare channels | objects | testtarget spawn <channel> <signature>
- * [lifetime] [vx vy vz] | testtarget clear}.
+ * Usage: {@code /susywarfare channels | objects | sensors | testtarget spawn <channel> <signature>
+ * [lifetime] [vx vy vz] | testtarget clear | probe <channel> <range> <ticks> [interval]}.
  */
 public class CommandWarfare extends CommandBase {
 
     private static final long DEFAULT_TEST_TARGET_LIFETIME = 200L;
+    private static final long DEFAULT_PROBE_INTERVAL = 10L;
 
     @Override
     public @NonNull String getName() {
@@ -52,13 +58,14 @@ public class CommandWarfare extends CommandBase {
     public @NonNull List<String> getTabCompletions(@NonNull MinecraftServer server, @NonNull ICommandSender sender,
                                                    String[] args, @Nullable BlockPos targetPos) {
         if (args.length == 1) {
-            return getListOfStringsMatchingLastWord(args, "channels", "objects", "testtarget");
+            return getListOfStringsMatchingLastWord(args, "channels", "objects", "sensors", "testtarget", "probe");
         }
         if (args.length == 2 && args[0].equalsIgnoreCase("testtarget")) {
             return getListOfStringsMatchingLastWord(args, "spawn", "clear");
         }
-        if (args.length == 3 && args[0].equalsIgnoreCase("testtarget") &&
-                args[1].equalsIgnoreCase("spawn")) {
+        if ((args.length == 3 && args[0].equalsIgnoreCase("testtarget") &&
+                args[1].equalsIgnoreCase("spawn")) ||
+                (args.length == 2 && args[0].equalsIgnoreCase("probe"))) {
             List<String> ids = new ArrayList<>();
             for (DetectionChannel channel : DetectionChannelRegistry.getAll()) {
                 ids.add(channel.getId().toString());
@@ -82,8 +89,14 @@ public class CommandWarfare extends CommandBase {
             case "objects":
                 listObjects(sender);
                 break;
+            case "sensors":
+                listSensors(sender);
+                break;
             case "testtarget":
                 handleTestTarget(sender, args);
+                break;
+            case "probe":
+                handleProbe(sender, args);
                 break;
             default:
                 sender.sendMessage(new TextComponentTranslation(getUsage(sender)));
@@ -202,6 +215,77 @@ public class CommandWarfare extends CommandBase {
     }
 
     /**
+     * Lists every currently registered sensor with its scan schedule.
+     */
+    private static void listSensors(ICommandSender sender) {
+        Collection<PlanetSimulation> loaded = Simulations.getLoadedSimulations();
+        if (loaded.isEmpty()) {
+            sender.sendMessage(new TextComponentTranslation("susy.command.warfare.sensors.empty"));
+            return;
+        }
+        List<PlanetSimulation> simulations = new ArrayList<>(loaded);
+        simulations.sort(Comparator.comparingInt(simulation -> simulation.getWorld() == null ?
+                Integer.MAX_VALUE : simulation.getWorld().provider.getDimension()));
+        boolean any = false;
+        for (PlanetSimulation simulation : simulations) {
+            Collection<ISensor> sensors = simulation.getSensors();
+            if (sensors.isEmpty()) {
+                continue;
+            }
+            any = true;
+            int dimension = simulation.getWorld() == null ? -1 :
+                    simulation.getWorld().provider.getDimension();
+            sender.sendMessage(new TextComponentTranslation("susy.command.warfare.sensors.simulation",
+                    dimension, sensors.size()));
+            for (ISensor sensor : sensors) {
+                sender.sendMessage(new TextComponentTranslation("susy.command.warfare.sensors.entry",
+                        sensor.getClass().getSimpleName(),
+                        formatPosition(sensor.getSensorPosition()),
+                        sensor.getScanIntervalTicks(),
+                        sensor.getNextScanTick()));
+            }
+        }
+        if (!any) {
+            sender.sendMessage(new TextComponentTranslation("susy.command.warfare.sensors.empty"));
+        }
+    }
+
+    /**
+     * Registers a temporary debug probe sensor at the sender's position.
+     */
+    private static void handleProbe(ICommandSender sender, String[] args) throws CommandException {
+        if (args.length < 4 || args.length > 5) {
+            throw new CommandException("susy.command.warfare.usage");
+        }
+        DetectionChannel channel = DetectionChannelRegistry.resolve(args[1]);
+        if (channel == null) {
+            throw new CommandException("susy.command.warfare.error.invalid_channel", args[1]);
+        }
+        double range = parseDoubleArg(args[2]);
+        if (!Double.isFinite(range) || range <= 0.0D) {
+            throw new CommandException("susy.command.warfare.error.invalid_range", args[2]);
+        }
+        long ticks = parseLongArg(args[3]);
+        if (ticks <= 0L) {
+            throw new CommandException("susy.command.warfare.error.invalid_ticks", args[3]);
+        }
+        long interval = DEFAULT_PROBE_INTERVAL;
+        if (args.length >= 5) {
+            interval = parseLongArg(args[4]);
+            if (interval < 1L) {
+                throw new CommandException("susy.command.warfare.error.invalid_interval", args[4]);
+            }
+        }
+        PlanetSimulation simulation = getSimulation(sender);
+        Vec3d position = sender.getPositionVector();
+        ProbeSensor probe = new ProbeSensor(simulation, position, channel, range, ticks, interval, sender);
+        simulation.addSensor(probe);
+        simulation.addTickListener(probe);
+        sender.sendMessage(new TextComponentTranslation("susy.command.warfare.probe.registered",
+                channel.getId().toString(), range, ticks, interval, formatPosition(position)));
+    }
+
+    /**
      * Removes every test target from the sender's current dimension simulation.
      */
     private static void clearTestTargets(ICommandSender sender) throws CommandException {
@@ -254,6 +338,27 @@ public class CommandWarfare extends CommandBase {
                 position.x, position.y, position.z);
     }
 
+    private static String describeDetections(Collection<Detection> detections) {
+        if (detections.isEmpty()) {
+            return "none";
+        }
+        StringBuilder builder = new StringBuilder();
+        for (Detection detection : detections) {
+            if (builder.length() > 0) {
+                builder.append("; ");
+            }
+            builder.append('#')
+                    .append(detection.getObjectId())
+                    .append('[')
+                    .append(detection.getChannel().getId())
+                    .append('=')
+                    .append(detection.getSignature())
+                    .append("]@")
+                    .append(formatPosition(detection.getPosition()));
+        }
+        return builder.toString();
+    }
+
     private static String describeSignature(DetectionSignature signature) {
         if (signature.isEmpty()) {
             return "none";
@@ -278,5 +383,104 @@ public class CommandWarfare extends CommandBase {
     @Override
     public int getRequiredPermissionLevel() {
         return 2;
+    }
+
+    private static final class ProbeSensor implements ISensor, Runnable {
+
+        /** Server-thread sequence used to stagger probes registered on the same tick. */
+        private static long registrationCounter = 0L;
+
+        private final PlanetSimulation simulation;
+        private final Vec3d position;
+        private final SensorProfile profile;
+        private final long intervalTicks;
+        private final long startTick;
+        private final long lifetimeTicks;
+        private final ICommandSender sender;
+        private final Long2ObjectOpenHashMap<Detection> previousContacts = new Long2ObjectOpenHashMap<>();
+        private final Long2ObjectOpenHashMap<Detection> currentContacts = new Long2ObjectOpenHashMap<>();
+        private long nextScanTick;
+
+        ProbeSensor(PlanetSimulation simulation, Vec3d position, DetectionChannel channel, double range,
+                    long lifetimeTicks, long intervalTicks, ICommandSender sender) {
+            this.simulation = simulation;
+            this.position = position;
+            this.profile = SensorProfile.builder().withChannel(channel, range).build();
+            this.intervalTicks = intervalTicks;
+            this.startTick = GlobalClock.getTime();
+            this.lifetimeTicks = lifetimeTicks;
+            this.sender = sender;
+            long registration = registrationCounter++;
+            long stagger = intervalTicks > 1L ? registration % intervalTicks : 0L;
+            this.nextScanTick = GlobalClock.getTime() + 1L + stagger;
+        }
+
+        @Override
+        public Vec3d getSensorPosition() {
+            return position;
+        }
+
+        @Override
+        public SensorProfile getSensorProfile() {
+            return profile;
+        }
+
+        @Override
+        public long getScanIntervalTicks() {
+            return intervalTicks;
+        }
+
+        @Override
+        public long getNextScanTick() {
+            return nextScanTick;
+        }
+
+        @Override
+        public boolean isSensorValid() {
+            return GlobalClock.getTime() - startTick <= lifetimeTicks;
+        }
+
+        @Override
+        public void run() {
+            long now = GlobalClock.getTime();
+            if (!isSensorValid()) {
+                simulation.removeSensor(this);
+                simulation.removeTickListener(this);
+                sender.sendMessage(new TextComponentTranslation("susy.command.warfare.probe.expired"));
+                return;
+            }
+            if (now < nextScanTick) {
+                return;
+            }
+            nextScanTick = now + intervalTicks;
+            List<Detection> detections = simulation.scanSensor(this);
+            List<Detection> acquired = new ArrayList<>();
+            List<Detection> lost = new ArrayList<>();
+            List<Detection> maintained = new ArrayList<>();
+            currentContacts.clear();
+            for (Detection detection : detections) {
+                long objectId = detection.getObjectId();
+                currentContacts.put(objectId, detection);
+                if (previousContacts.containsKey(objectId)) {
+                    maintained.add(detection);
+                } else {
+                    acquired.add(detection);
+                }
+            }
+            for (Long2ObjectMap.Entry<Detection> entry : previousContacts.long2ObjectEntrySet()) {
+                if (!currentContacts.containsKey(entry.getLongKey())) {
+                    lost.add(entry.getValue());
+                }
+            }
+            previousContacts.clear();
+            previousContacts.putAll(currentContacts);
+            currentContacts.clear();
+            sender.sendMessage(new TextComponentTranslation("susy.command.warfare.probe.scan",
+                    now,
+                    describeDetections(detections),
+                    describeDetections(acquired),
+                    describeDetections(lost),
+                    describeDetections(maintained)));
+        }
     }
 }
