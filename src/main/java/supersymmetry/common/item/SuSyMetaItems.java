@@ -549,7 +549,7 @@ public class SuSyMetaItems {
                 .addComponents(SuSyAttachmentBehaviour.builder(AttachmentSlot.TOP)
                         .modifiers(1f, 1f, 1f, 0.85f, 1.3f)
                         .reticle(SuSyAttachmentBehaviour.ReticleType.HOLOGRAPHIC)
-                        .mountType(AttachmentMountType.PICATINNY).setMass(330)
+                        .mountType(AttachmentMountType.PICATINNY).setMass(320)
                         .build());
 
         BASIC_LASER_SIGHT = metaItem.addItem(308, "basic_laser_sight").setMaxStackSize(1)

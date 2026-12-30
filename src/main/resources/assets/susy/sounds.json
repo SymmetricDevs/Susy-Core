@@ -399,5 +399,32 @@
         "stream": false
       }
     ]
+  },
+  "basic_pistol.equip": {
+    "category": "player",
+    "sounds": [
+      {
+        "name": "susy:guns/basic_pistol.equip",
+        "stream": false
+      }
+    ]
+  },
+  "basic_pistol.fire": {
+    "category": "player",
+    "sounds": [
+      {
+        "name": "susy:guns/basic_pistol.fire",
+        "stream": false
+      }
+    ]
+  },
+  "pistol_slide": {
+    "category": "player",
+    "sounds": [
+      {
+        "name": "susy:guns/pistol_slide",
+        "stream": false
+      }
+    ]
   }
 }
