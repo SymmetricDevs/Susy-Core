@@ -36,6 +36,7 @@ import supersymmetry.common.metatileentities.SuSyMetaTileEntities;
 import supersymmetry.common.metatileentities.single.electric.MetaTileEntityDefoliator;
 import supersymmetry.common.rocketry.SusyRocketComponents;
 import supersymmetry.common.tileentities.SuSyTileEntities;
+import supersymmetry.common.warfare.payload.SuSyPayloads;
 import supersymmetry.common.warfare.simulations.Simulations;
 import supersymmetry.integration.immersiverailroading.gui.SuSyIRGUITypes;
 import supersymmetry.integration.opencomputers.DriverSpeaker;
@@ -134,6 +135,7 @@ public class Supersymmetry {
     @Mod.EventHandler
     public void onPostInit(@NotNull FMLPostInitializationEvent event) {
         SusyRocketComponents.init();
+        SuSyPayloads.register();
         MetaTileEntityDefoliator.DefoliatorReplacements.init(); // appease GTFO
         proxy.postLoad();
     }

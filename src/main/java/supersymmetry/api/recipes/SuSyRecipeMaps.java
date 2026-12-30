@@ -536,6 +536,12 @@ public class SuSyRecipeMaps {
             .setProgressBar(GuiTextures.PROGRESS_BAR_ARC_FURNACE, ProgressWidget.MoveType.HORIZONTAL)
             .setSound(GTSoundEvents.FURNACE);
 
+    // Warfare stuff
+    public static final RecipeMap<SimpleRecipeBuilder> WARHEAD_WORKSHOP = new RecipeMap<>("warhead_workshop", 9, 1, 0,
+            0, new SimpleRecipeBuilder(), false)
+            .setProgressBar(GuiTextures.PROGRESS_BAR_ARROW_MULTIPLE, ProgressWidget.MoveType.HORIZONTAL)
+            .setSound(GTSoundEvents.ASSEMBLER);
+
     public static final RecipeMap<CatalystRecipeBuilder> LARGE_TBR = new RecipeMap<>(
             "large_trickle_bed_reactor", 2, 0, 3, 2, new CatalystRecipeBuilder(), false)
             .setSlotOverlay(false, false, SusyGuiTextures.CATALYST_PELLET_OVERLAY)

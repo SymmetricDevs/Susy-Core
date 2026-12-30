@@ -24,6 +24,7 @@ import gregtech.api.items.metaitem.stats.IItemBehaviour;
 import supersymmetry.api.raycast.EntityRaycaster;
 import supersymmetry.api.raycast.RaycastOptions;
 import supersymmetry.api.raycast.VoxelRaycaster;
+import supersymmetry.common.world.FixedStepExplosion;
 
 /**
  * This is just for a debug item that casts a ray along the player's look vector and prints the
@@ -66,8 +67,35 @@ public class FingerGunBehavior implements IItemBehaviour {
                                 (vanillaEntityHit != null ? describe(vanillaEntityHit) : "none") +
                                 (entityMatches ? " §a(match)" : " §c(mismatch)")));
             }
+
+            if (player.isSneaking()) {
+                Vec3d center = resolveExplosionCenter(start, end, voxelResult, hitEntity ? entityHit : null);
+                FixedStepExplosion.detonate(world, null, center.x, center.y, center.z,
+                        FixedStepExplosion.TNT_STRENGTH, explosionSeed(world, center));
+            }
         }
         return new ActionResult<>(EnumActionResult.SUCCESS, stack);
+    }
+
+    private static Vec3d resolveExplosionCenter(Vec3d start, Vec3d end, @Nullable RayTraceResult voxelResult,
+                                                @Nullable EntityHitData entityHit) {
+        Vec3d center = voxelResult != null ? voxelResult.hitVec : null;
+        if (entityHit != null) {
+            Vec3d entityPoint = new Vec3d(entityHit.hitX, entityHit.hitY, entityHit.hitZ);
+            if (center == null || start.squareDistanceTo(entityPoint) < start.squareDistanceTo(center)) {
+                center = entityPoint;
+            }
+        }
+        return center != null ? center : end;
+    }
+
+    private static long explosionSeed(World world, Vec3d center) {
+        long seed = world.getWorldInfo().getSeed();
+        seed ^= world.getTotalWorldTime() * 0x9E3779B97F4A7C15L;
+        seed = Long.rotateLeft(seed, 21) ^ Double.doubleToLongBits(center.x);
+        seed = Long.rotateLeft(seed, 21) ^ Double.doubleToLongBits(center.y);
+        seed = Long.rotateLeft(seed, 21) ^ Double.doubleToLongBits(center.z);
+        return seed;
     }
 
     @Nullable private static EntityHitData castVanillaEntity(World world, Vec3d start, Vec3d end, Entity excluded) {
@@ -161,13 +189,7 @@ public class FingerGunBehavior implements IItemBehaviour {
             return 0.0D;
         }
         double value = (coordinate - min) / size;
-        if (value < 0.0D) {
-            return 0.0D;
-        }
-        if (value > 1.0D) {
-            return 1.0D;
-        }
-        return value;
+        return Math.clamp(value, 0.0D, 1.0D);
     }
 
     private static final class EntityHitData {
