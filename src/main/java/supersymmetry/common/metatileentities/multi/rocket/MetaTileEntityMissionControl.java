@@ -133,7 +133,7 @@ public class MetaTileEntityMissionControl extends MultiblockWithDisplayBase impl
     }
 
     private static ITextComponent dimensionName(int dimension) {
-        Planetoid planetoid = Planetoid.PLANETOIDS.inverse().get(dimension);
+        Planetoid planetoid = Planetoid.fromDimension(dimension);
         return planetoid == null ? new TextComponentString(String.valueOf(dimension)) :
                 new TextComponentTranslation(planetoid.getTranslationKey());
     }

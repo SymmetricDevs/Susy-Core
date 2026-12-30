@@ -76,15 +76,6 @@ public class EntitySoyuzOrbiter extends EntityAbstractRocket {
 
         currentMission = missions.removeFirst();
         this.setRocketConfiguration(rocketConfiguration);
-        if (currentMission.destinationType == RocketConfiguration.DestinationType.HohmannTransfer) {
-            this.targetAltitude = currentMission.altitude;
-            if (this.posY > this.targetAltitude) {
-                direction = -1;
-            }
-        } else if (currentMission.destinationType == RocketConfiguration.DestinationType.TransferInjection) {
-            direction = 2;
-            targetVelocity = 20;
-        }
     }
 
     @Override

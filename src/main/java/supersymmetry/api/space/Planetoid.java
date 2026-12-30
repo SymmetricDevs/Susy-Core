@@ -14,6 +14,7 @@ import com.google.common.collect.HashBiMap;
 
 import dev.tianmi.sussypatches.common.helper.DimDisplayRegistry;
 import supersymmetry.SuSyValues;
+import supersymmetry.api.space.dimension.WorldProviderSpace;
 
 public class Planetoid extends CelestialObject {
 
@@ -37,6 +38,18 @@ public class Planetoid extends CelestialObject {
             }
         }
         return null;
+    }
+
+    /**
+     * @return the body whose surface is this dimension, or that this dimension orbits. Null if there is neither.
+     */
+    public static @Nullable Planetoid fromDimension(int dimension) {
+        Planetoid surface = PLANETOIDS.inverse().get(dimension);
+        if (surface != null) {
+            return surface;
+        }
+        WorldProviderSpace.SpaceConfig orbit = WorldProviderSpace.get(dimension);
+        return orbit != null && orbit.centeredOn instanceof Planetoid planetoid ? planetoid : null;
     }
 
     public Planetoid(String translationKey, double mass, double posT, double posX, double posY, double posZ,

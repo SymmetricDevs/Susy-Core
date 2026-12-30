@@ -6,12 +6,15 @@
   "compatibilityLevel" : "JAVA_8",
   "mixins" : [
     "BlockFireMixin",
+    "EntityArrowMixin",
     "EntityElytraMixin",
     "EntityFallingBlockMixin",
+    "EntityLivingBaseMixin",
     "EntityMinecartMixin",
     "EntityMixin",
     "EntityPlayerMixin",
     "EntityTNTPrimedMixin",
+    "EntityThrowableMixin",
     "WorldServerPlanetGrowthMixin"
   ],
   "client" : [

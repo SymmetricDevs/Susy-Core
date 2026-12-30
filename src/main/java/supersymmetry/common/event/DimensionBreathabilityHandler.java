@@ -37,8 +37,12 @@ public final class DimensionBreathabilityHandler {
         addHazard(-1, new BreathabilityInfo(SuSyDamageSources.getToxicAtmoDamage(), 2).ignoreMobs());
         // Beneath
         addHazard(10, new BreathabilityInfo(SuSyDamageSources.getSuffocationDamage(), 0.5).ignoreMobs());
-        // SPACE
-        addHazard(CelestialObjects.MOON.getDimension(), SPACE);
+        // SPACE (orbit dimensions add themselves when they are registered)
+        addVacuum(CelestialObjects.MOON.getDimension());
+    }
+
+    public static void addVacuum(int dim) {
+        addHazard(dim, SPACE);
     }
 
     public static void addHazard(int dim, BreathabilityInfo info) {

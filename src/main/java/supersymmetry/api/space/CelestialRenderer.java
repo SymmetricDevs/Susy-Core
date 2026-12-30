@@ -46,7 +46,7 @@ public class CelestialRenderer extends IRenderHandler {
         double worldTime = (world.getWorldTime() + partialTicks);// * 500.0;
 
         int dimId = world.provider.getDimension();
-        Planetoid ground = Planetoid.PLANETOIDS.inverse().get(dimId);
+        Planetoid ground = Planetoid.fromDimension(dimId);
 
         CelestialObject viewerBody;
         Vec3d viewerPos;

@@ -44,8 +44,12 @@ public class InstrumentRobotArm implements Instrument {
             return;
         }
 
+        Planetoid body = Planetoid.fromDimension(mission.dimension);
+        if (body == null) {
+            return;
+        }
         List<ItemStack> dummyInputs = new ArrayList<>();
-        dummyInputs.add(Planetoid.PLANETOIDS.inverse().get(mission.dimension).getDisplayItem());
+        dummyInputs.add(body.getDisplayItem());
         Recipe salvagingRecipe = SuSyRecipeMaps.SALVAGING_RECIPES.findRecipe(1, dummyInputs, new ArrayList<>(), false);
         if (salvagingRecipe == null) {
             return;

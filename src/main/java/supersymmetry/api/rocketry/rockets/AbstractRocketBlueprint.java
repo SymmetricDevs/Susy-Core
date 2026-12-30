@@ -152,7 +152,7 @@ public abstract class AbstractRocketBlueprint implements Cloneable {
         return sequence;
     }
 
-    private List<ComponentSpacecraft> getSpacecrafts() {
+    public List<ComponentSpacecraft> getSpacecrafts() {
         return this.getStages().stream().map(RocketStage::getComponents).flatMap(list -> list.values().stream())
                 .flatMap(List::stream).filter(ComponentSpacecraft.class::isInstance)
                 .map(ComponentSpacecraft.class::cast).collect(Collectors.toList());

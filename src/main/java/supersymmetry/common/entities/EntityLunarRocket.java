@@ -5,7 +5,10 @@ import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
 
+import org.jetbrains.annotations.Nullable;
+
 import supersymmetry.api.items.CargoItemStackHandler;
+import supersymmetry.api.rocketry.rockets.AbstractRocketBlueprint;
 import supersymmetry.api.util.SuSyDamageSources;
 import supersymmetry.client.renderer.handler.IAlwaysRender;
 import supersymmetry.common.EventHandlers;
@@ -96,8 +99,7 @@ public class EntityLunarRocket extends EntityBlueprintRocket implements IAlwaysR
     }
 
     @Override
-    public void onAddedToWorld() {
-        super.onAddedToWorld();
-        this.cargo = new CargoItemStackHandler(this.getFuelVolume() / 100, Integer.MAX_VALUE);
+    protected CargoItemStackHandler createCargo(@Nullable AbstractRocketBlueprint blueprint) {
+        return new CargoItemStackHandler(this.getFuelVolume() / 100, Integer.MAX_VALUE);
     }
 }

@@ -28,7 +28,6 @@ public class PlanetoidHandler {
     public IBlockState stone;
     public IBlockState bedrock;
     public double gravity;
-    public double dragMultiplier = 0.98;
     public boolean supportsFire;
 
     private IRenderHandler customSkyRenderer = null;

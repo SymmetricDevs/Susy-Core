@@ -2316,6 +2316,22 @@ susy.command.ownership.block.not_owned=Looked-at block at (%s, %s, %s) is not an
 susy.command.ownership.list.empty=No loaded simulations
 susy.command.ownership.list.simulation=Simulation dimension %s: %s object(s)
 susy.command.ownership.list.object=  Object #%s [%s] ownership: %s
+susy.command.spacecraft.usage=/susyspacecraft list | create [name] | info <id> | action <id> <instrument> <action> [args] | remove <id>
+susy.command.spacecraft.list=%s spacecraft
+susy.command.spacecraft.list.entry=  %s: %s, orbiting %s
+susy.command.spacecraft.created=Created spacecraft %s (%s)
+susy.command.spacecraft.removed=Removed spacecraft %s
+susy.command.spacecraft.action=Result: %s
+susy.command.spacecraft.action_failed=Action failed: %s
+susy.command.spacecraft.not_found=No single spacecraft has an ID starting with %s
+susy.command.spacecraft.no_blueprint=Hold a complete rocket blueprint
+susy.command.spacecraft.no_orbit=There is no orbit around this dimension
+susy.command.spacecraft.no_spacecraft=This rocket does not carry a spacecraft
+susy.command.spacecraft.info.header=%s (%s), orbiting %s, owner: %s
+susy.command.spacecraft.info.energy=Energy: %s/%s kWh, sunlit: %s, dormant: %s
+susy.command.spacecraft.info.status=Temperature: %s K, propellant: %s/%s kg
+susy.command.spacecraft.info.crew=Crew: %s, has life support: %s (active: %s), cargo volume: %s/%s
+susy.command.spacecraft.info.instrument=  %s: %s, enabled: %s [%s]
 
 # Generic range warning
 susy.machine.generic.tooltip.radius_warning=Expands it's radius every completed cycle until destroyed.

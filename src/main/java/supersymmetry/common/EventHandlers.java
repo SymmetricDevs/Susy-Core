@@ -22,6 +22,7 @@ import net.minecraftforge.event.entity.living.LivingFallEvent;
 import net.minecraftforge.event.entity.player.EntityItemPickupEvent;
 import net.minecraftforge.event.world.BlockEvent;
 import net.minecraftforge.event.world.WorldEvent;
+import net.minecraftforge.fml.common.FMLCommonHandler;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
@@ -50,11 +51,13 @@ import supersymmetry.common.entities.EntityEarthLandingSystem;
 import supersymmetry.common.entities.EntityLander;
 import supersymmetry.common.event.DimensionBreathabilityHandler;
 import supersymmetry.common.event.DimensionRidingSwapData;
+import supersymmetry.common.event.GravityHandler;
 import supersymmetry.common.event.MobHordeWorldData;
 import supersymmetry.common.item.SuSyArmorItem;
 import supersymmetry.common.network.SPacketFirstJoin;
 import supersymmetry.common.rocketry.LanderSpawnEntry;
 import supersymmetry.common.rocketry.LanderSpawnQueue;
+import supersymmetry.common.rocketry.spacecraft.SpacecraftRegistry;
 import supersymmetry.common.sound.SoundPropagation;
 import supersymmetry.common.warfare.simulations.Simulations;
 import supersymmetry.common.world.PlanetoidHandler;
@@ -142,6 +145,7 @@ public class EventHandlers {
         // One global tick for the whole server, not one per dimension.
         GlobalClock.tick();
         Simulations.tick();
+        SpacecraftRegistry.tickServer(FMLCommonHandler.instance().getMinecraftServerInstance());
         SoundPropagation.tickServer();
     }
 
@@ -294,9 +298,8 @@ public class EventHandlers {
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onEntityLivingFallEvent(LivingFallEvent event) {
-        if (event.getEntity().world.provider instanceof WorldProviderPlanet provider) {
-            event.setDistance((float) (event.getDistance() * provider.getPlanet().gravity));
-        }
+        event.setDistance(
+                (float) (event.getDistance() * GravityHandler.getGravityMultiplier(event.getEntity().world)));
 
         Entity armor = event.getEntity();
         if (armor instanceof EntityPlayer player) {
@@ -389,7 +392,7 @@ public class EventHandlers {
             // Create the lander entity
             ICargoInventory lander;
             int dim = entry.getDimensionId();
-            Planetoid p = Planetoid.PLANETOIDS.inverse().get(dim);
+            Planetoid p = Planetoid.fromDimension(dim);
             double g = PlanetoidHandler.get(dim) == null ? SuSyValues.G0 :
                     PlanetoidHandler.get(dim).gravity * SuSyValues.G0;
             if (p.getSurfacePressure() > 10000 && g > 0.4) {
@@ -406,14 +409,19 @@ public class EventHandlers {
                 ItemStackHandler inventory = new ItemStackHandler(36);
                 inventory.deserializeNBT(entry.getInventoryData());
 
-                // Copy items to lander's inventory
-                for (int i = 0; i < Math.min(inventory.getSlots(), cargo.getSlots()); i++) {
+                // Copy items to lander's inventory, which only ever exposes a single slot
+                for (int i = 0; i < inventory.getSlots(); i++) {
                     cargo.insertItem(0, inventory.getStackInSlot(i), false);
                 }
             }
 
-            // Spawn the lander
-            targetWorld.spawnEntity((Entity) lander);
+            // Spawn the lander, even if nobody has the chunk loaded
+            Entity landerEntity = (Entity) lander;
+            landerEntity.forceSpawn = true;
+            if (!targetWorld.spawnEntity(landerEntity)) {
+                SusyLog.logger.error("Failed to spawn lander: {}", entry);
+                return;
+            }
 
             SusyLog.logger.info("Spawned lander at ({}, {}, {}) in dimension {}", entry.getX(), entry.getY(),
                     entry.getZ(), entry.getDimensionId());

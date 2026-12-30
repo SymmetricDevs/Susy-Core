@@ -77,7 +77,7 @@ public class SuSyRecipeLoader {
             SuSyRecipeMaps.JET_WINGPACK_FUELS.recipeBuilder().fluidInputs(Water.getFluid(1)).duration(1000).EUt(10000)
                     .buildAndRegister();
             SuSyRecipeMaps.SALVAGING_RECIPES.recipeBuilder()
-                    .inputs(Planetoid.PLANETOIDS.inverse().get(0).getDisplayItem()).output(Items.BEEF).duration(1000)
+                    .inputs(Planetoid.fromDimension(0).getDisplayItem()).output(Items.BEEF).duration(1000)
                     .buildAndRegister();
             SuSyRecipeMaps.COKING_RECIPES.recipeBuilder().input(ingot, Materials.Iron).output(Items.BEEF)
                     .duration(800).EUt(2).buildAndRegister();

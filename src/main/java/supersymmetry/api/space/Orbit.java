@@ -1,5 +1,6 @@
 package supersymmetry.api.space;
 
+import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 
@@ -32,6 +33,33 @@ public class Orbit {
         this.meanAnomalyAtEpochRad = meanAnomalyAtEpochRad;
         this.epochTicks = epochTicks;
         this.periodTicks = periodTicks;
+    }
+
+    /**
+     * @return the same orbit, but with a different position along it
+     */
+    public Orbit withMeanAnomaly(double meanAnomalyRad) {
+        return new Orbit(semiMajorAxisAU, eccentricity, inclinationRad, longitudeOfAscendingNodeRad,
+                argumentOfPeriapsisRad, meanAnomalyRad, epochTicks, periodTicks);
+    }
+
+    public NBTTagCompound writeToNBT() {
+        NBTTagCompound tag = new NBTTagCompound();
+        tag.setDouble("semiMajorAxis", semiMajorAxisAU);
+        tag.setDouble("eccentricity", eccentricity);
+        tag.setDouble("inclination", inclinationRad);
+        tag.setDouble("longitudeOfAscendingNode", longitudeOfAscendingNodeRad);
+        tag.setDouble("argumentOfPeriapsis", argumentOfPeriapsisRad);
+        tag.setDouble("meanAnomalyAtEpoch", meanAnomalyAtEpochRad);
+        tag.setLong("epoch", epochTicks);
+        tag.setLong("period", periodTicks);
+        return tag;
+    }
+
+    public static Orbit fromNBT(NBTTagCompound tag) {
+        return new Orbit(tag.getDouble("semiMajorAxis"), tag.getDouble("eccentricity"), tag.getDouble("inclination"),
+                tag.getDouble("longitudeOfAscendingNode"), tag.getDouble("argumentOfPeriapsis"),
+                tag.getDouble("meanAnomalyAtEpoch"), tag.getLong("epoch"), tag.getLong("period"));
     }
 
     public Vec3d computeRelativePosition(double worldTime) {

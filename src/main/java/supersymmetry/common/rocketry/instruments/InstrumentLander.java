@@ -40,10 +40,11 @@ public class InstrumentLander implements Instrument {
 
             passengersQueued.add(passenger);
             if (passengersQueued.size() == 4) {
-                i++;
                 EventHandlers.travellingPassengers
                         .add(new DimensionRidingSwapData(spawnLander(rocket, config, next, i == 0), passengersQueued));
-                passengersQueued.clear();
+                // The swap data keeps the list it was given, so the next lander needs its own
+                passengersQueued = new ArrayList<>();
+                i++;
             }
         }
         if (!passengersQueued.isEmpty())
@@ -65,7 +66,7 @@ public class InstrumentLander implements Instrument {
                                      RocketConfiguration.MissionConfiguration next,
                                      boolean withCargo) {
         Entity dropPod;
-        Planetoid p = Planetoid.PLANETOIDS.inverse().get(next.dimension);
+        Planetoid p = Planetoid.fromDimension(next.dimension);
         double g = PlanetoidHandler.get(next.dimension) == null ? SuSyValues.G0 :
                 PlanetoidHandler.get(next.dimension).gravity * SuSyValues.G0;
         if (p.getSurfacePressure() > 10000 && g > 0.4) {

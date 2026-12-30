@@ -91,14 +91,17 @@ public abstract class EntityBlueprintRocket extends EntityAbstractRocket impleme
     public void onAddedToWorld() {
         super.onAddedToWorld();
         AbstractRocketBlueprint blueprint = getBlueprint();
-        if (blueprint != null) {
-            this.cargo = new CargoItemStackHandler((int) blueprint.getCargoVolume(), Integer.MAX_VALUE);
-            this.maxFuelVolume = (int) blueprint.getFuelVolume();
-        } else {
-            // Testing only
-            this.cargo = new CargoItemStackHandler(10000, 10000);
-            this.maxFuelVolume = 1;
+        // Without a blueprint, this is only for testing
+        this.maxFuelVolume = blueprint != null ? (int) blueprint.getFuelVolume() : 1;
+        // This also runs whenever the rocket is loaded from disk, when the cargo has already been read
+        if (this.cargo == null || this.cargo.getMaxVolume() == 0) {
+            this.cargo = createCargo(blueprint);
         }
+    }
+
+    protected CargoItemStackHandler createCargo(@Nullable AbstractRocketBlueprint blueprint) {
+        return blueprint != null ? new CargoItemStackHandler((int) blueprint.getCargoVolume(), Integer.MAX_VALUE) :
+                new CargoItemStackHandler(10000, 10000);
     }
 
     @SideOnly(Side.CLIENT)

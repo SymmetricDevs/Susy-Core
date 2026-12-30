@@ -1,7 +1,5 @@
 package supersymmetry.common.rocketry;
 
-import static supersymmetry.api.space.Planetoid.PLANETOIDS;
-
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -9,6 +7,8 @@ import java.util.stream.Collectors;
 
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.math.BlockPos;
+
+import org.jetbrains.annotations.Nullable;
 
 import supersymmetry.api.space.Planetoid;
 import supersymmetry.common.entities.EntityAbstractRocket;
@@ -27,9 +27,7 @@ public class RocketConfiguration {
 
     public enum DestinationType {
         Landing,
-        Orbit,
-        HohmannTransfer,
-        TransferInjection
+        Orbit
     }
 
     // FIXME: add turn altitude selector (in km)
@@ -120,15 +118,13 @@ public class RocketConfiguration {
         // And to go between two bodies in the same solar system requires a budget of 3
 
         // Get all dimensions in a row
-        /*List<Integer> dimensions = new ArrayList<>();
+        List<Integer> dimensions = new ArrayList<>();
         dimensions.add(startingDim);
         dimensions.addAll(missions.stream().map(MissionConfiguration::getDimension).collect(Collectors.toList()));
         int budgetUsed = 0;
         for (int i = 0; i < dimensions.size() - 1; i++) {
-            Planetoid p1 = PLANETOIDS.inverse().get(dimensions.get(i));
-            Planetoid p2 = PLANETOIDS.inverse().get(dimensions.get(i + 1));
-            Planetoid parent1 = p1.getPlanetarySystem();
-            Planetoid parent2 = p2.getPlanetarySystem();
+            Planetoid parent1 = getPlanetarySystem(dimensions.get(i));
+            Planetoid parent2 = getPlanetarySystem(dimensions.get(i + 1));
             if (parent1 == null || parent2 == null) {
                 budgetUsed += 10;
             } else if (parent1 == parent2) {
@@ -140,14 +136,17 @@ public class RocketConfiguration {
             }
 
             if (budgetUsed > budget) {
-                // Remove all missions after this point.
-
-                
-                this.missions.subList(i + 1, this.missions.size()).clear();
+                // Hop i is what mission i flies, so remove it and everything after it.
+                this.missions.subList(i, this.missions.size()).clear();
                 return false;
             }
-        }*/
+        }
         return true;
+    }
+
+    private static @Nullable Planetoid getPlanetarySystem(int dimension) {
+        Planetoid body = Planetoid.fromDimension(dimension);
+        return body == null ? null : body.getPlanetarySystem();
     }
 
     public RocketConfiguration clipAt(MissionConfiguration clip) {

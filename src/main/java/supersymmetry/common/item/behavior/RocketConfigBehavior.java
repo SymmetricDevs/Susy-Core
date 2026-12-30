@@ -39,7 +39,6 @@ import gregtech.api.items.metaitem.stats.IItemBehaviour;
 import supersymmetry.api.gui.SusyGuiTextures;
 import supersymmetry.api.space.CelestialObjects;
 import supersymmetry.api.space.Planetoid;
-import supersymmetry.api.space.dimension.WorldProviderSpace;
 import supersymmetry.common.rocketry.RocketConfiguration;
 
 public class RocketConfigBehavior implements IItemBehaviour, IMui2Factory, ItemUIFactory {
@@ -68,10 +67,7 @@ public class RocketConfigBehavior implements IItemBehaviour, IMui2Factory, ItemU
         syncManager.syncValue("dimension", dimension);
 
         EnumSyncValue destinationType = new EnumSyncValue<>(RocketConfiguration.DestinationType.class,
-                () -> getDestinationType(pageNum, stack), v -> {
-            setDestinationType(pageNum, stack, v);
-            setDimension(pageNum, stack, getDimension(pageNum, stack));
-        });
+                () -> getDestinationType(pageNum, stack), v -> setDestinationType(pageNum, stack, v));
         syncManager.syncValue("destination_type", destinationType);
 
         panel.child(new Row().childPadding(3).top(10).horizontalCenter().coverChildren()
@@ -122,15 +118,7 @@ public class RocketConfigBehavior implements IItemBehaviour, IMui2Factory, ItemU
                 .child(new ToggleButton().size(18)
                         .value(select(destinationType, RocketConfiguration.DestinationType.Orbit))
                         .tooltip((tooltip) -> tooltip.addLine(IKey.lang("susy.gui.rocket_programmer.orbit")))
-                        .overlay(SusyGuiTextures.ICON_ORBIT))
-                .child(new ToggleButton().size(18)
-                        .value(select(destinationType, RocketConfiguration.DestinationType.HohmannTransfer))
-                        .tooltip((tooltip) -> tooltip.addLine("Hohmann Transfer"))
-                        .overlay(SusyGuiTextures.GREGTECH_LOGO_XMAS))
-                .child(new ToggleButton().size(18)
-                        .value(select(destinationType, RocketConfiguration.DestinationType.TransferInjection))
-                        .tooltip((tooltip) -> tooltip.addLine("Transfer Injection"))
-                        .overlay(SusyGuiTextures.GREGTECH_LOGO_XMAS));
+                        .overlay(SusyGuiTextures.ICON_ORBIT));
         rowFlow.child(destinationTypeFlow);
 
         // Set turn altitude
@@ -199,14 +187,6 @@ public class RocketConfigBehavior implements IItemBehaviour, IMui2Factory, ItemU
 
     private void setDimension(int page, ItemStack stack, int dimension) {
         NBTTagCompound pageTag = stack.getOrCreateSubCompound("page_" + page);
-        RocketConfiguration.DestinationType destination = getDestinationType(page, stack);
-        if (destination != RocketConfiguration.DestinationType.Landing) {
-            Integer orbitDimensionId = WorldProviderSpace.getOrbitDimension(dimension);
-            if (orbitDimensionId != null) {
-                pageTag.setInteger("dimension", orbitDimensionId);
-                return;
-            }
-        }
         pageTag.setInteger("dimension", dimension);
     }
 

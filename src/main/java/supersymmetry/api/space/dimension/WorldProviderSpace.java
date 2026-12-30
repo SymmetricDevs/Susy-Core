@@ -17,6 +17,7 @@ import supersymmetry.api.SusyLog;
 import supersymmetry.api.space.CelestialObject;
 import supersymmetry.api.space.Orbit;
 import supersymmetry.api.space.Planetoid;
+import supersymmetry.common.event.DimensionBreathabilityHandler;
 import supersymmetry.common.world.ChunkGeneratorVoid;
 import supersymmetry.common.world.SuSyBiomes;
 import supersymmetry.common.world.SuSyDimensions;
@@ -170,6 +171,9 @@ public class WorldProviderSpace extends WorldProvider {
     }
 
     @Override
+    public void updateWeather() {}
+
+    @Override
     public boolean canDoLightning(net.minecraft.world.chunk.Chunk chunk) {
         return false;
     }
@@ -224,6 +228,7 @@ public class WorldProviderSpace extends WorldProvider {
 
         public void register() {
             SPACE_CONFIGS.put(id, this);
+            DimensionBreathabilityHandler.addVacuum(id);
 
             // Register with Forge so the dimension actually exists
             if (!DimensionManager.isDimensionRegistered(id)) {

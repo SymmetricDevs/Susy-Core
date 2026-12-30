@@ -34,7 +34,7 @@ public final class PlanetGrowthPolicy {
 
     /** Uses the existing planet registry, so policy follows the planet when its dimension changes. */
     public static PlanetGrowthPolicy forDimension(int dimension) {
-        Planetoid planet = Planetoid.PLANETOIDS.inverse().get(dimension);
+        Planetoid planet = Planetoid.fromDimension(dimension);
         return planet == null ? UNRESTRICTED : planet.getGrowthPolicy();
     }
 

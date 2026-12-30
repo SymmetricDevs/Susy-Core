@@ -1,7 +1,10 @@
 package supersymmetry.common.world;
 
+import net.minecraft.init.Blocks;
+import net.minecraft.item.ItemStack;
 import net.minecraft.world.DimensionType;
 
+import dev.tianmi.sussypatches.common.helper.DimDisplayRegistry;
 import supersymmetry.api.SusyLog;
 import supersymmetry.api.space.CelestialObjects;
 import supersymmetry.api.space.Orbit;
@@ -29,6 +32,12 @@ public class SuSyDimensions {
 
         SusyLog.logger.info("Registering space dimension type at id " + (id - 1));
         spaceType = DimensionType.register("susy_space", "_susyspace", id - 1, WorldProviderSpace.class, false);
+
+        // Not in CelestialObjects, since that is initialized before the mod's blocks exist
+        DimDisplayRegistry.setDisplayItem(CelestialObjects.EARTH.getDimension(), new ItemStack(Blocks.STONE));
+        DimDisplayRegistry.setDisplayItem(CelestialObjects.MOON.getDimension(),
+                SuSyBlocks.SUSY_STONE_BLOCKS.get(SusyStoneVariantBlock.StoneVariant.SMOOTH)
+                        .getItemVariant(SusyStoneVariantBlock.StoneType.LEUCOBASALT));
 
         new PlanetoidHandler(CelestialObjects.MOON).setBiomeList(
                 new SuSyBiomeEntry(SuSyBiomes.LUNAR_HIGHLANDS, 80)

@@ -1,9 +1,5 @@
 package supersymmetry.api.space;
 
-import dev.tianmi.sussypatches.common.helper.DimDisplayRegistry;
-import net.minecraft.init.Blocks;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.Vec3d;
 import net.minecraftforge.fml.relauncher.FMLLaunchHandler;
@@ -12,8 +8,6 @@ import net.minecraftforge.fml.relauncher.Side;
 import supersymmetry.api.image.Cubemap;
 import supersymmetry.client.shaders.space.CubemapPlanetRenderer;
 import supersymmetry.client.shaders.space.SunGlowRenderer;
-import supersymmetry.common.blocks.SuSyBlocks;
-import supersymmetry.common.blocks.SusyStoneVariantBlock;
 
 public class CelestialObjects {
 
@@ -61,13 +55,11 @@ public class CelestialObjects {
                 .setDimension(0)
                 .setAtmosphereStats(101325., 0.02896968, 288.15, 1004.68506)
                 .setLowOrbitAltitude(300000).setRotationPeriod(1);
-        DimDisplayRegistry.setDisplayItem(EARTH.getDimension(), new ItemStack(Blocks.STONE));
 
         MOON = new Planetoid("moon", 0.0123, 0., 1., 0., 0., EARTH, PlanetType.TERRESTRIAL)
                 .setDimension(800).setGrowthPolicy(PlanetGrowthPolicy.ATMOSPHERE_REQUIRED)
                 .setLowOrbitAltitude(100000).setRotationPeriod(27.321661);
         MOON.setRadius(0.2724);
-        DimDisplayRegistry.setDisplayItem(MOON.getDimension(), new ItemStack(SuSyBlocks.SUSY_STONE_BLOCKS.get(SusyStoneVariantBlock.StoneType.LEUCOBASALT)));
 
         SUN_CUBEMAP = new Cubemap(
                 new ResourceLocation("susy", "textures/space/sun/cubemap.png"));

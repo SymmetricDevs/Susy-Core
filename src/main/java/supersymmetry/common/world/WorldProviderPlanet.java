@@ -99,7 +99,7 @@ public class WorldProviderPlanet extends WorldProvider {
     }
 
     private Planetoid getGroundPlanet() {
-        return Planetoid.PLANETOIDS.inverse().get(getDimension());
+        return Planetoid.fromDimension(getDimension());
     }
 
     @Override
