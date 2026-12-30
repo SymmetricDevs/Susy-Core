@@ -37,7 +37,9 @@ import supersymmetry.api.guns.attachment.AttachmentSlot;
 import supersymmetry.api.guns.attachment.AttachmentStats;
 import supersymmetry.api.input.SuSyKeyBind;
 import supersymmetry.api.util.SuSyBulletDamageSource;
+import supersymmetry.client.renderer.gun.GunAnimation;
 import supersymmetry.client.renderer.particles.SusyParticleFlame;
+import supersymmetry.common.guns.GunClipLengths;
 import supersymmetry.common.guns.bullettypes.ExplosiveBullet;
 import supersymmetry.common.guns.bullettypes.IncendiaryBullet;
 import supersymmetry.common.guns.bullettypes.TracerBullet;
@@ -45,10 +47,15 @@ import supersymmetry.common.item.SuSyMetaItems;
 
 public class SuSyGunBehavior implements IItemBehaviour, IItemDurabilityManager, IMui2Factory, ItemUIFactory {
 
+    @Getter
     private final double muzzleVelocity;
+    @Getter
     private final double spread;
+    @Getter
     private final float damage;
+    @Getter
     private final int cooldownTicks;
+    @Getter
     private final List<GunFireMode> fireModes;
     @Getter
     private final int burstCount;
@@ -172,6 +179,11 @@ public class SuSyGunBehavior implements IItemBehaviour, IItemDurabilityManager, 
     public AttachmentStats getBaseStats() {
         return new AttachmentStats(damage, spread, recoilStrength, aimTime, IRON_SIGHT_ZOOM, maxMagazineSize,
                 reloadTicks);
+    }
+
+    public int getBaseReloadTicks(ItemStack stack) {
+        float clipLength = GunClipLengths.of(stack, GunAnimation.GunAnimationNames.RELOAD);
+        return clipLength > 0f ? (int) Math.ceil(clipLength) : reloadTicks;
     }
 
     public boolean supportsAttachment(AttachmentSlot slot) {
