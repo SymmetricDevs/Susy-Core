@@ -37,6 +37,7 @@ import supersymmetry.api.warfare.simulation.PlanetSimulation;
 import supersymmetry.api.warfare.simulation.SimulatedObject;
 import supersymmetry.common.metatileentities.multi.warfare.MetaTileEntityRadar;
 import supersymmetry.common.metatileentities.multi.warfare.MetaTileEntityRadar.RadarContact;
+import supersymmetry.common.warfare.simulations.DebugSimulationEvent;
 import supersymmetry.common.warfare.simulations.SimulatedTestTarget;
 import supersymmetry.common.warfare.simulations.Simulations;
 
@@ -44,7 +45,8 @@ import supersymmetry.common.warfare.simulations.Simulations;
  * Admin diagnostics for warfare detection channels, simulated objects, sensors and test targets.
  * <p>
  * Usage: {@code /susywarfare channels | objects | sensors | scanstats | contacts <x y z> |
- * radar range <x y z> <range> | testtarget spawn <channel> <signature> [lifetime] [vx vy vz] |
+ * radar range <x y z> <range> | event <objectId> [delay] | destroy <objectId> |
+ * testtarget spawn <channel> <signature> [lifetime] [vx vy vz] |
  * testtarget clear | probe <channel> <range> <ticks> [interval] | stress targets <count>}.
  */
 public class CommandWarfare extends CommandBase {
@@ -72,7 +74,18 @@ public class CommandWarfare extends CommandBase {
                                                    String[] args, @Nullable BlockPos targetPos) {
         if (args.length == 1) {
             return getListOfStringsMatchingLastWord(args, "channels", "objects", "sensors", "scanstats",
-                    "contacts", "radar", "testtarget", "probe", "stress");
+                    "contacts", "radar", "event", "destroy", "testtarget", "probe", "stress");
+        }
+        if (args.length == 2 && (args[0].equalsIgnoreCase("event") || args[0].equalsIgnoreCase("destroy"))) {
+            PlanetSimulation simulation = Simulations.get(sender.getEntityWorld());
+            if (simulation == null) {
+                return Collections.emptyList();
+            }
+            List<String> ids = new ArrayList<>();
+            for (SimulatedObject object : simulation.getObjects()) {
+                ids.add(Long.toString(object.getID()));
+            }
+            return getListOfStringsMatchingLastWord(args, ids);
         }
         if (args.length == 2 && args[0].equalsIgnoreCase("testtarget")) {
             return getListOfStringsMatchingLastWord(args, "spawn", "clear");
@@ -120,6 +133,12 @@ public class CommandWarfare extends CommandBase {
                 break;
             case "radar":
                 handleRadar(sender, args);
+                break;
+            case "event":
+                handleEvent(sender, args);
+                break;
+            case "destroy":
+                handleDestroy(sender, args);
                 break;
             case "testtarget":
                 handleTestTarget(sender, args);
@@ -185,6 +204,53 @@ public class CommandWarfare extends CommandBase {
                         hasTrajectory));
             }
         }
+    }
+
+    /**
+     * Schedules a harmless debug event for an object ID, optionally delayed by a number of ticks.
+     */
+    private static void handleEvent(ICommandSender sender, String[] args) throws CommandException {
+        if (args.length < 2 || args.length > 3) {
+            throw new CommandException("susy.command.warfare.usage");
+        }
+        long objectId = parseLongArg(args[1]);
+        if (objectId < 0L) {
+            throw new CommandException("susy.command.warfare.error.invalid_number", args[1]);
+        }
+        long delay = 0L;
+        if (args.length == 3) {
+            delay = parseLongArg(args[2]);
+            if (delay < 0L) {
+                throw new CommandException("susy.command.warfare.error.invalid_ticks", args[2]);
+            }
+        }
+        PlanetSimulation simulation = getSimulation(sender);
+        long timestamp = GlobalClock.getTime() + delay;
+        simulation.addEvent(new DebugSimulationEvent(timestamp, objectId));
+        sender.sendMessage(new TextComponentTranslation("susy.command.warfare.event.scheduled",
+                objectId, timestamp, delay));
+    }
+
+    /**
+     * Destroys a simulated object by ID through the destruction hook path.
+     */
+    private static void handleDestroy(ICommandSender sender, String[] args) throws CommandException {
+        if (args.length != 2) {
+            throw new CommandException("susy.command.warfare.usage");
+        }
+        long objectId = parseLongArg(args[1]);
+        if (objectId < 0L) {
+            throw new CommandException("susy.command.warfare.error.invalid_number", args[1]);
+        }
+        PlanetSimulation simulation = getSimulation(sender);
+        SimulatedObject removed = simulation.destroyObject(objectId, sender.getEntityWorld());
+        if (removed == null) {
+            sender.sendMessage(new TextComponentTranslation("susy.command.warfare.destroy.not_found",
+                    objectId));
+            return;
+        }
+        sender.sendMessage(new TextComponentTranslation("susy.command.warfare.destroy.removed",
+                removed.getID(), removed.getType()));
     }
 
     /**

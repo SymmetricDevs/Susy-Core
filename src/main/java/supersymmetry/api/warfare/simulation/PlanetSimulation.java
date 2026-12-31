@@ -15,6 +15,7 @@ import net.minecraft.world.storage.WorldSavedData;
 import net.minecraftforge.common.util.Constants;
 
 import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.Nullable;
 
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
@@ -107,8 +108,6 @@ public abstract class PlanetSimulation extends WorldSavedData {
     @Getter
     private int dataVersion = DATA_VERSION;
 
-    private SimulatedObject currentObject;
-
     public PlanetSimulation(int dimension) {
         this(DATA_NAME + dimension);
     }
@@ -161,6 +160,30 @@ public abstract class PlanetSimulation extends WorldSavedData {
             markDirty();
         }
         return removed;
+    }
+
+    /**
+     * Removes an object by ID and invokes its {@link SimulatedObject#onDestroyed} hook. Used for
+     * gameplay destruction such as interception or admin destruction; normal cleanup should use
+     * {@link #removeObject(long)} so no destruction effects run.
+     *
+     * @return the destroyed object, or {@code null} if no object with that ID was present
+     */
+    public @Nullable SimulatedObject destroyObject(long id, @Nullable World world,
+                                                   @Nullable SimulationEvent sourceEvent) {
+        SimulatedObject removed = objects.remove(id);
+        if (removed != null) {
+            markDirty();
+            removed.onDestroyed(this, world, sourceEvent);
+        }
+        return removed;
+    }
+
+    /**
+     * Convenience overload for destruction without a causing simulation event.
+     */
+    public @Nullable SimulatedObject destroyObject(long id, @Nullable World world) {
+        return destroyObject(id, world, null);
     }
 
     public SimulatedObject getObject(long id) {
@@ -433,23 +456,9 @@ public abstract class PlanetSimulation extends WorldSavedData {
             SimulationEvent event = eventQueue.dequeue();
             processed++;
             changed = true;
-            currentObject = objects.get(event.getObjectID());
-            if (currentObject == null) {
-                // Stale event, for example its object was removed by another event. This should not happen.
-                SusyLog.logger.warn("Discarding simulation event for missing object {}", event.getObjectID());
-                continue;
-            }
-            if (currentObject.isActive()) {
-                tickCost += currentObject.getCost();
-                currentObject.runLogic(world, event);
-                if (!currentObject.shouldStayActive()) {
-                    objects.remove(currentObject.getID());
-                }
-            } else {
-                objects.remove(currentObject.getID());
-            }
+            tickCost += Math.max(0, event.getCost(this));
+            event.dispatch(this, world);
         }
-        currentObject = null;
         tickTransientListeners();
         if (changed) {
             markDirty();
@@ -474,7 +483,6 @@ public abstract class PlanetSimulation extends WorldSavedData {
     public void readFromNBT(@NonNull NBTTagCompound nbt) {
         objects.clear();
         eventQueue.clear();
-        currentObject = null;
         nextObjectID = 0L;
         resetScanStats();
         dataVersion = nbt.getInteger(NBT_VERSION);

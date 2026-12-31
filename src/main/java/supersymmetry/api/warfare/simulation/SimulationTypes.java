@@ -1,5 +1,6 @@
 package supersymmetry.api.warfare.simulation;
 
+import supersymmetry.common.warfare.simulations.DebugSimulationEvent;
 import supersymmetry.common.warfare.simulations.SimulatedTestTarget;
 
 /**
@@ -28,5 +29,6 @@ public final class SimulationTypes {
 
         SimulatedObjectFactory.register(SimulatedArtilleryShell.TYPE, SimulatedArtilleryShell::new);
         SimulatedObjectFactory.register(SimulatedTestTarget.TYPE, SimulatedTestTarget::new);
+        SimulationEventFactory.register(DebugSimulationEvent.TYPE, DebugSimulationEvent::new);
     }
 }

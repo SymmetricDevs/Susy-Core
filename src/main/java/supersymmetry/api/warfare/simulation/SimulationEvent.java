@@ -1,12 +1,15 @@
 package supersymmetry.api.warfare.simulation;
 
 import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.world.World;
 import net.minecraftforge.common.util.INBTSerializable;
 
 import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.Nullable;
 
 import lombok.Getter;
 import supersymmetry.Supersymmetry;
+import supersymmetry.api.SusyLog;
 
 /**
  * Represents events happening in the simulation (a missile hitting a target, or being intercepted etc...)
@@ -55,6 +58,45 @@ public class SimulationEvent implements Comparable<SimulationEvent>, INBTSeriali
     @Override
     public int compareTo(@NonNull SimulationEvent o) {
         return Long.compare(this.timestamp, o.timestamp);
+    }
+
+    /**
+     * Returns the tick budget cost of processing this event. By default, this is the causing
+     * object's cost, or {@code 1} when the causing object is no longer present. Subclasses can
+     * override this to account for heavier event work.
+     */
+    public int getCost(PlanetSimulation simulation) {
+        SimulatedObject object = simulation.getObject(objectID);
+        return object == null ? 1 : Math.max(0, object.getCost());
+    }
+
+    /**
+     * Executes this event at its scheduled time. The default implementation preserves the
+     * historical causing-object model: resolve {@link #getObjectID()}, discard it if missing,
+     * remove it if inactive, otherwise call {@link SimulatedObject#runLogic(World, SimulationEvent)}
+     * and remove the object if it should no longer stay active.
+     * <p>
+     * Subclasses can override this to resolve arbitrary target IDs or perform effects that are not
+     * naturally caused by one persistent object. Any referenced object that has since been removed
+     * should be treated as a stale event and ignored.
+     *
+     * @param simulation simulation processing this event
+     * @param world      world attached to the simulation, or {@code null} if unavailable
+     */
+    public void dispatch(PlanetSimulation simulation, @Nullable World world) {
+        SimulatedObject object = simulation.getObject(objectID);
+        if (object == null) {
+            SusyLog.logger.warn("Discarding simulation event for missing object {}", objectID);
+            return;
+        }
+        if (!object.isActive()) {
+            simulation.removeObject(object.getID());
+            return;
+        }
+        object.runLogic(world, this);
+        if (!object.shouldStayActive()) {
+            simulation.removeObject(object.getID());
+        }
     }
 
     public void readFromNBT(NBTTagCompound nbt) {

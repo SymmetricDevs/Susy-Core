@@ -6,6 +6,7 @@ import net.minecraft.world.World;
 import net.minecraftforge.common.util.Constants;
 import net.minecraftforge.common.util.INBTSerializable;
 
+import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 
 import lombok.Getter;
@@ -20,6 +21,11 @@ import supersymmetry.api.warfare.sensors.DetectionSignature;
  * Events associated to an object are to be interpreted as being caused by said object
  */
 public abstract class SimulatedObject implements INBTSerializable<NBTTagCompound>, IOwned {
+
+    /**
+     * Default interception vulnerability factor returned by {@link #getInterceptability(String)}.
+     */
+    public static final float DEFAULT_INTERCEPTABILITY = 1.0F;
 
     /**
      * ID used by objects that have not been added to a simulation yet. IDs are allocated by the
@@ -133,6 +139,20 @@ public abstract class SimulatedObject implements INBTSerializable<NBTTagCompound
     }
 
     /**
+     * Returns this object's vulnerability to the given interceptor type or modality as a scalar
+     * factor used by interception probability calculations. {@code 0} means immune and
+     * {@link #DEFAULT_INTERCEPTABILITY} is the baseline; subclasses can override this to model
+     * resistance such as hardened shells or stealthy vehicles.
+     *
+     * @param interceptorTypeId
+     *                          stable identifier of the interceptor type or modality
+     * @return non-negative interceptability factor
+     */
+    public float getInterceptability(@NonNull String interceptorTypeId) {
+        return DEFAULT_INTERCEPTABILITY;
+    }
+
+    /**
      * Method to override to have the objects run their logic when triggered by the associated event.
      * 
      * @param worldIn
@@ -141,6 +161,21 @@ public abstract class SimulatedObject implements INBTSerializable<NBTTagCompound
      *                Simulation event that triggered the object
      */
     public void runLogic(World worldIn, SimulationEvent event) {}
+
+    /**
+     * Called once after this object has been removed by gameplay destruction or interception, not by
+     * normal event expiry or silent cleanup. Use for one-shot world effects or sound. Pending
+     * events referencing this object become stale and are ignored automatically.
+     *
+     * @param simulation
+     *                    simulation that owned the object
+     * @param world
+     *                    world where destruction occurred, or {@code null} if unavailable
+     * @param sourceEvent
+     *                    event that caused the destruction, or {@code null} for manual destruction
+     */
+    public void onDestroyed(PlanetSimulation simulation, @Nullable World world,
+                            @Nullable SimulationEvent sourceEvent) {}
 
     public void readFromNBT(NBTTagCompound nbt) {
         this.ID = nbt.getLong("ID");

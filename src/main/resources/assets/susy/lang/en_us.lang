@@ -2316,7 +2316,7 @@ susy.command.ownership.block.not_owned=Looked-at block at (%s, %s, %s) is not an
 susy.command.ownership.list.empty=No loaded simulations
 susy.command.ownership.list.simulation=Simulation dimension %s: %s object(s)
 susy.command.ownership.list.object=  Object #%s [%s] ownership: %s
-susy.command.warfare.usage=Usage: /susywarfare channels | objects | sensors | scanstats | contacts <x y z> | radar range <x y z> <range> | testtarget spawn <channel> <signature> [lifetime] [vx vy vz] | testtarget clear | probe <channel> <range> <ticks> [interval] | stress targets <count>
+susy.command.warfare.usage=Usage: /susywarfare channels | objects | sensors | scanstats | contacts <x y z> | radar range <x y z> <range> | event <objectId> [delay] | destroy <objectId> | testtarget spawn <channel> <signature> [lifetime] [vx vy vz] | testtarget clear | probe <channel> <range> <ticks> [interval] | stress targets <count>
 susy.command.warfare.channels.header=Registered detection channels: %s
 susy.command.warfare.channels.entry=  #%s %s
 susy.command.warfare.objects.empty=No loaded simulations
@@ -2354,6 +2354,9 @@ susy.command.warfare.contacts.none=  No contacts
 susy.command.warfare.contacts.entry=  %s #%s [%s] pos=%s signature=%s timestamp=%s
 susy.command.warfare.contacts.lost=  LOST #%s [%s] pos=%s signature=%s timestamp=%s
 susy.command.warfare.radar.range_set=Radar at %s range set to %s (effective %s)
+susy.command.warfare.event.scheduled=Scheduled debug event for object #%s at tick %s (delay %s ticks)
+susy.command.warfare.destroy.removed=Destroyed object #%s [%s]
+susy.command.warfare.destroy.not_found=No simulated object with ID %s
 
 # Radar
 susy.machine.radar.name=Radar
