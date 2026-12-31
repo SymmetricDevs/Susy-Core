@@ -63,6 +63,11 @@ public class RobotArmInstrument extends SpacecraftInstrument {
     }
 
     @Override
+    public boolean canBeBusy() {
+        return true;
+    }
+
+    @Override
     protected void checkProgress(Spacecraft spacecraft) {
         super.checkProgress(spacecraft);
         if (isBusy() && this.secondsLeft <= 0 && spacecraft.getCargo().isFull()) {

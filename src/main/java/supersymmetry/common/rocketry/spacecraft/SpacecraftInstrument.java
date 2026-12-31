@@ -206,6 +206,13 @@ public class SpacecraftInstrument {
     }
 
     /**
+     * @return whether {@link #isBusy} could ever be true, so that it makes sense to wait for this
+     */
+    public boolean canBeBusy() {
+        return false;
+    }
+
+    /**
      * Called while a program waits for this instrument.
      *
      * @throws SpacecraftException

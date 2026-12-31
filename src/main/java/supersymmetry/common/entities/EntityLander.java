@@ -589,11 +589,11 @@ public class EntityLander extends EntityAbstractRocket
                                         .overlay(SusyGuiTextures.OVERLAY_OUT))
                                 .child(new Flow(GuiAxis.Y).childPadding(10).coverChildrenHeight()
                                         .child(IKey.lang("susy.lander.mass", () -> new Object[] { getCargoMass() })
-                                                .asWidget().rightRel(0.5f).height(18))
+                                                .asWidget().leftRel(0.2f).height(18))
                                         .child(IKey
                                                 .lang("susy.lander.volume",
                                                         () -> new Object[] { getCargoVolumeString() })
-                                                .asWidget().rightRel(0.5f).height(18))))
+                                                .asWidget().leftRel(0.2f).height(18))))
                 .bindPlayerInventory();
     }
 

@@ -144,6 +144,15 @@ public class CargoItemStackHandler implements IItemHandler, INBTSerializable<NBT
         this.maxWeight = maxWeight;
     }
 
+    // These two need a running game, so tests replace them
+    protected boolean isAllowed(ItemStack stack) {
+        return SuSyUtility.isAllowedItemForSpace(stack);
+    }
+
+    protected int getItemMass(ItemStack stack) {
+        return getMassPerItem(stack);
+    }
+
     @Override
     public int getSlots() {
         return 1;
@@ -156,49 +165,42 @@ public class CargoItemStackHandler implements IItemHandler, INBTSerializable<NBT
 
     @Override
     public @NotNull ItemStack insertItem(int slot, @NotNull ItemStack stack, boolean simulate) {
-        if (!SuSyUtility.isAllowedItemForSpace(stack))
+        if (stack.isEmpty() || !isAllowed(stack))
             return stack;
-        int mass = getMassPerItem(stack);
+        int mass = getItemMass(stack);
         List<ItemStack> bucket = getBucketForItem(stack);
-        int remainingWeight = maxWeight - currentWeight;
-        int maxAddition = Math.min(stack.getCount(), remainingWeight / mass);
-        maxAddition = Math.min(maxAddition, this.getSlotLimit(0));
-        int overflowAmount = 0;
-        boolean needsNewBucket = false;
-        if (bucket == null) {
-            bucket = new ArrayList<>(1);
-            needsNewBucket = true;
-            if (maxVolume <= currentVolume) {
-                return stack;
-            }
+
+        // Fill up the last stack of the same item first, and put the rest into a new one if there is space
+        int spaceInLast = bucket == null ? 0 :
+                Math.max(0, bucket.getLast().getMaxStackSize() - bucket.getLast().getCount());
+        int spaceInNew = isFull() ? 0 : stack.getMaxStackSize();
+        int added = Math.min(Math.min(stack.getCount(), getSlotLimit(0)), spaceInLast + spaceInNew);
+        if (mass > 0) {
+            added = Math.min(added, Math.max(0, maxWeight - currentWeight) / mass);
+        }
+        if (added <= 0) {
+            return stack;
         }
 
-        if (!needsNewBucket) {
-            ItemStack currentStack = bucket.getLast();
-            overflowAmount = currentStack.getCount() + stack.getCount() - currentStack.getMaxStackSize();
-            if (overflowAmount > 0 && maxVolume <= currentVolume) {
-                maxAddition = Math.min(maxAddition, currentStack.getMaxStackSize() - stack.getCount());
+        if (!simulate) {
+            int addedToLast = Math.min(added, spaceInLast);
+            if (addedToLast > 0) {
+                bucket.getLast().grow(addedToLast);
             }
-        }
-
-        if (!simulate && maxAddition > 0) {
-            if (overflowAmount > 0) {
-                // Fill up the last bucket, and add a new one for overflow
-                bucket.getLast().setCount(bucket.getLast().getMaxStackSize());
-                bucket.add(ItemHandlerHelper.copyStackWithSize(stack, overflowAmount));
+            if (added > addedToLast) {
+                ItemStack newStack = ItemHandlerHelper.copyStackWithSize(stack, added - addedToLast);
+                if (bucket == null) {
+                    bucket = new ArrayList<>(1);
+                    bucket.add(newStack);
+                    cargo.add(bucket);
+                } else {
+                    bucket.add(newStack);
+                }
                 currentVolume++;
-            } else if (needsNewBucket) {
-                // Just add the new cargo slot
-                bucket.add(stack);
-                cargo.add(bucket);
-                currentVolume++;
-            } else {
-                // Add to the last bucket like normal
-                bucket.getLast().setCount(bucket.getLast().getCount() + maxAddition);
             }
-            currentWeight += maxAddition * mass;
+            currentWeight += added * mass;
         }
-        return ItemHandlerHelper.copyStackWithSize(stack, stack.getCount() - maxAddition);
+        return ItemHandlerHelper.copyStackWithSize(stack, stack.getCount() - added);
     }
 
     // Returned in grams
@@ -270,7 +272,7 @@ public class CargoItemStackHandler implements IItemHandler, INBTSerializable<NBT
         ItemStack last = bucket.getLast();
         int actuallyRemoved = Math.min(last.getCount(), amount);
         if (!simulate) {
-            int mass = getMassPerItem(last);
+            int mass = getItemMass(last);
             int massRemoval = actuallyRemoved * mass;
             currentWeight -= massRemoval;
             if (actuallyRemoved == last.getCount()) {
@@ -296,7 +298,7 @@ public class CargoItemStackHandler implements IItemHandler, INBTSerializable<NBT
         for (List<ItemStack> bucket : buckets) {
             while (!bucket.isEmpty() && !target.isFull()) {
                 ItemStack stack = bucket.getLast();
-                int mass = getMassPerItem(stack);
+                int mass = getItemMass(stack);
                 int moved = stack.getCount() - target.insertItem(0, stack.copy(), false).getCount();
                 this.currentWeight -= moved * mass;
                 if (moved < stack.getCount()) {

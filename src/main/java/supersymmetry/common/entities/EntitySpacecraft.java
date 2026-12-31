@@ -26,8 +26,8 @@ import com.cleanroommc.modularui.value.sync.PanelSyncManager;
 
 import supersymmetry.api.space.Planetoid;
 import supersymmetry.api.space.dimension.WorldProviderSpace;
-import supersymmetry.common.mui.rocketry.ProgramPanel;
-import supersymmetry.common.mui.rocketry.ProgramSyncHandler;
+import supersymmetry.common.mui.widget.ProgramPanel;
+import supersymmetry.common.mui.widget.ProgramSyncHandler;
 import supersymmetry.common.rocketry.spacecraft.Spacecraft;
 import supersymmetry.common.rocketry.spacecraft.SpacecraftProgram;
 import supersymmetry.common.rocketry.spacecraft.SpacecraftRegistry;

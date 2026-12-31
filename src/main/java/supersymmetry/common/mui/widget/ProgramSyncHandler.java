@@ -1,4 +1,4 @@
-package supersymmetry.common.mui.rocketry;
+package supersymmetry.common.mui.widget;
 
 import java.io.IOException;
 import java.util.ArrayList;

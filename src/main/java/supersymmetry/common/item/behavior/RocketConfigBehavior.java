@@ -1,26 +1,32 @@
 package supersymmetry.common.item.behavior;
 
+import java.util.Collections;
 import java.util.List;
 
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
+import net.minecraftforge.items.ItemHandlerHelper;
+import net.minecraftforge.items.ItemStackHandler;
+
+import org.jetbrains.annotations.Nullable;
 
 import com.cleanroommc.modularui.api.drawable.IKey;
 import com.cleanroommc.modularui.factory.PlayerInventoryGuiData;
 import com.cleanroommc.modularui.screen.ModularPanel;
 import com.cleanroommc.modularui.screen.UISettings;
+import com.cleanroommc.modularui.utils.Alignment;
 import com.cleanroommc.modularui.value.sync.FloatSyncValue;
-import com.cleanroommc.modularui.value.sync.InteractionSyncHandler;
 import com.cleanroommc.modularui.value.sync.PanelSyncManager;
-import com.cleanroommc.modularui.widgets.ButtonWidget;
+import com.cleanroommc.modularui.widgets.slot.ModularSlot;
+import com.cleanroommc.modularui.widgets.slot.PhantomItemSlot;
 import com.cleanroommc.modularui.widgets.textfield.TextFieldWidget;
 
 import dev.tianmi.sussypatches.api.item.IMui2Factory;
 import supersymmetry.api.rocketry.rockets.AbstractRocketBlueprint;
 import supersymmetry.common.item.SuSyMetaItems;
-import supersymmetry.common.mui.rocketry.ProgramPanel;
-import supersymmetry.common.mui.rocketry.ProgramSyncHandler;
+import supersymmetry.common.mui.widget.ProgramPanel;
+import supersymmetry.common.mui.widget.ProgramSyncHandler;
 import supersymmetry.common.rocketry.RocketConfiguration;
 import supersymmetry.common.rocketry.spacecraft.SpacecraftInstrument;
 import supersymmetry.common.rocketry.spacecraft.SpacecraftProgram;
@@ -31,6 +37,8 @@ import supersymmetry.common.warfare.ownership.OwnershipCapture;
  */
 public class RocketConfigBehavior implements IMui2Factory {
 
+    private static final String BLUEPRINT_KEY = "blueprint";
+
     @Override
     public ModularPanel buildUI(PlayerInventoryGuiData guiData, PanelSyncManager syncManager, UISettings settings) {
         ItemTarget target = new ItemTarget(guiData);
@@ -38,18 +46,28 @@ public class RocketConfigBehavior implements IMui2Factory {
         ModularPanel panel = ProgramPanel.build("rocket_config", syncManager,
                 guiData.getPlayer().world.isRemote ? null : target, false);
 
-        ButtonWidget<?> blueprintButton = new ButtonWidget<>();
-        panel.child(blueprintButton.pos(7, 6).size(140, 16)
-                .overlay(IKey.lang("susy.gui.rocket_programmer.read_blueprint").scale(0.75F))
-                .tooltip(tooltip -> tooltip.addLine(IKey.lang("susy.gui.rocket_programmer.read_blueprint.tooltip")))
-                .syncHandler(new InteractionSyncHandler().setOnMousePressed(mouse -> {
-                    if (!guiData.getPlayer().world.isRemote) {
-                        target.readBlueprint(syncManager.getCursorItem());
-                    }
-                })));
+        ItemStackHandler blueprintSlot = new ItemStackHandler(1) {
 
-        panel.child(IKey.lang("susy.gui.rocket_programmer.turn_altitude").scale(0.75F).asWidget().pos(154, 6)
-                .size(75, 16));
+            @Override
+            public int getSlotLimit(int slot) {
+                return 1;
+            }
+        };
+        blueprintSlot.setStackInSlot(0, target.blueprint);
+        panel.child(new PhantomItemSlot().slot(new ModularSlot(blueprintSlot, 0)
+                .filter(stack -> readBlueprint(stack) != null)
+                .changeListener((stack, onlyAmountChanged, client, init) -> {
+                    if (!client && !init) {
+                        target.setBlueprint(stack);
+                    }
+                })).pos(7, 5));
+        panel.child(IKey.lang("susy.gui.rocket_programmer.blueprint").alignment(Alignment.CenterLeft).scale(0.75F)
+                .asWidget().pos(28, 6).size(118, 16)
+                .tooltip(tooltip -> tooltip.addLine(IKey.lang("susy.gui.rocket_programmer.blueprint.tooltip"))));
+
+        panel.child(IKey.lang("susy.gui.rocket_programmer.turn_altitude.label").alignment(Alignment.CenterLeft)
+                .scale(0.75F).asWidget().pos(154, 6).size(75, 16)
+                .tooltip(tooltip -> tooltip.addLine(IKey.lang("susy.gui.rocket_programmer.turn_altitude"))));
         FloatSyncValue turnAltitude = new FloatSyncValue(target.configuration::getTurnAltitude, value -> {
             target.configuration.setTurnAltitude(value);
             target.save();
@@ -63,30 +81,46 @@ public class RocketConfigBehavior implements IMui2Factory {
         return stack.isItemEqual(SuSyMetaItems.ROCKET_CONFIGURER.getStackForm());
     }
 
+    /**
+     * @return null if the item is not a finished blueprint
+     */
+    private static @Nullable AbstractRocketBlueprint readBlueprint(ItemStack stack) {
+        AbstractRocketBlueprint blueprint = AbstractRocketBlueprint.fromItem(stack);
+        return blueprint != null && blueprint.isFullBlueprint() ? blueprint : null;
+    }
+
     private static final class ItemTarget implements ProgramSyncHandler.Target {
 
         private final PlayerInventoryGuiData guiData;
         private final RocketConfiguration configuration;
+        /** Only remembered to show it again, so this is not a part of what rockets are told. */
+        private ItemStack blueprint;
 
         private ItemTarget(PlayerInventoryGuiData guiData) {
             this.guiData = guiData;
             NBTTagCompound tag = guiData.getUsedItemStack().getTagCompound();
             this.configuration = RocketConfiguration.fromNBT(tag == null ? new NBTTagCompound() : tag);
+            this.blueprint = tag == null || !tag.hasKey(BLUEPRINT_KEY) ? ItemStack.EMPTY :
+                    new ItemStack(tag.getCompoundTag(BLUEPRINT_KEY));
         }
 
-        private void readBlueprint(ItemStack stack) {
-            AbstractRocketBlueprint blueprint = AbstractRocketBlueprint.fromItem(stack);
-            if (blueprint != null && blueprint.isFullBlueprint()) {
-                this.configuration.setInstruments(SpacecraftInstrument.listNames(blueprint));
-                onEdited(this.guiData.getPlayer());
-            }
+        private void setBlueprint(ItemStack stack) {
+            AbstractRocketBlueprint read = readBlueprint(stack);
+            this.blueprint = ItemHandlerHelper.copyStackWithSize(stack, 1);
+            this.configuration.setInstruments(
+                    read == null ? Collections.emptyList() : SpacecraftInstrument.listNames(read));
+            onEdited(this.guiData.getPlayer());
         }
 
         private void save() {
             ItemStack stack = this.guiData.getUsedItemStack();
             // The player might have just moved it somewhere else
             if (!this.guiData.getPlayer().world.isRemote && isConfigurer(stack)) {
-                stack.setTagCompound(this.configuration.writeToNBT());
+                NBTTagCompound tag = this.configuration.writeToNBT();
+                if (!this.blueprint.isEmpty()) {
+                    tag.setTag(BLUEPRINT_KEY, this.blueprint.serializeNBT());
+                }
+                stack.setTagCompound(tag);
             }
         }
 

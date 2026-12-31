@@ -43,6 +43,14 @@ public class LanderInstrument extends SpacecraftInstrument {
         return this.away;
     }
 
+    /**
+     * Only landers that can bring the crew back are worth waiting for.
+     */
+    @Override
+    public boolean canBeBusy() {
+        return canCarryCrew() && !needsAtmosphere();
+    }
+
     @Override
     public NBTTagCompound writeToNBT() {
         NBTTagCompound tag = super.writeToNBT();
