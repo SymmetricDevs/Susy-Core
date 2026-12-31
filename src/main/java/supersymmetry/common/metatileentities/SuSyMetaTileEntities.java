@@ -59,10 +59,7 @@ import supersymmetry.common.metatileentities.multi.steam.SuSyBoilerType;
 import supersymmetry.common.metatileentities.multi.tank.MetaTileEntitySuSyMultiblockTank;
 import supersymmetry.common.metatileentities.multi.tank.MetaTileEntitySuSyTankValve;
 import supersymmetry.common.metatileentities.multi.tank.SuSyTankType;
-import supersymmetry.common.metatileentities.multi.warfare.MetaTileEntityArtillery;
-import supersymmetry.common.metatileentities.multi.warfare.MetaTileEntityIronCurtain;
-import supersymmetry.common.metatileentities.multi.warfare.MetaTileEntityRadar;
-import supersymmetry.common.metatileentities.multi.warfare.MetaTileEntityWarheadWorkshop;
+import supersymmetry.common.metatileentities.multi.warfare.*;
 import supersymmetry.common.metatileentities.multiblockpart.*;
 import supersymmetry.common.metatileentities.multiblockpart.active.MetaTileEntityActiveMuffler;
 import supersymmetry.common.metatileentities.single.active.MetaTileEntityFluidActiveCasing;
@@ -387,6 +384,7 @@ public class SuSyMetaTileEntities {
     public static MetaTileEntityArtillery ARTILLERY;
     public static MetaTileEntityWarheadWorkshop WARHEAD_WORKSHOP;
     public static MetaTileEntityRadar RADAR;
+    public static MetaTileEntityLaserTurret LASER_TURRET;
 
     public static void init() {
         MAGNETIC_REFRIGERATOR = registerMetaTileEntity(14500,
@@ -984,6 +982,7 @@ public class SuSyMetaTileEntities {
         ARTILLERY = registerMetaTileEntity(18701, new MetaTileEntityArtillery(susyId("artillery_380mm_single")));
         WARHEAD_WORKSHOP = registerMetaTileEntity(18702, new MetaTileEntityWarheadWorkshop(susyId("warhead_workshop")));
         RADAR = registerMetaTileEntity(18703, new MetaTileEntityRadar(susyId("radar")));
+        LASER_TURRET = registerMetaTileEntity(18704, new MetaTileEntityLaserTurret(susyId("laser_turret")));
 
         // Leave a small gap for creative sources of stuff please, I suggest 18900 - 18950
         CREATIVE_PARTICLE_SOURCE = registerMetaTileEntity(18900, new MetaTileEntityCreativeParticleSource());

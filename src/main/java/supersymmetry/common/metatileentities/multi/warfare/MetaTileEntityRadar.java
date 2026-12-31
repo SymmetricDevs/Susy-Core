@@ -17,8 +17,7 @@ import net.minecraft.util.text.TextComponentTranslation;
 import net.minecraftforge.common.util.Constants;
 
 import org.jetbrains.annotations.NotNull;
-import org.jspecify.annotations.NonNull;
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 import gregtech.api.GTValues;
 import gregtech.api.capability.IEnergyContainer;
@@ -177,7 +176,7 @@ public class MetaTileEntityRadar extends MultiblockWithDisplayBase implements IO
         return Textures.SOLID_STEEL_CASING;
     }
 
-    @NonNull @Override
+    @Override
     protected ICubeRenderer getFrontOverlay() {
         return SusyTextures.ALD_OVERLAY;
     }
@@ -328,7 +327,7 @@ public class MetaTileEntityRadar extends MultiblockWithDisplayBase implements IO
     }
 
     @Override
-    public void setOwnership(@Nullable Ownership ownership) {
+    public void setOwnership(Ownership ownership) {
         Ownership next = ownership == null ? Ownership.NONE : ownership;
         if (!this.ownership.equals(next)) {
             this.ownership = next;
