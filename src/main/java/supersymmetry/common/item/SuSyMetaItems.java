@@ -41,6 +41,9 @@ import supersymmetry.common.blocks.SuSyBlocks;
 import supersymmetry.common.item.armor.SuSyMetaArmor;
 import supersymmetry.common.item.behavior.*;
 import supersymmetry.common.item.behavior.ElectrodeDurabilityManager;
+import supersymmetry.common.warfare.ammunition.PayloadShellBehaviour;
+import supersymmetry.common.warfare.ammunition.WarheadBlueprintBehaviour;
+import supersymmetry.common.warfare.payload.SuSyPayloads;
 
 public class SuSyMetaItems {
 
@@ -75,6 +78,21 @@ public class SuSyMetaItems {
     public static MetaValueItem ENTITY_PROMOTER;
     public static MetaValueItem HYPER_DEFOLIANT;
     public static MetaValueItem SKYWATCH_CHIP;
+
+    public static MetaValueItem WARHEAD_BLUEPRINT;
+
+    public static MetaValueItem ARTILLERY_SHELL_50MM;
+    public static MetaValueItem ARTILLERY_SHELL_380MM;
+
+    public static MetaValueItem BOMB_SHELL_100MM;
+    public static MetaValueItem BOMB_SHELL_200MM;
+    public static MetaValueItem BOMB_SHELL_400MM;
+    public static MetaValueItem BOMB_SHELL_1000MM;
+
+    public static MetaValueItem IMPACT_FUZE;
+    public static MetaValueItem DISTANCE_FUZE;
+    public static MetaValueItem ALTITUDE_FUZE;
+    public static MetaValueItem DELAYED_FUZE;
 
     public static MetaValueItem DATA_CARD;
     public static MetaValueItem DATA_CARD_ACTIVE;
@@ -327,6 +345,27 @@ public class SuSyMetaItems {
                 .addComponents(new HyperDefoliantBehavior());
         SKYWATCH_CHIP = metaItem.addItem(30, "skywatch_chip").setMaxStackSize(1)
                 .addComponents(SkywatchChipBehaviour.INSTANCE);
+
+        WARHEAD_BLUEPRINT = metaItem.addItem(31, "blueprint.warhead").addComponents(new WarheadBlueprintBehaviour());
+
+        IMPACT_FUZE = metaItem.addItem(32, "fuze.impact").setMaxStackSize(64);
+        DISTANCE_FUZE = metaItem.addItem(33, "fuze.distance").setMaxStackSize(64);
+        ALTITUDE_FUZE = metaItem.addItem(34, "fuze.altitude").setMaxStackSize(64);
+        DELAYED_FUZE = metaItem.addItem(35, "fuze.delayed").setMaxStackSize(64);
+
+        ARTILLERY_SHELL_50MM = metaItem.addItem(36, "shell.artillery.50mm").setMaxStackSize(64)
+                .addComponents(new PayloadShellBehaviour(SuSyPayloads.ARTILLERY_SHELL_50MM));
+        ARTILLERY_SHELL_380MM = metaItem.addItem(37, "shell.artillery.380mm").setMaxStackSize(1)
+                .addComponents(new PayloadShellBehaviour(SuSyPayloads.ARTILLERY_SHELL_380MM));
+
+        BOMB_SHELL_100MM = metaItem.addItem(38, "shell.bomb.100mm").setMaxStackSize(32)
+                .addComponents(new PayloadShellBehaviour(SuSyPayloads.BOMB_SHELL_100MM));
+        BOMB_SHELL_200MM = metaItem.addItem(39, "shell.bomb.200mm").setMaxStackSize(16)
+                .addComponents(new PayloadShellBehaviour(SuSyPayloads.BOMB_SHELL_200MM));
+        BOMB_SHELL_400MM = metaItem.addItem(40, "shell.bomb.400mm").setMaxStackSize(8)
+                .addComponents(new PayloadShellBehaviour(SuSyPayloads.BOMB_SHELL_400MM));
+        BOMB_SHELL_1000MM = metaItem.addItem(41, "shell.bomb.1000mm").setMaxStackSize(1)
+                .addComponents(new PayloadShellBehaviour(SuSyPayloads.BOMB_SHELL_1000MM));
 
         // 100-200: guns
         FLINTLOCK_PISTOL = metaItem.addItem(100, "flintlock_pistol").setMaxStackSize(1)
@@ -720,11 +759,8 @@ public class SuSyMetaItems {
     }
 
     public static int isMetaItem(ItemStack i) {
-        if (!(i.getItem() instanceof MetaItem<?>) || !i.getItem().equals(metaItem)) {
-            return -1;
-        }
-        MetaValueItem item = ((MetaItem<?>) i.getItem()).getItem(i);
-        return item != null ? item.metaValue : -1;
+        return (i.getItem() instanceof MetaItem<?>) && (i.getItem().equals(metaItem)) ?
+                Objects.requireNonNull(((MetaItem<?>) i.getItem()).getItem(i)).metaValue : -1;
     }
 
     public static ItemStack getItem(String valueName) {

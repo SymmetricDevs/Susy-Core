@@ -37,5 +37,6 @@ public class SuSyCoreModule implements IGregTechModule {
         GregTechAPI.networkHandler.registerPacket(CPacketGunInput.class);
         GregTechAPI.networkHandler.registerPacket(SPacketGunRecoil.class);
         GregTechAPI.networkHandler.registerPacket(SPacketGunAnimation.class);
+        GregTechAPI.networkHandler.registerPacket(SPacketSoundEmission.class);
     }
 }

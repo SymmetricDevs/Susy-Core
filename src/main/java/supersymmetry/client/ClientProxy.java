@@ -76,6 +76,7 @@ import supersymmetry.api.recipes.catalysts.CatalystGroup;
 import supersymmetry.api.recipes.catalysts.CatalystInfo;
 import supersymmetry.api.util.RenderMaskManager;
 import supersymmetry.api.util.SuSyUtility;
+import supersymmetry.client.audio.ClientSoundScheduler;
 import supersymmetry.client.event.ActiveFluidVisualHandler;
 import supersymmetry.client.event.MissingModelCreator;
 import supersymmetry.client.renderer.block.FlammableAirModelLoader;
@@ -136,6 +137,7 @@ public class ClientProxy extends CommonProxy {
         MinecraftForge.EVENT_BUS.register(DustFogRenderer.class);
         GunItemStackRenderer.registerGuns();
         SuSyAttachmentUI.setViewportRenderer(GunAttachmentViewportRenderer::renderViewport);
+        MinecraftForge.EVENT_BUS.register(ClientSoundScheduler.class);
     }
 
     @Override
