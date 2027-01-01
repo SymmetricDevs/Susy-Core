@@ -243,7 +243,7 @@ public class CargoItemStackHandler implements IItemHandler, INBTSerializable<NBT
             FluidStack fluid = FluidStack.loadFluidStackFromNBT(tag.getCompoundTag(FLUID_NBT_KEY));
             currentMass += getFluidMass(fluid);
         }
-        return currentMass;
+        return currentMass > 0 ? currentMass : 1;
     }
 
     public static int getMass(ItemStack item) {
