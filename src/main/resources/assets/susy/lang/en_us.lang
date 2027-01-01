@@ -413,6 +413,9 @@ item.material.oreprefix.electrode=%s Electrode
 item.material.oreprefix.millBall=%s Mill Ball
 item.material.oreprefix.pin=%s Pin
 item.material.oreprefix.target=%s Sputtering Target
+item.material.oreprefix.linerConical=%s Conical Shaped Charge Liner
+item.material.oreprefix.ballast=%s Ballast
+item.material.oreprefix.bearingBall=%s Ball Bearings
 
 susy.fluid.supercritical=Supercritical %s
 susy.fluid.impure_slurry=Impure %s Slurry
@@ -821,20 +824,20 @@ susy.machine.vacuum_chamber.uxv.name=Epic Vacuum Chamber IV
 susy.machine.vacuum_chamber.opv.name=Legendary Vacuum Chamber
 
 # CSTR
-susy.machine.continuous_stirred_tank_reactor.jei.group=Continuous Stirred Tank Reactor (CSTR)
-susy.machine.continuous_stirred_tank_reactor.lv.name=Basic Continuous Stirred Tank Reactor (CSTR)
-susy.machine.continuous_stirred_tank_reactor.mv.name=Advanced Continuous Stirred Tank Reactor (CSTR)
-susy.machine.continuous_stirred_tank_reactor.hv.name=Advanced Continuous Stirred Tank Reactor (CSTR) II
-susy.machine.continuous_stirred_tank_reactor.ev.name=Advanced Continuous Stirred Tank Reactor (CSTR) III
-susy.machine.continuous_stirred_tank_reactor.iv.name=Elite Continuous Stirred Tank Reactor (CSTR)
-susy.machine.continuous_stirred_tank_reactor.luv.name=Elite Continuous Stirred Tank Reactor (CSTR) II
-susy.machine.continuous_stirred_tank_reactor.zpm.name=Elite Continuous Stirred Tank Reactor (CSTR) III
-susy.machine.continuous_stirred_tank_reactor.uv.name=Ultimate Continuous Stirred Tank Reactor (CSTR)
-susy.machine.continuous_stirred_tank_reactor.uhv.name=Epic Continuous Stirred Tank Reactor (CSTR)
-susy.machine.continuous_stirred_tank_reactor.uev.name=Epic Continuous Stirred Tank Reactor (CSTR) II
-susy.machine.continuous_stirred_tank_reactor.uiv.name=Epic Continuous Stirred Tank Reactor (CSTR) III
-susy.machine.continuous_stirred_tank_reactor.uxv.name=Epic Continuous Stirred Tank Reactor (CSTR) IV
-susy.machine.continuous_stirred_tank_reactor.opv.name=Legendary Continuous Stirred Tank Reactor (CSTR)
+susy.machine.continuous_stirred_tank_reactor.jei.group=Continuous Stirred-Tank Reactor (CSTR)
+susy.machine.continuous_stirred_tank_reactor.lv.name=Basic Continuous Stirred-Tank Reactor (CSTR)
+susy.machine.continuous_stirred_tank_reactor.mv.name=Advanced Continuous Stirred-Tank Reactor (CSTR)
+susy.machine.continuous_stirred_tank_reactor.hv.name=Advanced Continuous Stirred-Tank Reactor (CSTR) II
+susy.machine.continuous_stirred_tank_reactor.ev.name=Advanced Continuous Stirred-Tank Reactor (CSTR) III
+susy.machine.continuous_stirred_tank_reactor.iv.name=Elite Continuous Stirred-Tank Reactor (CSTR)
+susy.machine.continuous_stirred_tank_reactor.luv.name=Elite Continuous Stirred-Tank Reactor (CSTR) II
+susy.machine.continuous_stirred_tank_reactor.zpm.name=Elite Continuous Stirred-Tank Reactor (CSTR) III
+susy.machine.continuous_stirred_tank_reactor.uv.name=Ultimate Continuous Stirred-Tank Reactor (CSTR)
+susy.machine.continuous_stirred_tank_reactor.uhv.name=Epic Continuous Stirred-Tank Reactor (CSTR)
+susy.machine.continuous_stirred_tank_reactor.uev.name=Epic Continuous Stirred-Tank Reactor (CSTR) II
+susy.machine.continuous_stirred_tank_reactor.uiv.name=Epic Continuous Stirred-Tank Reactor (CSTR) III
+susy.machine.continuous_stirred_tank_reactor.uxv.name=Epic Continuous Stirred-Tank Reactor (CSTR) IV
+susy.machine.continuous_stirred_tank_reactor.opv.name=Legendary Continuous Stirred-Tank Reactor (CSTR)
 
 # Fixed Bed Reactor
 susy.machine.fixed_bed_reactor.jei.group=Fixed Bed Reactor
@@ -1201,6 +1204,17 @@ susy.machine.greenhouse.tooltip.1=Each cell is one additional parallel
 susy.machine.greenhouse.tooltip.2=Max parallels: §c6
 recipemap.greenhouse_plant.name=Greenhouse
 
+susy.machine.large_batch_reactor.name=Large Batch Reactor
+susy.machine.large_continuous_stirred_tank_reactor.name=Large Continuous Stirred-Tank Reactor
+susy.machine.large_fixed_bed_reactor.name=Large Fixed Bed Reactor
+susy.machine.large_trickle_bed_reactor.name=Large Trickle Bed Reactor
+susy.machine.large_bubble_column_reactor.name=Large Bubble Column Reactor
+recipemap.large_batch_reactor.name=Large Batch Reactor
+recipemap.large_continuous_stirred_tank_reactor.name=Large Continuous Stirred-Tank Reactor
+recipemap.large_fixed_bed_reactor.name=Large Fixed Bed Reactor
+recipemap.large_trickle_bed_reactor.name=Large Trickle Bed Reactor
+recipemap.large_bubble_column_reactor.name=Large Bubble Column Reactor
+
 susy.machine.bath_condenser.name=Bath Condenser
 susy.machine.bath_condenser.tooltip=Only works inside a Cryogenic Distillation Tower
 
@@ -1399,7 +1413,7 @@ recipemap.latex_collector.name=Arboreal Collector
 recipemap.vulcanizing_press.name=Vulcanization
 recipemap.roaster.name=Roasting
 recipemap.vacuum_chamber.name=Vacuum Ejection
-recipemap.continuous_stirred_tank_reactor.name=Continuous Stirred Tank Reactor
+recipemap.continuous_stirred_tank_reactor.name=Continuous Stirred-Tank Reactor
 recipemap.fixed_bed_reactor.name=Fixed Bed Reactor
 recipemap.trickle_bed_reactor.name=Trickle Bed Reactor
 recipemap.crystallizer.name=Crystallizer
@@ -2115,6 +2129,7 @@ entity.Rocket.name=Soyuz FG Rocket
 entity.Lander.name=Moon Lander
 entity.Lunar Rocket.name=Lunar-sized Rocket
 entity.Earth Landing System.name=Earth Landing System
+entity.Kirov Airship.name=Kirov Airship
 
 susy.machine.large_railroad_engineering_station.name=Large Railroad Engineering Station
 susy.machine.large_railroad_engineering_station.description=A massive facility for constructing and maintaining railroad rolling stock
@@ -2278,6 +2293,29 @@ susy.command.faction.get=current HATE for %s: %s
 susy.command.faction.add=Added %s HATE to faction: %s
 susy.command.faction.set=Set %s HATE for faction: %s
 susy.command.faction.invalid=Invalid argument. Use get, add, or set.
+susy.command.ownership.usage=Usage: /susyownership inspect <team|player|chunk|block> [args] | /susyownership list
+susy.command.ownership.invalid=Unknown inspection target: %s
+susy.command.ownership.identity_missing=Team ownership identity is not registered for team %s
+susy.command.ownership.team.missing=No valid FTB team found for: %s
+susy.command.ownership.team.header=Team %s (FTB UID: %s)
+susy.command.ownership.team.uuid=Team ownership UUID: %s
+susy.command.ownership.team.resolves=UUID resolves to team: %s
+susy.command.ownership.player.header=Player %s (%s)
+susy.command.ownership.player.team=FTB team: %s
+susy.command.ownership.player.team_none=FTB team: none
+susy.command.ownership.player.team_uuid=Team ownership UUID: %s
+susy.command.ownership.player.captured=Captured ownership: %s
+susy.command.ownership.chunk.header=Chunk (%s, %s) in dimension %s
+susy.command.ownership.chunk.inactive=FTB Utilities chunk claiming is inactive
+susy.command.ownership.chunk.unclaimed=Chunk is not claimed
+susy.command.ownership.chunk.team=Claimed by team: %s
+susy.command.ownership.chunk.team_uuid=Team ownership UUID: %s
+susy.command.ownership.block.no_target=No block is being looked at
+susy.command.ownership.block.owned=Looked-at %s at (%s, %s, %s) ownership: %s
+susy.command.ownership.block.not_owned=Looked-at block at (%s, %s, %s) is not an owned machine
+susy.command.ownership.list.empty=No loaded simulations
+susy.command.ownership.list.simulation=Simulation dimension %s: %s object(s)
+susy.command.ownership.list.object=  Object #%s [%s] ownership: %s
 
 # Generic range warning
 susy.machine.generic.tooltip.radius_warning=Expands it's radius every completed cycle until destroyed.
@@ -2413,6 +2451,8 @@ susy.machine.extended_chisel_maker.crafting.disabled=Machine Disabled
 susy.machine.extended_chisel_maker.crafting.enabled=Machine Enabled
 susy.machine.extended_chisel_maker.tooltip.1=Convert any block into any other block of the same extended chisel group (1:1).
 susy.machine.extended_chisel_maker.tooltip.2=Select the output block in the folder browser; search filters by block id and location.
+susy.jei.category.extended_chisel_maker.name=Extended Chisel Maker
+susy.jei.category.extended_chisel_maker.group=Group: %s
 
 #S7BMRF blocks
 tile.s7bmrf_blocks.s7bmrf1.name=BMRF-97
@@ -2807,6 +2847,10 @@ susy.machine.tank_valve.stainless_steel.name=Stainless Steel Tank Valve
 susy.machine.tank_valve.titanium.name=Titanium Tank Valve
 susy.machine.tank_valve.tungsten_steel.name=Tungstensteel Tank Valve
 
+#Vehicle blocks
+tile.kirov_block.hull.name=Kirov Hull
+tile.kirov_block.strut.name=Kirov Strut
+
 #creative stuff
 susy.creative.particle.type=Particle Type
 susy.creative.particle.energy=Energy
@@ -2819,3 +2863,62 @@ susy.creative.particle.beamsize=Beam Size
 
 susy.creative.activity.on=Active
 susy.creative.activity.off=Inactive
+
+#Warfare
+susy.machine.artillery_380mm_single.name=380mm Single Artillery
+susy.warfare.artillery.targetx=Target X
+susy.warfare.artillery.targety=Target Y
+susy.warfare.artillery.targetz=Target Z
+susy.warfare.artillery.anglemode=High angle
+susy.warfare.artillery.propellant_charges=Propellant charges
+susy.warfare.artillery.flight_time=Flight time: %s s
+susy.warfare.artillery.unhittable=Target not hittable
+
+metaitem.blueprint.warhead.name=Warhead Blueprint
+
+metaitem.shell.artillery.50mm.name=50 mm Artillery Shell
+metaitem.shell.artillery.380mm.name=380 mm Artillery Shell
+
+metaitem.fuze.impact.name=Impact Fuze
+metaitem.fuze.distance.name=Distance Fuze
+metaitem.fuze.altitude.name=Altitude Fuze
+metaitem.fuze.delayed.name=Delayed Fuze
+
+susy.machine.warhead_workshop.name=Warhead Workshop
+susy.warhead_workshop.slot.design=Design component slot
+susy.warhead_workshop.slot.blueprint_storage=Blueprint storage slot
+susy.warhead_workshop.slot.fuze=Fuze slot
+susy.warhead_workshop.slot.blueprint=Blueprint to encode
+susy.warhead_workshop.slot.casing=Casing plate material
+susy.warhead_workshop.button.encode=Encode design on blueprint
+susy.warhead_workshop.blueprint.missing=Place a warhead blueprint in the blueprint slot
+susy.warhead_workshop.blueprint.missing_envelope=Select a payload envelope
+susy.warhead_workshop.blueprint.invalid_component=Invalid design component: %s
+susy.warhead_workshop.blueprint.invalid_design=Invalid payload design: %s
+susy.warhead_workshop.blueprint.missing_casing=Place a casing plate in the casing slot
+susy.warhead_workshop.blueprint.invalid_casing=Casing material has no usable density
+susy.warhead_workshop.blueprint.created=Blueprint encoded
+
+susy.shell.tooltip.invalid_payload=Invalid shell payload
+susy.shell.tooltip.envelope_mismatch=Payload envelope does not match shell size
+susy.shell.tooltip.casing=Casing: %s
+susy.shell.tooltip.casing_missing=Casing material missing
+susy.shell.tooltip.casing_invalid=Casing material is not registered: %s
+susy.shell.tooltip.casing_invalid_density=Casing material has no usable density
+susy.shell.tooltip.fuze=Fuze: %s
+susy.shell.tooltip.fuze.metres=Fuze: %s (%s m)
+susy.shell.tooltip.fuze.milliseconds=Fuze: %s (%s ms)
+susy.shell.tooltip.fuze_none=Fuze: None
+susy.shell.tooltip.volume=Volume used: %s / %s L (%s L void)
+susy.shell.tooltip.mass=Total mass: %s kg
+susy.shell.tooltip.component.forgot=Some dev forgot to give their component a proper tooltip :)
+susy.shell.tooltip.component=%s. %s
+susy.shell.tooltip.component.conical_liner=Conical liner: %s (%s L, %s kg)
+susy.shell.tooltip.component.explosive_charge=Explosive charge: %s (%s L, %s kg)
+susy.shell.tooltip.component.ballast=Ballast: %s (%s L, %s kg)
+susy.shell.tooltip.component.frag=Frag shot: %s (%s L, %s kg)
+susy.shell.tooltip.component.empty_space=Empty cavity
+susy.shell.tooltip.diagnostic=- %s
+
+susy.blueprint.tooltip.invalid_blueprint=Invalid blueprint
+susy.blueprint.tooltip.shell_type=Type: %s %s

@@ -59,6 +59,9 @@ import supersymmetry.common.metatileentities.multi.steam.SuSyBoilerType;
 import supersymmetry.common.metatileentities.multi.tank.MetaTileEntitySuSyMultiblockTank;
 import supersymmetry.common.metatileentities.multi.tank.MetaTileEntitySuSyTankValve;
 import supersymmetry.common.metatileentities.multi.tank.SuSyTankType;
+import supersymmetry.common.metatileentities.multi.warfare.MetaTileEntityArtillery;
+import supersymmetry.common.metatileentities.multi.warfare.MetaTileEntityIronCurtain;
+import supersymmetry.common.metatileentities.multi.warfare.MetaTileEntityWarheadWorkshop;
 import supersymmetry.common.metatileentities.multiblockpart.*;
 import supersymmetry.common.metatileentities.multiblockpart.active.MetaTileEntityActiveMuffler;
 import supersymmetry.common.metatileentities.single.active.MetaTileEntityFluidActiveCasing;
@@ -277,6 +280,11 @@ public class SuSyMetaTileEntities {
     public static MetaTileEntityMetallurgicalConverter METALLURGICAL_CONVERTER;
 
     public static MetaTileEntityInjectionMolder INJECTION_MOLDER;
+    public static MetaTileEntityLargeBatchReactor LARGE_BATCH_REACTOR;
+    public static MetaTileEntityLargeContinuousStirredTankReactor LARGE_CONTINUOUS_STIRRED_TANK_REACTOR;
+    public static MetaTileEntityLargeFixedBedReactor LARGE_FIXED_BED_REACTOR;
+    public static MetaTileEntityLargeTrickleBedReactor LARGE_TRICKLE_BED_REACTOR;
+    public static MetaTileEntityLargeBubbleColumnReactor LARGE_BUBBLE_COLUMN_REACTOR;
 
     // public static BlockStockDetector STOCK_DETECTOR;
     public static MetaTileEntityStockFluidExchanger STOCK_FLUID_EXCHANGER;
@@ -372,6 +380,11 @@ public class SuSyMetaTileEntities {
 
     // CREATIVE STUFF
     public static MetaTileEntityCreativeParticleSource CREATIVE_PARTICLE_SOURCE;
+
+    // WARFARE STUFF
+    public static MetaTileEntityIronCurtain IRON_CURTAIN;
+    public static MetaTileEntityArtillery ARTILLERY;
+    public static MetaTileEntityWarheadWorkshop WARHEAD_WORKSHOP;
 
     public static void init() {
         MAGNETIC_REFRIGERATOR = registerMetaTileEntity(14500,
@@ -798,6 +811,17 @@ public class SuSyMetaTileEntities {
         SIMPLE_CONDENSER[0] = registerMetaTileEntity(18113,
                 new MetaTileEntitySimpleCondenser(susyId("simple_condenser")));
 
+        LARGE_BATCH_REACTOR = registerMetaTileEntity(18114,
+                new MetaTileEntityLargeBatchReactor(susyId("large_batch_reactor")));
+        LARGE_CONTINUOUS_STIRRED_TANK_REACTOR = registerMetaTileEntity(18115,
+                new MetaTileEntityLargeContinuousStirredTankReactor(susyId("large_continuous_stirred_tank_reactor")));
+        LARGE_FIXED_BED_REACTOR = registerMetaTileEntity(18116,
+                new MetaTileEntityLargeFixedBedReactor(susyId("large_fixed_bed_reactor")));
+        LARGE_TRICKLE_BED_REACTOR = registerMetaTileEntity(18117,
+                new MetaTileEntityLargeTrickleBedReactor(susyId("large_trickle_bed_reactor")));
+        LARGE_BUBBLE_COLUMN_REACTOR = registerMetaTileEntity(18118,
+                new MetaTileEntityLargeBubbleColumnReactor(susyId("large_bubble_column_reactor")));
+
         // Locked Loot Crates
         LOCKED_HERMETICALLY_SEALED_CRATE = registerMetaTileEntity(18200,
                 new MetaTileEntityLockedCrate(susyId("locked_crate.pe"), Materials.Polyethylene, 54));
@@ -953,6 +977,10 @@ public class SuSyMetaTileEntities {
         FED_REINFORCER[0] = registerMetaTileEntity(18660,
                 new MetaTileEntityFederationReinforcementBeacon(susyId("fed_reinforcer.lv"),
                         SusyTextures.FEDERATION_DROP_OVERLAY, 1));
+
+        // IRON_CURTAIN = registerMetaTileEntity(18700, new MetaTileEntityIronCurtain(susyId("iron_curtain")));
+        ARTILLERY = registerMetaTileEntity(18701, new MetaTileEntityArtillery(susyId("artillery_380mm_single")));
+        WARHEAD_WORKSHOP = registerMetaTileEntity(18702, new MetaTileEntityWarheadWorkshop(susyId("warhead_workshop")));
 
         // Leave a small gap for creative sources of stuff please, I suggest 18900 - 18950
         CREATIVE_PARTICLE_SOURCE = registerMetaTileEntity(18900, new MetaTileEntityCreativeParticleSource());
