@@ -400,8 +400,9 @@ public class SuSyMetaItems {
                         .setPenetration(8).setRecoil(0.06f).attachments(AttachmentSlot.MUZZLE, AttachmentSlot.TOP, AttachmentSlot.STOCK).build());
         BASIC_ASSAULT_RIFLE = metaItem.addItem(116, "basic_assault_rifle").setMaxStackSize(1)
                 .addComponents(gun(700, 3, 9f, 2, CALIBER_5_5x45)
-                        .modes(FULL_AUTO, SEMI_AUTO).setRecoil(0.15f).magazine(20, 50, 65).aimTime(7)
-                        .setPenetration(12).attachments(ASSAULT_RIFLE_SLOTS).build());
+                        .modes(FULL_AUTO, SEMI_AUTO).setRecoil(0.15f).magazine(20, 30, 65).aimTime(7)
+                        .setPenetration(12).attachments(AttachmentSlot.TOP, AttachmentSlot.UNDERSIDE,
+                                AttachmentSlot.MUZZLE, AttachmentSlot.STOCK).build());
         BASIC_SNIPER_RIFLE = metaItem.addItem(117, "basic_sniper_rifle").setMaxStackSize(1)
                 .addComponents(gun(900, 0.3, 30f, 40, CALIBER_8_6x70)
                         .modes(BOLT_ACTION).setRecoil(0.4f).magazine(5, 5, 100).aimTime(14)
