@@ -382,8 +382,8 @@ public class SuSyMetaItems {
                         .modes(FULL_AUTO, SEMI_AUTO).setRecoil(0.1f).aimTime(9).magazine(30, 50, 100)
                         .setPenetration(7).build());
         ADVANCED_PISTOL = metaItem.addItem(112, "advanced_pistol").setMaxStackSize(1)
-                .addComponents(gun(300, 4, 7f, 4, CALIBER_5_7x30)
-                        .magazine(10, 30, 60).setRecoil(0.05f).aimTime(3).attachments(SIDEARM_SLOTS)
+                .addComponents(gun(300, 4, 7f, 2, CALIBER_5_7x30)
+                        .magazine(20, 30, 60).setRecoil(0.05f).aimTime(3).attachments(AttachmentSlot.TOP, AttachmentSlot.MUZZLE, AttachmentSlot.UNDERSIDE)
                         .modes(SEMI_AUTO).setPenetration(10).build());
         AUTOMATIC_BATTLE_RIFLE = metaItem.addItem(113, "automatic_battle_rifle").setMaxStackSize(1)
                 .addComponents(gun(850, 1.5, 12f, 2, CALIBER_7_5x55).attachments(ASSAULT_RIFLE_SLOTS)

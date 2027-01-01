@@ -426,5 +426,23 @@
         "stream": false
       }
     ]
+  },
+  "advanced_pistol.equip": {
+    "category": "player",
+    "sounds": [
+      {
+        "name": "susy:guns/advanced_pistol.equip",
+        "stream": false
+      }
+    ]
+  },
+  "advanced_pistol.fire": {
+    "category": "player",
+    "sounds": [
+      {
+        "name": "susy:guns/advanced_pistol.fire",
+        "stream": false
+      }
+    ]
   }
 }
