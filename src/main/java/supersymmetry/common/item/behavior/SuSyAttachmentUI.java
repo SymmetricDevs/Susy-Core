@@ -69,12 +69,12 @@ public final class SuSyAttachmentUI {
     @FunctionalInterface
     public interface ViewportRenderer {
 
-        void renderViewport(ItemStack gun, Set<AttachmentSlot> changeable, AttachmentSlot selectedSlot,
+        void renderViewport(ItemStack gun, Set<AttachmentSlot> changeable,
                             AttachmentSlot hoveredSlot, float yaw, float pitch, float zoom, float panX, float panY,
                             int width, int height, float partialTicks, Map<AttachmentSlot, float[]> outNodes);
     }
 
-    private static ViewportRenderer viewportRenderer = (gun, changeable, selectedSlot, hoveredSlot, yaw, pitch, zoom,
+    private static ViewportRenderer viewportRenderer = (gun, changeable, hoveredSlot, yaw, pitch, zoom,
                                                         panX, panY, width, height, partialTicks, outNodes) -> {};
 
     public static void setViewportRenderer(ViewportRenderer renderer) {
@@ -309,7 +309,6 @@ public final class SuSyAttachmentUI {
                 viewportRenderer.renderViewport(
                         gunStack,
                         changeable,
-                        null,
                         hovered,
                         yaw,
                         pitch,
@@ -409,7 +408,7 @@ public final class SuSyAttachmentUI {
     /** Server-authoritative sync handler for node clicks in the 3D viewport. */
     private static final class AttachmentActionSyncHandler extends SyncHandler {
 
-        private static final int ACTION_CLICK_NODE = 1;
+        private static final int ACTION_CLICK_NODE = 0;
 
         private final Supplier<ItemStack> gunSupplier;
         private final Predicate<ItemStack> gunValidator;

@@ -46,6 +46,7 @@ import gregtech.client.utils.RenderUtil;
 import supersymmetry.Supersymmetry;
 import supersymmetry.api.guns.attachment.AttachmentStats;
 import supersymmetry.api.input.SuSyKeyBind;
+import supersymmetry.common.guns.GunClipLengths;
 import supersymmetry.common.item.SuSyMetaItems;
 import supersymmetry.common.item.behavior.SuSyGunBehavior;
 import supersymmetry.common.network.CPacketGunInput;
@@ -118,8 +119,8 @@ public final class GunClientHandler {
         boolean inputAllowed = mc.currentScreen == null;
         boolean trigger = inputAllowed && mc.gameSettings.keyBindAttack.isKeyDown();
         // the gun is unusable while it is being drawn, and it cannot be aimed either
-        boolean equipping = animation.isPlaying(GunAnimation.GunAnimationNames.EQUIP);
-        boolean reloading = animation.isPlaying(GunAnimation.GunAnimationNames.RELOAD);
+        boolean equipping = animation.isPlaying(GunClipLengths.EQUIP);
+        boolean reloading = animation.isPlaying(GunClipLengths.RELOAD);
         // right click aims, and the gun takes its aim time to get all the way to the sight view node
         boolean aim = inputAllowed && !equipping && !reloading &&
                 (mc.gameSettings.keyBindUseItem.isKeyDown() || SuSyKeyBind.AIM.isKeyDown());
@@ -198,8 +199,8 @@ public final class GunClientHandler {
         lastGunMeta = stack.getMetadata();
 
         animation.reset();
-        if (GunItemStackRenderer.animationLength(stack, GunAnimation.GunAnimationNames.EQUIP) > 0f) {
-            playAnimation(GunAnimation.GunAnimationNames.EQUIP);
+        if (GunItemStackRenderer.animationLength(stack, GunClipLengths.EQUIP) > 0f) {
+            playAnimation(GunClipLengths.EQUIP);
         }
     }
 
@@ -212,11 +213,11 @@ public final class GunClientHandler {
 
     // magazineSize is used to determine which magazine to insert
     public static void playAnimation(String name, int magazineSize) {
-        if (GunAnimation.GunAnimationNames.EQUIP.equals(name) && animation.isPlaying(name)) {
+        if (GunClipLengths.EQUIP.equals(name) && animation.isPlaying(name)) {
             return;
         }
         animation.play(name, magazineSize);
-        if (GunAnimation.GunAnimationNames.EQUIP.equals(name)) {
+        if (GunClipLengths.EQUIP.equals(name)) {
             // the gun has just been drawn: drop the aim immediately instead of sliding back out of the sights
             resetAim();
         }
@@ -231,7 +232,7 @@ public final class GunClientHandler {
     }
 
     public static void onGunFired() {
-        playAnimation(GunAnimation.GunAnimationNames.FIRE);
+        playAnimation(GunClipLengths.FIRE);
     }
 
     private static float renderAimProgress(float partialTicks) {
@@ -369,8 +370,8 @@ public final class GunClientHandler {
 
         if (!mc.player.isDead && !mc.player.isSpectator() && !mc.player.isInvisible() &&
                 mc.player.getDistanceSq(viewer) <= MAX_LASER_VIEW_DIST_SQ &&
-                !animation.isPlaying(GunAnimation.GunAnimationNames.EQUIP) &&
-                !animation.isPlaying(GunAnimation.GunAnimationNames.RELOAD)) {
+                !animation.isPlaying(GunClipLengths.EQUIP) &&
+                !animation.isPlaying(GunClipLengths.RELOAD)) {
             EnumHand hand = findGunHand(mc.player);
             if (hand != null && hasLaserSight(mc.player.getHeldItem(hand))) {
                 float aim = renderAimProgress(pt);

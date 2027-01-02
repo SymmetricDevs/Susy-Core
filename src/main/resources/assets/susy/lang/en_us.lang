@@ -607,7 +607,6 @@ susy.gun.attachment.tooltip.underbarrel=Fires 40mm grenades
 susy.gun.attachment.tooltip.suppressed=Suppressed muzzle profile
 susy.gun.attachment.tooltip.deployed=While crouching:
 
-susy.gui.gun_attachments.title=Weapon Attachments
 susy.gui.gun_attachments.stats=Effective stats
 susy.gui.gun_attachments.reset_view=Reset view
 susy.gui.gun_attachments.braced_preview=While crouching

@@ -42,24 +42,17 @@ public class BulletTooltipBehavior implements IItemBehaviour, ISubItemHandler {
             CALIBER_6_8x50));
 
     private final Map<String, List<SuSyAmmoType>> configuredVariants;
-    private final boolean caliberOnly;
-    private final boolean dynamicStripperClipCalibers;
+    private final boolean stripperClip;
 
-    public BulletTooltipBehavior() {
-        this(Collections.emptyMap(), false, false);
-    }
-
-    private BulletTooltipBehavior(Map<String, List<SuSyAmmoType>> configuredVariants, boolean caliberOnly,
-                                  boolean dynamicStripperClipCalibers) {
+    private BulletTooltipBehavior(Map<String, List<SuSyAmmoType>> configuredVariants, boolean stripperClip) {
         this.configuredVariants = configuredVariants;
-        this.caliberOnly = caliberOnly;
-        this.dynamicStripperClipCalibers = dynamicStripperClipCalibers;
+        this.stripperClip = stripperClip;
     }
 
     public static BulletTooltipBehavior paperCartridge() {
         Map<String, List<SuSyAmmoType>> variants = new LinkedHashMap<>();
         variants.put(CALIBER_PAPER_CARTRIDGE, Arrays.asList(FULL_METAL_JACKET, BUCKSHOT));
-        return new BulletTooltipBehavior(variants, false, false);
+        return new BulletTooltipBehavior(variants, false);
     }
 
     public static BulletTooltipBehavior gunpowderCartridge() {
@@ -67,17 +60,17 @@ public class BulletTooltipBehavior implements IItemBehaviour, ISubItemHandler {
         variants.put(CALIBER_11x24_BP, Collections.singletonList(FULL_METAL_JACKET));
         variants.put(CALIBER_13x45_BP, Collections.singletonList(FULL_METAL_JACKET));
         variants.put(CALIBER_18_SHOTGUN_BP, Arrays.asList(BUCKSHOT, FULL_METAL_JACKET));
-        return new BulletTooltipBehavior(variants, false, false);
+        return new BulletTooltipBehavior(variants, false);
     }
 
     public static BulletTooltipBehavior stripperClip() {
-        return new BulletTooltipBehavior(Collections.emptyMap(), true, true);
+        return new BulletTooltipBehavior(Collections.emptyMap(), true);
     }
 
     public static BulletTooltipBehavior shotgunShell() {
         Map<String, List<SuSyAmmoType>> variants = new LinkedHashMap<>();
         variants.put(CALIBER_18_SHOTGUN, shotgunOrderedAmmoTypes());
-        return new BulletTooltipBehavior(variants, false, false);
+        return new BulletTooltipBehavior(variants, false);
     }
 
     public static BulletTooltipBehavior metallicCartridge() {
@@ -86,7 +79,7 @@ public class BulletTooltipBehavior implements IItemBehaviour, ISubItemHandler {
         for (String caliber : METALLIC_CALIBERS) {
             variants.put(caliber, metallicTypes);
         }
-        return new BulletTooltipBehavior(variants, false, false);
+        return new BulletTooltipBehavior(variants, false);
     }
 
     static List<SuSyAmmoType> shotgunOrderedAmmoTypes() {
@@ -156,13 +149,13 @@ public class BulletTooltipBehavior implements IItemBehaviour, ISubItemHandler {
 
     @Override
     public String getItemSubType(ItemStack itemStack) {
-        return computeBulletSubType(itemStack, this.caliberOnly);
+        return computeBulletSubType(itemStack, this.stripperClip);
     }
 
     @Override
     public void getSubItems(ItemStack itemStack, CreativeTabs creativeTab, NonNullList<ItemStack> subItems) {
         subItems.add(itemStack.copy());
-        if (this.dynamicStripperClipCalibers) {
+        if (this.stripperClip) {
             for (String caliber : collectStripperClipCalibers()) {
                 ItemStack variant = itemStack.copy();
                 variant.setCount(1);
@@ -178,9 +171,7 @@ public class BulletTooltipBehavior implements IItemBehaviour, ISubItemHandler {
                 variant.setCount(1);
                 NBTTagCompound tag = getOrCreateTag(variant);
                 tag.setString(NBT_CALIBER, caliber);
-                if (!this.caliberOnly) {
-                    tag.setString(NBT_AMMO_TYPE, ammoType.name);
-                }
+                tag.setString(NBT_AMMO_TYPE, ammoType.name);
                 subItems.add(variant);
             }
         }

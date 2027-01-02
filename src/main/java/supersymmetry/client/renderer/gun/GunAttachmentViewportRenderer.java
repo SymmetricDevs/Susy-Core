@@ -101,7 +101,6 @@ public final class GunAttachmentViewportRenderer {
                 GuiTextures.GRAPH,
                 GuiTextures.CHECK_BOX_EMPTY,
                 GuiTextures.CHECK_BOX_FULL,
-                SusyGuiTextures.SLOT,
                 SusyGuiTextures.BACKGROUND_POPUP
         };
         for (UITexture uiTexture : uiTextures) {
@@ -120,7 +119,7 @@ public final class GunAttachmentViewportRenderer {
         }
     }
 
-    public static void renderViewport(ItemStack gun, Set<AttachmentSlot> changeable, AttachmentSlot selectedSlot,
+    public static void renderViewport(ItemStack gun, Set<AttachmentSlot> changeable,
                                       AttachmentSlot hoveredSlot, float yaw, float pitch, float zoom, float panX,
                                       float panY, int width, int height, float partialTicks,
                                       Map<AttachmentSlot, float[]> outNodes) {
@@ -254,7 +253,7 @@ public final class GunAttachmentViewportRenderer {
         GlStateManager.enableTexture2D();
         GlStateManager.color(1f, 1f, 1f, 1f);
 
-        drawSlotNodes(gun, outNodes, selectedSlot, hoveredSlot);
+        drawSlotNodes(gun, outNodes, hoveredSlot);
     }
 
     private static int slotMask(Set<AttachmentSlot> slots) {
@@ -316,7 +315,7 @@ public final class GunAttachmentViewportRenderer {
     }
 
     private static void drawSlotNodes(ItemStack gun, Map<AttachmentSlot, float[]> nodes,
-                                      AttachmentSlot selectedSlot, AttachmentSlot hoveredSlot) {
+                                      AttachmentSlot hoveredSlot) {
         if (nodes.isEmpty()) {
             return;
         }
@@ -330,23 +329,19 @@ public final class GunAttachmentViewportRenderer {
             float[] coords = entry.getValue();
             float nx = coords[0];
             float ny = coords[1];
-            boolean selected = slot == selectedSlot;
             boolean hovered = slot == hoveredSlot;
             boolean cursorMatches = gunBehavior != null ? gunBehavior.supportsAttachment(slot, cursor) :
                     (cursorAtt != null && cursorAtt.fitsSlot(slot));
             boolean occupied = SuSyAttachmentData.hasAttachment(gun, slot) &&
                     (gunBehavior == null || gunBehavior.hasMountedAttachment(gun, slot));
 
-            float radius = selected ? 6.0f : (hovered || cursorMatches ? 5.2f : 4.4f);
-            int color = selected ? 0xFAFFE02E : (cursorMatches ? 0xFA59FF8F : (hovered ? 0xFA45F055 : 0xD840E650));
+            float radius = hovered || cursorMatches ? 5.2f : 4.4f;
+            int color = cursorMatches ? 0xFA59FF8F : (hovered ? 0xFA45F055 : 0xD840E650);
 
             GuiDraw.drawCircle(nx - (radius + 0.8f), ny - (radius + 0.8f), (radius + 0.8f) * 2f, 0x73000000, 20);
-            drawRingOutline(nx, ny, radius, selected ? 1.8f : 1.5f, color);
+            drawRingOutline(nx, ny, radius, 1.5f, color);
 
-            if (selected) {
-                GuiDraw.drawRect(nx - 2.8f, ny - 0.5f, 5.6f, 1.0f, color);
-                GuiDraw.drawRect(nx - 0.5f, ny - 2.8f, 1.0f, 5.6f, color);
-            } else if (occupied) {
+            if (occupied) {
                 GuiDraw.drawCircle(nx - 1.8f, ny - 1.8f, 3.6f, color, 12);
             }
         }
