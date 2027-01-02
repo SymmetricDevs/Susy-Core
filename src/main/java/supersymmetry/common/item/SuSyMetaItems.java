@@ -8,6 +8,7 @@ import static supersymmetry.common.metatileentities.storage.MetaTileEntityLocked
 
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.Objects;
 
 import net.minecraft.client.resources.I18n;
 import net.minecraft.item.EnumDyeColor;
@@ -41,6 +42,9 @@ import supersymmetry.common.blocks.SuSyBlocks;
 import supersymmetry.common.item.armor.SuSyMetaArmor;
 import supersymmetry.common.item.behavior.*;
 import supersymmetry.common.item.behavior.ElectrodeDurabilityManager;
+import supersymmetry.common.warfare.ammunition.PayloadShellBehaviour;
+import supersymmetry.common.warfare.ammunition.WarheadBlueprintBehaviour;
+import supersymmetry.common.warfare.payload.SuSyPayloads;
 
 public class SuSyMetaItems {
 
@@ -75,6 +79,21 @@ public class SuSyMetaItems {
     public static MetaValueItem ENTITY_PROMOTER;
     public static MetaValueItem HYPER_DEFOLIANT;
     public static MetaValueItem SKYWATCH_CHIP;
+
+    public static MetaValueItem WARHEAD_BLUEPRINT;
+
+    public static MetaValueItem ARTILLERY_SHELL_50MM;
+    public static MetaValueItem ARTILLERY_SHELL_380MM;
+
+    public static MetaValueItem BOMB_SHELL_100MM;
+    public static MetaValueItem BOMB_SHELL_200MM;
+    public static MetaValueItem BOMB_SHELL_400MM;
+    public static MetaValueItem BOMB_SHELL_1000MM;
+
+    public static MetaValueItem IMPACT_FUZE;
+    public static MetaValueItem DISTANCE_FUZE;
+    public static MetaValueItem ALTITUDE_FUZE;
+    public static MetaValueItem DELAYED_FUZE;
 
     public static MetaValueItem DATA_CARD;
     public static MetaValueItem DATA_CARD_ACTIVE;
@@ -328,6 +347,27 @@ public class SuSyMetaItems {
         SKYWATCH_CHIP = metaItem.addItem(30, "skywatch_chip").setMaxStackSize(1)
                 .addComponents(SkywatchChipBehaviour.INSTANCE);
 
+        WARHEAD_BLUEPRINT = metaItem.addItem(31, "blueprint.warhead").addComponents(new WarheadBlueprintBehaviour());
+
+        IMPACT_FUZE = metaItem.addItem(32, "fuze.impact").setMaxStackSize(64);
+        DISTANCE_FUZE = metaItem.addItem(33, "fuze.distance").setMaxStackSize(64);
+        ALTITUDE_FUZE = metaItem.addItem(34, "fuze.altitude").setMaxStackSize(64);
+        DELAYED_FUZE = metaItem.addItem(35, "fuze.delayed").setMaxStackSize(64);
+
+        ARTILLERY_SHELL_50MM = metaItem.addItem(36, "shell.artillery.50mm").setMaxStackSize(64)
+                .addComponents(new PayloadShellBehaviour(SuSyPayloads.ARTILLERY_SHELL_50MM));
+        ARTILLERY_SHELL_380MM = metaItem.addItem(37, "shell.artillery.380mm").setMaxStackSize(1)
+                .addComponents(new PayloadShellBehaviour(SuSyPayloads.ARTILLERY_SHELL_380MM));
+
+        BOMB_SHELL_100MM = metaItem.addItem(38, "shell.bomb.100mm").setMaxStackSize(32)
+                .addComponents(new PayloadShellBehaviour(SuSyPayloads.BOMB_SHELL_100MM));
+        BOMB_SHELL_200MM = metaItem.addItem(39, "shell.bomb.200mm").setMaxStackSize(16)
+                .addComponents(new PayloadShellBehaviour(SuSyPayloads.BOMB_SHELL_200MM));
+        BOMB_SHELL_400MM = metaItem.addItem(40, "shell.bomb.400mm").setMaxStackSize(8)
+                .addComponents(new PayloadShellBehaviour(SuSyPayloads.BOMB_SHELL_400MM));
+        BOMB_SHELL_1000MM = metaItem.addItem(41, "shell.bomb.1000mm").setMaxStackSize(1)
+                .addComponents(new PayloadShellBehaviour(SuSyPayloads.BOMB_SHELL_1000MM));
+
         // 100-200: guns
         FLINTLOCK_PISTOL = metaItem.addItem(100, "flintlock_pistol").setMaxStackSize(1)
                 .addComponents(gun(100, 20, 6f, 1, CALIBER_PAPER_CARTRIDGE)
@@ -382,8 +422,8 @@ public class SuSyMetaItems {
                         .modes(FULL_AUTO, SEMI_AUTO).setRecoil(0.1f).aimTime(9).magazine(30, 50, 100)
                         .setPenetration(7).build());
         ADVANCED_PISTOL = metaItem.addItem(112, "advanced_pistol").setMaxStackSize(1)
-                .addComponents(gun(300, 4, 7f, 4, CALIBER_5_7x30)
-                        .magazine(10, 30, 60).setRecoil(0.05f).aimTime(3).attachments(SIDEARM_SLOTS)
+                .addComponents(gun(300, 4, 7f, 2, CALIBER_5_7x30)
+                        .magazine(20, 30, 60).setRecoil(0.05f).aimTime(3).attachments(AttachmentSlot.TOP, AttachmentSlot.MUZZLE, AttachmentSlot.UNDERSIDE)
                         .modes(SEMI_AUTO).setPenetration(10).build());
         AUTOMATIC_BATTLE_RIFLE = metaItem.addItem(113, "automatic_battle_rifle").setMaxStackSize(1)
                 .addComponents(gun(850, 1.5, 12f, 2, CALIBER_7_5x55).attachments(ASSAULT_RIFLE_SLOTS)
@@ -401,8 +441,9 @@ public class SuSyMetaItems {
                         .attachments(AttachmentSlot.MUZZLE, AttachmentSlot.TOP, AttachmentSlot.STOCK).build());
         BASIC_ASSAULT_RIFLE = metaItem.addItem(116, "basic_assault_rifle").setMaxStackSize(1)
                 .addComponents(gun(700, 3, 9f, 2, CALIBER_5_5x45)
-                        .modes(FULL_AUTO, SEMI_AUTO).setRecoil(0.15f).magazine(20, 50, 65).aimTime(7)
-                        .setPenetration(12).attachments(ASSAULT_RIFLE_SLOTS).build());
+                        .modes(FULL_AUTO, SEMI_AUTO).setRecoil(0.15f).magazine(20, 30, 65).aimTime(7)
+                        .setPenetration(12).attachments(AttachmentSlot.TOP, AttachmentSlot.UNDERSIDE,
+                                AttachmentSlot.MUZZLE, AttachmentSlot.STOCK).build());
         BASIC_SNIPER_RIFLE = metaItem.addItem(117, "basic_sniper_rifle").setMaxStackSize(1)
                 .addComponents(gun(900, 0.3, 30f, 40, CALIBER_8_6x70)
                         .modes(BOLT_ACTION).setRecoil(0.4f).magazine(5, 5, 100).aimTime(14)
@@ -725,11 +766,8 @@ public class SuSyMetaItems {
     }
 
     public static int isMetaItem(ItemStack i) {
-        if (!(i.getItem() instanceof MetaItem<?>) || !i.getItem().equals(metaItem)) {
-            return -1;
-        }
-        MetaValueItem item = ((MetaItem<?>) i.getItem()).getItem(i);
-        return item != null ? item.metaValue : -1;
+        return (i.getItem() instanceof MetaItem<?>) && (i.getItem().equals(metaItem)) ?
+                Objects.requireNonNull(((MetaItem<?>) i.getItem()).getItem(i)).metaValue : -1;
     }
 
     public static ItemStack getItem(String valueName) {

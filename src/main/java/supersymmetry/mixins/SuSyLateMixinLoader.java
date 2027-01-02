@@ -33,7 +33,10 @@ public class SuSyLateMixinLoader implements ILateMixinLoader {
             "gcym",
             "opencomputers",
             "gcym",
-            "immersiverailroading");
+            "immersiverailroading",
+            "rftools",
+            "industrialrenewal",
+            "techguns");
 
     @Override
     public List<String> getMixinConfigs() {

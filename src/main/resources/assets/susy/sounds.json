@@ -71,70 +71,47 @@
       }
     ]
   },
-  "music.main_menu": {
-    "category": "music",
-    "sounds": [
-      {
-        "name": "susy:music/main_menu",
-        "stream": true
-      }
-    ]
-  },
-  "music.quest_trigger": {
-    "category": "music",
-    "sounds": [
-      {
-        "name": "susy:music/lv_milestone",
-        "stream": true
-      }
-    ]
-  },
-  "music.quest": {
-    "category": "music",
-    "sounds": [
-      {
-        "name": "susy:music/lv_milestone",
-        "stream": true
-      }
-    ]
-  },
-  "music.quest_trigger_mv": {
-    "category": "music",
-    "sounds": [{ "name": "susy:music/mv_milestone", "stream": true }]
-  },
-  "music.quest_mv": {
-    "category": "music",
-    "sounds": [{ "name": "susy:music/mv_milestone", "stream": true }]
-  },
-  "music.quest_trigger_hv": {
-    "category": "music",
-    "sounds": [{ "name": "susy:music/hv_milestone", "stream": true }]
-  },
-  "music.quest_hv": {
-    "category": "music",
-    "sounds": [{ "name": "susy:music/hv_milestone", "stream": true }]
-  },
-  "music.quest_trigger_ev": {
-    "category": "music",
-    "sounds": [{ "name": "susy:music/ev_milestone", "stream": true }]
-  },
-  "music.quest_ev": {
-    "category": "music",
-    "sounds": [{ "name": "susy:music/ev_milestone", "stream": true }]
-  },
-  "music.quest_trigger_iv": {
-    "category": "music",
-    "sounds": [{ "name": "susy:music/iv_milestone", "stream": true }]
-  },
-  "music.quest_iv": {
-    "category": "music",
-    "sounds": [{ "name": "susy:music/iv_milestone", "stream": true }]
-  },
   "item.oxygen_sensor_beep" : {
     "category" : "player",
     "sounds" : [
       {
         "name" : "susy:oxygen_sensor_beep",
+        "stream" : false
+      }
+    ]
+  },
+  "block.artillery.shot.near" : {
+    "category" : "block",
+    "sounds" : [
+      {
+        "name" : "susy:artillery_shot_near",
+        "stream" : false
+      }
+    ]
+  },
+  "block.artillery.shot.far" : {
+    "category" : "block",
+    "sounds" : [
+      {
+        "name" : "susy:artillery_shot_far",
+        "stream" : false
+      }
+    ]
+  },
+  "block.artillery.impact.near" : {
+    "category" : "block",
+    "sounds" : [
+      {
+        "name" : "susy:artillery_impact_near",
+        "stream" : false
+      }
+    ]
+  },
+  "block.artillery.impact.far" : {
+    "category" : "block",
+    "sounds" : [
+      {
+        "name" : "susy:artillery_impact_far",
         "stream" : false
       }
     ]
@@ -423,6 +400,42 @@
     "sounds": [
       {
         "name": "susy:guns/pistol_slide",
+        "stream": false
+      }
+    ]
+  },
+  "advanced_pistol.equip": {
+    "category": "player",
+    "sounds": [
+      {
+        "name": "susy:guns/advanced_pistol.equip",
+        "stream": false
+      }
+    ]
+  },
+  "advanced_pistol.fire": {
+    "category": "player",
+    "sounds": [
+      {
+        "name": "susy:guns/advanced_pistol.fire",
+        "stream": false
+      }
+    ]
+  },
+  "basic_assault_rifle.equip": {
+    "category": "player",
+    "sounds": [
+      {
+        "name": "susy:guns/basic_assault_rifle.equip",
+        "stream": false
+      }
+    ]
+  },
+  "basic_assault_rifle.fire": {
+    "category": "player",
+    "sounds": [
+      {
+        "name": "susy:guns/basic_assault_rifle.fire",
         "stream": false
       }
     ]

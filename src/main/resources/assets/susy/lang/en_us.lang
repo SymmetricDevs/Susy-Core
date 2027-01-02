@@ -413,6 +413,9 @@ item.material.oreprefix.electrode=%s Electrode
 item.material.oreprefix.millBall=%s Mill Ball
 item.material.oreprefix.pin=%s Pin
 item.material.oreprefix.target=%s Sputtering Target
+item.material.oreprefix.linerConical=%s Conical Shaped Charge Liner
+item.material.oreprefix.ballast=%s Ballast
+item.material.oreprefix.bearingBall=%s Ball Bearings
 
 susy.fluid.supercritical=Supercritical %s
 susy.fluid.impure_slurry=Impure %s Slurry
@@ -544,7 +547,6 @@ susy.caliber.18mm_shotgun_bp=§818mm Shotgun (Black Powder)§8
 susy.caliber.11x24mm=§211x24mm Pistol§2
 susy.caliber.7.5x55mm=§67.5x55mm Full-power§6
 susy.caliber.18mm_shotgun=§d18mm Shotgun§d
-susy.caliber.5.5x30mm=§35.5x30mm Armor-piercing§3
 susy.caliber.5.7x30mm=§35.7x30mm Armor-piercing§3
 susy.caliber.5.5x45mm=§b5.5x45mm Intermediate§b
 susy.caliber.8.6x70mm=§48.6x70mm Sniper§4
@@ -974,20 +976,20 @@ susy.machine.vacuum_chamber.uxv.name=Epic Vacuum Chamber IV
 susy.machine.vacuum_chamber.opv.name=Legendary Vacuum Chamber
 
 # CSTR
-susy.machine.continuous_stirred_tank_reactor.jei.group=Continuous Stirred Tank Reactor (CSTR)
-susy.machine.continuous_stirred_tank_reactor.lv.name=Basic Continuous Stirred Tank Reactor (CSTR)
-susy.machine.continuous_stirred_tank_reactor.mv.name=Advanced Continuous Stirred Tank Reactor (CSTR)
-susy.machine.continuous_stirred_tank_reactor.hv.name=Advanced Continuous Stirred Tank Reactor (CSTR) II
-susy.machine.continuous_stirred_tank_reactor.ev.name=Advanced Continuous Stirred Tank Reactor (CSTR) III
-susy.machine.continuous_stirred_tank_reactor.iv.name=Elite Continuous Stirred Tank Reactor (CSTR)
-susy.machine.continuous_stirred_tank_reactor.luv.name=Elite Continuous Stirred Tank Reactor (CSTR) II
-susy.machine.continuous_stirred_tank_reactor.zpm.name=Elite Continuous Stirred Tank Reactor (CSTR) III
-susy.machine.continuous_stirred_tank_reactor.uv.name=Ultimate Continuous Stirred Tank Reactor (CSTR)
-susy.machine.continuous_stirred_tank_reactor.uhv.name=Epic Continuous Stirred Tank Reactor (CSTR)
-susy.machine.continuous_stirred_tank_reactor.uev.name=Epic Continuous Stirred Tank Reactor (CSTR) II
-susy.machine.continuous_stirred_tank_reactor.uiv.name=Epic Continuous Stirred Tank Reactor (CSTR) III
-susy.machine.continuous_stirred_tank_reactor.uxv.name=Epic Continuous Stirred Tank Reactor (CSTR) IV
-susy.machine.continuous_stirred_tank_reactor.opv.name=Legendary Continuous Stirred Tank Reactor (CSTR)
+susy.machine.continuous_stirred_tank_reactor.jei.group=Continuous Stirred-Tank Reactor (CSTR)
+susy.machine.continuous_stirred_tank_reactor.lv.name=Basic Continuous Stirred-Tank Reactor (CSTR)
+susy.machine.continuous_stirred_tank_reactor.mv.name=Advanced Continuous Stirred-Tank Reactor (CSTR)
+susy.machine.continuous_stirred_tank_reactor.hv.name=Advanced Continuous Stirred-Tank Reactor (CSTR) II
+susy.machine.continuous_stirred_tank_reactor.ev.name=Advanced Continuous Stirred-Tank Reactor (CSTR) III
+susy.machine.continuous_stirred_tank_reactor.iv.name=Elite Continuous Stirred-Tank Reactor (CSTR)
+susy.machine.continuous_stirred_tank_reactor.luv.name=Elite Continuous Stirred-Tank Reactor (CSTR) II
+susy.machine.continuous_stirred_tank_reactor.zpm.name=Elite Continuous Stirred-Tank Reactor (CSTR) III
+susy.machine.continuous_stirred_tank_reactor.uv.name=Ultimate Continuous Stirred-Tank Reactor (CSTR)
+susy.machine.continuous_stirred_tank_reactor.uhv.name=Epic Continuous Stirred-Tank Reactor (CSTR)
+susy.machine.continuous_stirred_tank_reactor.uev.name=Epic Continuous Stirred-Tank Reactor (CSTR) II
+susy.machine.continuous_stirred_tank_reactor.uiv.name=Epic Continuous Stirred-Tank Reactor (CSTR) III
+susy.machine.continuous_stirred_tank_reactor.uxv.name=Epic Continuous Stirred-Tank Reactor (CSTR) IV
+susy.machine.continuous_stirred_tank_reactor.opv.name=Legendary Continuous Stirred-Tank Reactor (CSTR)
 
 # Fixed Bed Reactor
 susy.machine.fixed_bed_reactor.jei.group=Fixed Bed Reactor
@@ -1354,6 +1356,17 @@ susy.machine.greenhouse.tooltip.1=Each cell is one additional parallel
 susy.machine.greenhouse.tooltip.2=Max parallels: §c6
 recipemap.greenhouse_plant.name=Greenhouse
 
+susy.machine.large_batch_reactor.name=Large Batch Reactor
+susy.machine.large_continuous_stirred_tank_reactor.name=Large Continuous Stirred-Tank Reactor
+susy.machine.large_fixed_bed_reactor.name=Large Fixed Bed Reactor
+susy.machine.large_trickle_bed_reactor.name=Large Trickle Bed Reactor
+susy.machine.large_bubble_column_reactor.name=Large Bubble Column Reactor
+recipemap.large_batch_reactor.name=Large Batch Reactor
+recipemap.large_continuous_stirred_tank_reactor.name=Large Continuous Stirred-Tank Reactor
+recipemap.large_fixed_bed_reactor.name=Large Fixed Bed Reactor
+recipemap.large_trickle_bed_reactor.name=Large Trickle Bed Reactor
+recipemap.large_bubble_column_reactor.name=Large Bubble Column Reactor
+
 susy.machine.bath_condenser.name=Bath Condenser
 susy.machine.bath_condenser.tooltip=Only works inside a Cryogenic Distillation Tower
 
@@ -1363,7 +1376,7 @@ susy.machine.incinerator.mv.name=Advanced Incinerator
 susy.machine.incinerator.hv.name=Advanced Incinerator II
 susy.machine.incinerator.ev.name=Advanced Incinerator III
 susy.machine.incinerator.tooltip.1=§6Incinerates§r %s item(s) per %s tick(s)
-susy.machine.incinerator.tooltip.2=§cNeeds eight blocks of air to release gasses into
+susy.machine.incinerator.tooltip.2=§cNeeds three blocks of air to release gasses into
 susy.machine.incinerator.tooltip.3=§8Don't worry about where the heavy metals are going.
 susy.multiblock.incinerator.clogged=§4Clogged! (Is the top blocked?)
 susy.multiblock.incinerator.working=§2Clog-free
@@ -1552,7 +1565,7 @@ recipemap.latex_collector.name=Arboreal Collector
 recipemap.vulcanizing_press.name=Vulcanization
 recipemap.roaster.name=Roasting
 recipemap.vacuum_chamber.name=Vacuum Ejection
-recipemap.continuous_stirred_tank_reactor.name=Continuous Stirred Tank Reactor
+recipemap.continuous_stirred_tank_reactor.name=Continuous Stirred-Tank Reactor
 recipemap.fixed_bed_reactor.name=Fixed Bed Reactor
 recipemap.trickle_bed_reactor.name=Trickle Bed Reactor
 recipemap.crystallizer.name=Crystallizer
@@ -2067,6 +2080,9 @@ susy.tooltip.power_consumption_space=Power consumption: %s W
 susy.tooltip.power_generation_space=Power generation: %s W
 susy.tooltip.allowed_on_hull=Must be placed on the spacecraft's exterior
 susy.tooltip.guidance_multiplier=Base Success Chance: %sx
+susy.tooltip.turbopump_throughput=Throughput: %s kg/s
+susy.tooltip.min_nozzle_length=Minimum nozzle length: %s blocks
+susy.tooltip.gas_generator_efficiency=Gas usage efficiency: %s%%
 rocket_fuel.name=Rocket Fuel
 
 # Titles
@@ -2274,6 +2290,7 @@ entity.Rocket.name=Soyuz FG Rocket
 entity.Lander.name=Moon Lander
 entity.Lunar Rocket.name=Lunar-sized Rocket
 entity.Earth Landing System.name=Earth Landing System
+entity.Kirov Airship.name=Kirov Airship
 
 susy.machine.large_railroad_engineering_station.name=Large Railroad Engineering Station
 susy.machine.large_railroad_engineering_station.description=A massive facility for constructing and maintaining railroad rolling stock
@@ -2437,13 +2454,36 @@ susy.command.faction.get=current HATE for %s: %s
 susy.command.faction.add=Added %s HATE to faction: %s
 susy.command.faction.set=Set %s HATE for faction: %s
 susy.command.faction.invalid=Invalid argument. Use get, add, or set.
+susy.command.ownership.usage=Usage: /susyownership inspect <team|player|chunk|block> [args] | /susyownership list
+susy.command.ownership.invalid=Unknown inspection target: %s
+susy.command.ownership.identity_missing=Team ownership identity is not registered for team %s
+susy.command.ownership.team.missing=No valid FTB team found for: %s
+susy.command.ownership.team.header=Team %s (FTB UID: %s)
+susy.command.ownership.team.uuid=Team ownership UUID: %s
+susy.command.ownership.team.resolves=UUID resolves to team: %s
+susy.command.ownership.player.header=Player %s (%s)
+susy.command.ownership.player.team=FTB team: %s
+susy.command.ownership.player.team_none=FTB team: none
+susy.command.ownership.player.team_uuid=Team ownership UUID: %s
+susy.command.ownership.player.captured=Captured ownership: %s
+susy.command.ownership.chunk.header=Chunk (%s, %s) in dimension %s
+susy.command.ownership.chunk.inactive=FTB Utilities chunk claiming is inactive
+susy.command.ownership.chunk.unclaimed=Chunk is not claimed
+susy.command.ownership.chunk.team=Claimed by team: %s
+susy.command.ownership.chunk.team_uuid=Team ownership UUID: %s
+susy.command.ownership.block.no_target=No block is being looked at
+susy.command.ownership.block.owned=Looked-at %s at (%s, %s, %s) ownership: %s
+susy.command.ownership.block.not_owned=Looked-at block at (%s, %s, %s) is not an owned machine
+susy.command.ownership.list.empty=No loaded simulations
+susy.command.ownership.list.simulation=Simulation dimension %s: %s object(s)
+susy.command.ownership.list.object=  Object #%s [%s] ownership: %s
 
 # Generic range warning
 susy.machine.generic.tooltip.radius_warning=Expands it's radius every completed cycle until destroyed.
 
 # Defoliator
 susy.machine.defoliator.lv.name=Basic Defoliator
-susy.machine.defoliator.tooltip.info=Global warning has never been this easy!
+susy.machine.defoliator.tooltip.info=Global warming has never been this easy!
 susy.machine.defoliator.tooltip.description=Destroys all plant life close to it without harming animals or people.
 tile.dead_water.dead_water.name=Still Water
 
@@ -2586,6 +2626,8 @@ susy.machine.extended_chisel_maker.crafting.disabled=Machine Disabled
 susy.machine.extended_chisel_maker.crafting.enabled=Machine Enabled
 susy.machine.extended_chisel_maker.tooltip.1=Convert any block into any other block of the same extended chisel group (1:1).
 susy.machine.extended_chisel_maker.tooltip.2=Select the output block in the folder browser; search filters by block id and location.
+susy.jei.category.extended_chisel_maker.name=Extended Chisel Maker
+susy.jei.category.extended_chisel_maker.group=Group: %s
 
 #S7BMRF blocks
 tile.s7bmrf_blocks.s7bmrf1.name=BMRF-97
@@ -2767,6 +2809,205 @@ tile.s16bmrf_blocks.s16bmrf14.name=BMRF-254
 tile.s16bmrf_blocks.s16bmrf15.name=BMRF-255
 tile.s16bmrf_blocks.s16bmrf16.name=BMRF-256
 
+
+#S17BMRF blocks
+tile.s17bmrf_blocks.s17bmrf1.name=BMRF-257
+tile.s17bmrf_blocks.s17bmrf2.name=BMRF-258
+tile.s17bmrf_blocks.s17bmrf3.name=BMRF-259
+tile.s17bmrf_blocks.s17bmrf4.name=BMRF-260
+tile.s17bmrf_blocks.s17bmrf5.name=BMRF-261
+tile.s17bmrf_blocks.s17bmrf6.name=BMRF-262
+tile.s17bmrf_blocks.s17bmrf7.name=BMRF-263
+tile.s17bmrf_blocks.s17bmrf8.name=BMRF-264
+tile.s17bmrf_blocks.s17bmrf9.name=BMRF-265
+tile.s17bmrf_blocks.s17bmrf10.name=BMRF-266
+tile.s17bmrf_blocks.s17bmrf11.name=BMRF-267
+tile.s17bmrf_blocks.s17bmrf12.name=BMRF-268
+tile.s17bmrf_blocks.s17bmrf13.name=BMRF-269
+tile.s17bmrf_blocks.s17bmrf14.name=BMRF-270
+tile.s17bmrf_blocks.s17bmrf15.name=BMRF-271
+tile.s17bmrf_blocks.s17bmrf16.name=BMRF-272
+
+#S18BMRF blocks
+tile.s18bmrf_blocks.s18bmrf1.name=BMRF-273
+tile.s18bmrf_blocks.s18bmrf2.name=BMRF-274
+tile.s18bmrf_blocks.s18bmrf3.name=BMRF-275
+tile.s18bmrf_blocks.s18bmrf4.name=BMRF-276
+tile.s18bmrf_blocks.s18bmrf5.name=BMRF-277
+tile.s18bmrf_blocks.s18bmrf6.name=BMRF-278
+tile.s18bmrf_blocks.s18bmrf7.name=BMRF-279
+tile.s18bmrf_blocks.s18bmrf8.name=BMRF-280
+tile.s18bmrf_blocks.s18bmrf9.name=BMRF-281
+tile.s18bmrf_blocks.s18bmrf10.name=BMRF-282
+tile.s18bmrf_blocks.s18bmrf11.name=BMRF-283
+tile.s18bmrf_blocks.s18bmrf12.name=BMRF-284
+tile.s18bmrf_blocks.s18bmrf13.name=BMRF-285
+tile.s18bmrf_blocks.s18bmrf14.name=BMRF-286
+tile.s18bmrf_blocks.s18bmrf15.name=BMRF-287
+tile.s18bmrf_blocks.s18bmrf16.name=BMRF-288
+
+#S19BMRF blocks
+tile.s19bmrf_blocks.s19bmrf1.name=BMRF-289
+tile.s19bmrf_blocks.s19bmrf2.name=BMRF-290
+tile.s19bmrf_blocks.s19bmrf3.name=BMRF-291
+tile.s19bmrf_blocks.s19bmrf4.name=BMRF-292
+tile.s19bmrf_blocks.s19bmrf5.name=BMRF-293
+tile.s19bmrf_blocks.s19bmrf6.name=BMRF-294
+tile.s19bmrf_blocks.s19bmrf7.name=BMRF-295
+tile.s19bmrf_blocks.s19bmrf8.name=BMRF-296
+tile.s19bmrf_blocks.s19bmrf9.name=BMRF-297
+tile.s19bmrf_blocks.s19bmrf10.name=BMRF-298
+tile.s19bmrf_blocks.s19bmrf11.name=BMRF-299
+tile.s19bmrf_blocks.s19bmrf12.name=BMRF-300
+tile.s19bmrf_blocks.s19bmrf13.name=BMRF-301
+tile.s19bmrf_blocks.s19bmrf14.name=BMRF-302
+tile.s19bmrf_blocks.s19bmrf15.name=BMRF-303
+tile.s19bmrf_blocks.s19bmrf16.name=BMRF-304
+
+#S20BMRF blocks
+tile.s20bmrf_blocks.s20bmrf1.name=BMRF-305
+tile.s20bmrf_blocks.s20bmrf2.name=BMRF-306
+tile.s20bmrf_blocks.s20bmrf3.name=BMRF-307
+tile.s20bmrf_blocks.s20bmrf4.name=BMRF-308
+tile.s20bmrf_blocks.s20bmrf5.name=BMRF-309
+tile.s20bmrf_blocks.s20bmrf6.name=BMRF-310
+tile.s20bmrf_blocks.s20bmrf7.name=BMRF-311
+tile.s20bmrf_blocks.s20bmrf8.name=BMRF-312
+tile.s20bmrf_blocks.s20bmrf9.name=BMRF-313
+tile.s20bmrf_blocks.s20bmrf10.name=BMRF-314
+tile.s20bmrf_blocks.s20bmrf11.name=BMRF-315
+tile.s20bmrf_blocks.s20bmrf12.name=BMRF-316
+tile.s20bmrf_blocks.s20bmrf13.name=BMRF-317
+tile.s20bmrf_blocks.s20bmrf14.name=BMRF-318
+tile.s20bmrf_blocks.s20bmrf15.name=BMRF-319
+tile.s20bmrf_blocks.s20bmrf16.name=BMRF-320
+
+#S21BMRF blocks
+tile.s21bmrf_blocks.s21bmrf1.name=BMRF-321
+tile.s21bmrf_blocks.s21bmrf2.name=BMRF-322
+tile.s21bmrf_blocks.s21bmrf3.name=BMRF-323
+tile.s21bmrf_blocks.s21bmrf4.name=BMRF-324
+tile.s21bmrf_blocks.s21bmrf5.name=BMRF-325
+tile.s21bmrf_blocks.s21bmrf6.name=BMRF-326
+tile.s21bmrf_blocks.s21bmrf7.name=BMRF-327
+tile.s21bmrf_blocks.s21bmrf8.name=BMRF-328
+tile.s21bmrf_blocks.s21bmrf9.name=BMRF-329
+tile.s21bmrf_blocks.s21bmrf10.name=BMRF-330
+tile.s21bmrf_blocks.s21bmrf11.name=BMRF-331
+tile.s21bmrf_blocks.s21bmrf12.name=BMRF-332
+tile.s21bmrf_blocks.s21bmrf13.name=BMRF-333
+tile.s21bmrf_blocks.s21bmrf14.name=BMRF-334
+tile.s21bmrf_blocks.s21bmrf15.name=BMRF-335
+tile.s21bmrf_blocks.s21bmrf16.name=BMRF-336
+
+#S22BMRF blocks
+tile.s22bmrf_blocks.s22bmrf1.name=BMRF-337
+tile.s22bmrf_blocks.s22bmrf2.name=BMRF-338
+tile.s22bmrf_blocks.s22bmrf3.name=BMRF-339
+tile.s22bmrf_blocks.s22bmrf4.name=BMRF-340
+tile.s22bmrf_blocks.s22bmrf5.name=BMRF-341
+tile.s22bmrf_blocks.s22bmrf6.name=BMRF-342
+tile.s22bmrf_blocks.s22bmrf7.name=BMRF-343
+tile.s22bmrf_blocks.s22bmrf8.name=BMRF-344
+tile.s22bmrf_blocks.s22bmrf9.name=BMRF-345
+tile.s22bmrf_blocks.s22bmrf10.name=BMRF-346
+tile.s22bmrf_blocks.s22bmrf11.name=BMRF-347
+tile.s22bmrf_blocks.s22bmrf12.name=BMRF-348
+tile.s22bmrf_blocks.s22bmrf13.name=BMRF-349
+tile.s22bmrf_blocks.s22bmrf14.name=BMRF-350
+tile.s22bmrf_blocks.s22bmrf15.name=BMRF-351
+tile.s22bmrf_blocks.s22bmrf16.name=BMRF-352
+
+#S23BMRF blocks
+tile.s23bmrf_blocks.s23bmrf1.name=BMRF-353
+tile.s23bmrf_blocks.s23bmrf2.name=BMRF-354
+tile.s23bmrf_blocks.s23bmrf3.name=BMRF-355
+tile.s23bmrf_blocks.s23bmrf4.name=BMRF-356
+tile.s23bmrf_blocks.s23bmrf5.name=BMRF-357
+tile.s23bmrf_blocks.s23bmrf6.name=BMRF-358
+tile.s23bmrf_blocks.s23bmrf7.name=BMRF-359
+tile.s23bmrf_blocks.s23bmrf8.name=BMRF-360
+tile.s23bmrf_blocks.s23bmrf9.name=BMRF-361
+tile.s23bmrf_blocks.s23bmrf10.name=BMRF-362
+tile.s23bmrf_blocks.s23bmrf11.name=BMRF-363
+tile.s23bmrf_blocks.s23bmrf12.name=BMRF-364
+tile.s23bmrf_blocks.s23bmrf13.name=BMRF-365
+tile.s23bmrf_blocks.s23bmrf14.name=BMRF-366
+tile.s23bmrf_blocks.s23bmrf15.name=BMRF-367
+tile.s23bmrf_blocks.s23bmrf16.name=BMRF-368
+
+#S24BMRF blocks
+tile.s24bmrf_blocks.s24bmrf1.name=BMRF-369
+tile.s24bmrf_blocks.s24bmrf2.name=BMRF-370
+tile.s24bmrf_blocks.s24bmrf3.name=BMRF-371
+tile.s24bmrf_blocks.s24bmrf4.name=BMRF-372
+tile.s24bmrf_blocks.s24bmrf5.name=BMRF-373
+tile.s24bmrf_blocks.s24bmrf6.name=BMRF-374
+tile.s24bmrf_blocks.s24bmrf7.name=BMRF-375
+tile.s24bmrf_blocks.s24bmrf8.name=BMRF-376
+tile.s24bmrf_blocks.s24bmrf9.name=BMRF-377
+tile.s24bmrf_blocks.s24bmrf10.name=BMRF-378
+tile.s24bmrf_blocks.s24bmrf11.name=BMRF-379
+tile.s24bmrf_blocks.s24bmrf12.name=BMRF-380
+tile.s24bmrf_blocks.s24bmrf13.name=BMRF-381
+tile.s24bmrf_blocks.s24bmrf14.name=BMRF-382
+tile.s24bmrf_blocks.s24bmrf15.name=BMRF-383
+tile.s24bmrf_blocks.s24bmrf16.name=BMRF-384
+
+#S25BMRF blocks
+tile.s25bmrf_blocks.s25bmrf1.name=BMRF-385
+tile.s25bmrf_blocks.s25bmrf2.name=BMRF-386
+tile.s25bmrf_blocks.s25bmrf3.name=BMRF-387
+tile.s25bmrf_blocks.s25bmrf4.name=BMRF-388
+tile.s25bmrf_blocks.s25bmrf5.name=BMRF-389
+tile.s25bmrf_blocks.s25bmrf6.name=BMRF-390
+tile.s25bmrf_blocks.s25bmrf7.name=BMRF-391
+tile.s25bmrf_blocks.s25bmrf8.name=BMRF-392
+tile.s25bmrf_blocks.s25bmrf9.name=BMRF-393
+tile.s25bmrf_blocks.s25bmrf10.name=BMRF-394
+tile.s25bmrf_blocks.s25bmrf11.name=BMRF-395
+tile.s25bmrf_blocks.s25bmrf12.name=BMRF-396
+tile.s25bmrf_blocks.s25bmrf13.name=BMRF-397
+tile.s25bmrf_blocks.s25bmrf14.name=BMRF-398
+tile.s25bmrf_blocks.s25bmrf15.name=BMRF-399
+tile.s25bmrf_blocks.s25bmrf16.name=BMRF-400
+
+#S26BMRF blocks
+tile.s26bmrf_blocks.s26bmrf1.name=BMRF-401
+tile.s26bmrf_blocks.s26bmrf2.name=BMRF-402
+tile.s26bmrf_blocks.s26bmrf3.name=BMRF-403
+tile.s26bmrf_blocks.s26bmrf4.name=BMRF-404
+tile.s26bmrf_blocks.s26bmrf5.name=BMRF-405
+tile.s26bmrf_blocks.s26bmrf6.name=BMRF-406
+tile.s26bmrf_blocks.s26bmrf7.name=BMRF-407
+tile.s26bmrf_blocks.s26bmrf8.name=BMRF-408
+tile.s26bmrf_blocks.s26bmrf9.name=BMRF-409
+tile.s26bmrf_blocks.s26bmrf10.name=BMRF-410
+tile.s26bmrf_blocks.s26bmrf11.name=BMRF-411
+tile.s26bmrf_blocks.s26bmrf12.name=BMRF-412
+tile.s26bmrf_blocks.s26bmrf13.name=BMRF-413
+tile.s26bmrf_blocks.s26bmrf14.name=BMRF-414
+tile.s26bmrf_blocks.s26bmrf15.name=BMRF-415
+tile.s26bmrf_blocks.s26bmrf16.name=BMRF-416
+
+#S27BMRF blocks
+tile.s27bmrf_blocks.s27bmrf1.name=BMRF-417
+tile.s27bmrf_blocks.s27bmrf2.name=BMRF-418
+tile.s27bmrf_blocks.s27bmrf3.name=BMRF-419
+tile.s27bmrf_blocks.s27bmrf4.name=BMRF-420
+tile.s27bmrf_blocks.s27bmrf5.name=BMRF-421
+tile.s27bmrf_blocks.s27bmrf6.name=BMRF-422
+tile.s27bmrf_blocks.s27bmrf7.name=BMRF-423
+tile.s27bmrf_blocks.s27bmrf8.name=BMRF-424
+tile.s27bmrf_blocks.s27bmrf9.name=BMRF-425
+tile.s27bmrf_blocks.s27bmrf10.name=BMRF-426
+tile.s27bmrf_blocks.s27bmrf11.name=BMRF-427
+tile.s27bmrf_blocks.s27bmrf12.name=BMRF-428
+tile.s27bmrf_blocks.s27bmrf13.name=BMRF-429
+tile.s27bmrf_blocks.s27bmrf14.name=BMRF-430
+tile.s27bmrf_blocks.s27bmrf15.name=BMRF-431
+tile.s27bmrf_blocks.s27bmrf16.name=BMRF-432
+
 #tanks controller
 susy.machine.tank.wood.name=Wooden Multiblock Tank
 susy.machine.tank.steel.name=Steel Multiblock Tank
@@ -2780,3 +3021,79 @@ susy.machine.tank_valve.monel_400.name=Monel Tank Valve
 susy.machine.tank_valve.stainless_steel.name=Stainless Steel Tank Valve
 susy.machine.tank_valve.titanium.name=Titanium Tank Valve
 susy.machine.tank_valve.tungsten_steel.name=Tungstensteel Tank Valve
+
+#Vehicle blocks
+tile.kirov_block.hull.name=Kirov Hull
+tile.kirov_block.strut.name=Kirov Strut
+
+#creative stuff
+susy.creative.particle.type=Particle Type
+susy.creative.particle.energy=Energy
+susy.creative.particle.bunchspacing=Bunch Spacing
+susy.creative.particle.bunchlength=Bunch Length
+susy.creative.particle.nbunches=Number of bunches
+susy.creative.particle.particlesperbunch=Particles per bunch
+susy.creative.particle.emittance=Beam Emittance
+susy.creative.particle.beamsize=Beam Size
+
+susy.creative.activity.on=Active
+susy.creative.activity.off=Inactive
+
+#Warfare
+susy.machine.artillery_380mm_single.name=380mm Single Artillery
+susy.warfare.artillery.targetx=Target X
+susy.warfare.artillery.targety=Target Y
+susy.warfare.artillery.targetz=Target Z
+susy.warfare.artillery.anglemode=High angle
+susy.warfare.artillery.propellant_charges=Propellant charges
+susy.warfare.artillery.flight_time=Flight time: %s s
+susy.warfare.artillery.unhittable=Target not hittable
+
+metaitem.blueprint.warhead.name=Warhead Blueprint
+
+metaitem.shell.artillery.50mm.name=50 mm Artillery Shell
+metaitem.shell.artillery.380mm.name=380 mm Artillery Shell
+
+metaitem.fuze.impact.name=Impact Fuze
+metaitem.fuze.distance.name=Distance Fuze
+metaitem.fuze.altitude.name=Altitude Fuze
+metaitem.fuze.delayed.name=Delayed Fuze
+
+susy.machine.warhead_workshop.name=Warhead Workshop
+susy.warhead_workshop.slot.design=Design component slot
+susy.warhead_workshop.slot.blueprint_storage=Blueprint storage slot
+susy.warhead_workshop.slot.fuze=Fuze slot
+susy.warhead_workshop.slot.blueprint=Blueprint to encode
+susy.warhead_workshop.slot.casing=Casing plate material
+susy.warhead_workshop.button.encode=Encode design on blueprint
+susy.warhead_workshop.blueprint.missing=Place a warhead blueprint in the blueprint slot
+susy.warhead_workshop.blueprint.missing_envelope=Select a payload envelope
+susy.warhead_workshop.blueprint.invalid_component=Invalid design component: %s
+susy.warhead_workshop.blueprint.invalid_design=Invalid payload design: %s
+susy.warhead_workshop.blueprint.missing_casing=Place a casing plate in the casing slot
+susy.warhead_workshop.blueprint.invalid_casing=Casing material has no usable density
+susy.warhead_workshop.blueprint.created=Blueprint encoded
+
+susy.shell.tooltip.invalid_payload=Invalid shell payload
+susy.shell.tooltip.envelope_mismatch=Payload envelope does not match shell size
+susy.shell.tooltip.casing=Casing: %s
+susy.shell.tooltip.casing_missing=Casing material missing
+susy.shell.tooltip.casing_invalid=Casing material is not registered: %s
+susy.shell.tooltip.casing_invalid_density=Casing material has no usable density
+susy.shell.tooltip.fuze=Fuze: %s
+susy.shell.tooltip.fuze.metres=Fuze: %s (%s m)
+susy.shell.tooltip.fuze.milliseconds=Fuze: %s (%s ms)
+susy.shell.tooltip.fuze_none=Fuze: None
+susy.shell.tooltip.volume=Volume used: %s / %s L (%s L void)
+susy.shell.tooltip.mass=Total mass: %s kg
+susy.shell.tooltip.component.forgot=Some dev forgot to give their component a proper tooltip :)
+susy.shell.tooltip.component=%s. %s
+susy.shell.tooltip.component.conical_liner=Conical liner: %s (%s L, %s kg)
+susy.shell.tooltip.component.explosive_charge=Explosive charge: %s (%s L, %s kg)
+susy.shell.tooltip.component.ballast=Ballast: %s (%s L, %s kg)
+susy.shell.tooltip.component.frag=Frag shot: %s (%s L, %s kg)
+susy.shell.tooltip.component.empty_space=Empty cavity
+susy.shell.tooltip.diagnostic=- %s
+
+susy.blueprint.tooltip.invalid_blueprint=Invalid blueprint
+susy.blueprint.tooltip.shell_type=Type: %s %s

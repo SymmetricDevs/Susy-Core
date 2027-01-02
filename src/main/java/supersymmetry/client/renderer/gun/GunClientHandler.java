@@ -197,6 +197,7 @@ public final class GunClientHandler {
         lastGunItem = stack.getItem();
         lastGunMeta = stack.getMetadata();
 
+        animation.reset();
         if (GunItemStackRenderer.animationLength(stack, GunAnimation.GunAnimationNames.EQUIP) > 0f) {
             playAnimation(GunAnimation.GunAnimationNames.EQUIP);
         }
