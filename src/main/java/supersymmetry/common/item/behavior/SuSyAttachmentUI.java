@@ -21,17 +21,12 @@ import net.minecraft.network.PacketBuffer;
 import net.minecraft.network.play.server.SPacketSetSlot;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.text.TextFormatting;
-import net.minecraftforge.items.IItemHandlerModifiable;
-
-import org.jetbrains.annotations.NotNull;
 
 import com.cleanroommc.modularui.api.UpOrDown;
 import com.cleanroommc.modularui.api.drawable.IDrawable;
 import com.cleanroommc.modularui.api.drawable.IKey;
 import com.cleanroommc.modularui.api.widget.Interactable;
-import com.cleanroommc.modularui.drawable.GuiDraw;
 import com.cleanroommc.modularui.drawable.GuiTextures;
-import com.cleanroommc.modularui.drawable.ItemDrawable;
 import com.cleanroommc.modularui.network.NetworkUtils;
 import com.cleanroommc.modularui.screen.ModularPanel;
 import com.cleanroommc.modularui.screen.RichTooltip;
@@ -43,17 +38,13 @@ import com.cleanroommc.modularui.value.sync.PanelSyncHandler;
 import com.cleanroommc.modularui.value.sync.PanelSyncManager;
 import com.cleanroommc.modularui.value.sync.StringSyncValue;
 import com.cleanroommc.modularui.value.sync.SyncHandler;
-import com.cleanroommc.modularui.value.sync.SyncHandlers;
 import com.cleanroommc.modularui.widget.ParentWidget;
 import com.cleanroommc.modularui.widget.Widget;
 import com.cleanroommc.modularui.widgets.ButtonWidget;
 import com.cleanroommc.modularui.widgets.SlotGroupWidget;
 import com.cleanroommc.modularui.widgets.ToggleButton;
 import com.cleanroommc.modularui.widgets.layout.Flow;
-import com.cleanroommc.modularui.widgets.slot.ItemSlot;
-import com.cleanroommc.modularui.widgets.slot.SlotGroup;
 
-import supersymmetry.api.gui.SusyGuiTextures;
 import supersymmetry.api.guns.attachment.AttachmentSlot;
 import supersymmetry.api.guns.attachment.AttachmentStats;
 import supersymmetry.api.metatileentity.Mui2Utils;
@@ -61,7 +52,7 @@ import supersymmetry.common.item.SuSyMetaItems;
 
 /**
  * Interactive 3D gun attachment screen: a rotatable/zoomable 3D preview with projected slot nodes above the player's
- * inventory, quick-equip compatible attachment buttons on the right, and a dedicated popup window for effective stats.
+ * inventory and a dedicated popup window for effective stats.
  */
 public final class SuSyAttachmentUI {
 
@@ -74,8 +65,6 @@ public final class SuSyAttachmentUI {
     private static final int ROOT_HEIGHT = 228;
     private static final int VIEWPORT_FRAME_W = 320;
     private static final int VIEWPORT_FRAME_H = 128;
-    private static final int SLOT_SIZE = 18;
-    private static final int COMPAT_COUNT = 8;
 
     @FunctionalInterface
     public interface ViewportRenderer {
@@ -142,8 +131,7 @@ public final class SuSyAttachmentUI {
 
             BiPredicate<AttachmentSlot, ItemStack> filter = attachmentFilter != null ?
                     (slot, stack) -> changeable.contains(slot) && attachmentFilter.test(slot, stack) :
-                    (slot, stack) -> changeable.contains(slot) && SlotInventory.accepts(slot, stack);
-            SlotInventory handler = new SlotInventory(gunSupplier, gunValidator, changeable, filter);
+                    (slot, stack) -> changeable.contains(slot) && acceptsAttachment(slot, stack);
             AttachmentActionSyncHandler actionSync = new AttachmentActionSyncHandler(gunSupplier, gunValidator, player,
                     changeable, filter);
             syncManager.syncValue(ACTION_SYNC_KEY, actionSync);
@@ -193,77 +181,10 @@ public final class SuSyAttachmentUI {
                     .size(176, 90)
                     .background(GuiTextures.MC_BACKGROUND);
 
-            // bottom-right compatible attachments panel
-            ParentWidget<?> compatiblePanel = buildCompatiblePanel(handler, viewport, actionSync, filter)
-                    .pos(262, 137)
-                    .size(76, 90);
-
             panel.child(viewportFrame);
             panel.child(inventoryBackground);
             panel.child(SlotGroupWidget.playerInventory(8, true).horizontalCenter());
-            panel.child(compatiblePanel);
             return panel;
-        }
-
-        private ParentWidget<?> buildCompatiblePanel(SlotInventory handler, GunViewportWidget viewport,
-                                                     AttachmentActionSyncHandler actionSync,
-                                                     BiPredicate<AttachmentSlot, ItemStack> filter) {
-            ParentWidget<?> container = new ParentWidget<>();
-
-            container.child(IKey.lang(LANG_KEY + ".compatible").color(0xFFFFFFFF).shadow(true).asWidget()
-                    .pos(0, 0));
-            container.child(IKey.lang(() -> LANG_KEY + ".slot." + viewport.getSelectedSlot().getSerializedName())
-                    .color(0xFFFFE040).shadow(true).asWidget()
-                    .pos(0, 10));
-
-            SlotGroup attachmentGroup = new SlotGroup("gun_attachments", 1, 100, true);
-            syncManager.registerSlotGroup(attachmentGroup);
-
-            for (AttachmentSlot slot : AttachmentSlot.values()) {
-                ItemSlot slotWidget = new ItemSlot()
-                        .slot(SyncHandlers.itemSlot(handler, slot.ordinal()).slotGroup(attachmentGroup)
-                                .filter(stack -> filter.test(slot, stack)))
-                        .size(SLOT_SIZE).pos(0, 22)
-                        .setEnabledIf(w -> viewport.getSelectedSlot() == slot)
-                        .addTooltipLine(IKey.lang(LANG_KEY + ".slot." + slot.getSerializedName()));
-                container.child(slotWidget);
-            }
-
-            CompatPager pager = new CompatPager(player, filter);
-            container.child(new ButtonWidget<>().size(12, 14).pos(22, 24)
-                    .background(GuiTextures.BUTTON_CLEAN)
-                    .hoverBackground(GuiTextures.MC_BUTTON_HOVERED)
-                    .overlay(IKey.str("<"))
-                    .setEnabledIf(w -> pager.pageCount(viewport.getSelectedSlot()) > 1)
-                    .onMousePressed(b -> {
-                        pager.prev(viewport.getSelectedSlot());
-                        return true;
-                    }));
-            container.child(IKey.lang(LANG_KEY + ".page",
-                    () -> new Object[] { pager.currentPage(viewport.getSelectedSlot()) + 1,
-                            pager.pageCount(viewport.getSelectedSlot()) })
-                    .color(0xFFFFFFFF).shadow(true).asWidget()
-                    .pos(35, 27).size(22, 10).alignment(Alignment.Center)
-                    .setEnabledIf(w -> pager.pageCount(viewport.getSelectedSlot()) > 1));
-            container.child(new ButtonWidget<>().size(12, 14).pos(58, 24)
-                    .background(GuiTextures.BUTTON_CLEAN)
-                    .hoverBackground(GuiTextures.MC_BUTTON_HOVERED)
-                    .overlay(IKey.str(">"))
-                    .setEnabledIf(w -> pager.pageCount(viewport.getSelectedSlot()) > 1)
-                    .onMousePressed(b -> {
-                        pager.next(viewport.getSelectedSlot());
-                        return true;
-                    }));
-
-            // 4x2 quick-equip grid of compatible attachments found in the player's inventory
-            for (int i = 0; i < COMPAT_COUNT; i++) {
-                int col = i % 4;
-                int row = i / 4;
-                container.child(new CompatAttachmentWidget(player, viewport::getSelectedSlot, i, pager, actionSync)
-                        .pos(col * SLOT_SIZE, 44 + row * SLOT_SIZE)
-                        .size(SLOT_SIZE, SLOT_SIZE));
-            }
-            return container;
         }
 
         @SuppressWarnings("deprecation")
@@ -321,7 +242,6 @@ public final class SuSyAttachmentUI {
         private final AttachmentActionSyncHandler actionSync;
         private final Map<AttachmentSlot, float[]> projectedNodes = new EnumMap<>(AttachmentSlot.class);
 
-        private AttachmentSlot selectedSlot;
         private float yaw = DEFAULT_YAW;
         private float pitch = DEFAULT_PITCH;
         private float zoom = DEFAULT_ZOOM;
@@ -343,7 +263,6 @@ public final class SuSyAttachmentUI {
             this.player = player;
             this.changeable = changeable;
             this.actionSync = actionSync;
-            this.selectedSlot = initialSlot(changeable);
 
             tooltip(t -> {
                 this.nodeTooltip = t;
@@ -356,19 +275,6 @@ public final class SuSyAttachmentUI {
                     tooltip.addLine(IKey.lang(LANG_KEY + ".node.hint").style(TextFormatting.GRAY));
                 });
             });
-        }
-
-        private static AttachmentSlot initialSlot(Set<AttachmentSlot> changeable) {
-            for (AttachmentSlot slot : AttachmentSlot.values()) {
-                if (changeable.contains(slot)) {
-                    return slot;
-                }
-            }
-            return AttachmentSlot.TOP;
-        }
-
-        private AttachmentSlot getSelectedSlot() {
-            return selectedSlot;
         }
 
         private void resetView() {
@@ -403,7 +309,7 @@ public final class SuSyAttachmentUI {
                 viewportRenderer.renderViewport(
                         gunStack,
                         changeable,
-                        selectedSlot,
+                        null,
                         hovered,
                         yaw,
                         pitch,
@@ -431,7 +337,6 @@ public final class SuSyAttachmentUI {
         public Result onMousePressed(int mouseButton) {
             AttachmentSlot hit = hitTestNode(getContext().getMouseX(), getContext().getMouseY());
             if (hit != null) {
-                selectedSlot = hit;
                 Interactable.playButtonClickSound();
                 if (mouseButton == 1 || Interactable.hasShiftDown()) {
                     actionSync.clickNodeWithCursor(hit, true);
@@ -501,206 +406,9 @@ public final class SuSyAttachmentUI {
         }
     }
 
-    private static final class CompatPager {
-
-        private final EntityPlayer player;
-        private final BiPredicate<AttachmentSlot, ItemStack> filter;
-        private AttachmentSlot lastSlot;
-        private int page;
-
-        private AttachmentSlot cachedSlot;
-        private int cachedTimesChanged = Integer.MIN_VALUE;
-        private int cachedTick = Integer.MIN_VALUE;
-        private ItemStack[] snapshotStacks = new ItemStack[0];
-        private Item[] snapshotItems = new Item[0];
-        private int[] snapshotMetas = new int[0];
-        private boolean[] snapshotEmpty = new boolean[0];
-        private int[] matchingIndices = new int[0];
-        private int matchCount = 0;
-
-        private CompatPager(EntityPlayer player, BiPredicate<AttachmentSlot, ItemStack> filter) {
-            this.player = player;
-            this.filter = filter;
-        }
-
-        private void ensureFresh(AttachmentSlot slot) {
-            if (player == null || slot == null) {
-                cachedSlot = slot;
-                matchCount = 0;
-                return;
-            }
-            int invSize = player.inventory.mainInventory.size();
-            int timesChanged = player.inventory.getTimesChanged();
-            int tick = player.ticksExisted;
-            boolean slotChanged = slot != cachedSlot;
-            if (!slotChanged && timesChanged == cachedTimesChanged && tick == cachedTick) {
-                return;
-            }
-
-            if (snapshotStacks.length != invSize) {
-                snapshotStacks = new ItemStack[invSize];
-                snapshotItems = new Item[invSize];
-                snapshotMetas = new int[invSize];
-                snapshotEmpty = new boolean[invSize];
-                matchingIndices = new int[invSize];
-                slotChanged = true;
-            }
-
-            boolean inventoryChanged = slotChanged;
-            for (int i = 0; i < invSize; i++) {
-                ItemStack stack = player.inventory.mainInventory.get(i);
-                boolean empty = stack.isEmpty();
-                Item item = empty ? null : stack.getItem();
-                int meta = empty ? 0 : stack.getMetadata();
-                if (snapshotStacks[i] != stack || snapshotEmpty[i] != empty ||
-                        snapshotItems[i] != item || snapshotMetas[i] != meta) {
-                    snapshotStacks[i] = stack;
-                    snapshotEmpty[i] = empty;
-                    snapshotItems[i] = item;
-                    snapshotMetas[i] = meta;
-                    inventoryChanged = true;
-                }
-            }
-
-            cachedSlot = slot;
-            cachedTimesChanged = timesChanged;
-            cachedTick = tick;
-
-            if (!inventoryChanged) {
-                return;
-            }
-
-            int count = 0;
-            for (int i = 0; i < invSize; i++) {
-                if (filter.test(slot, player.inventory.mainInventory.get(i))) {
-                    matchingIndices[count++] = i;
-                }
-            }
-            matchCount = count;
-        }
-
-        private int pageCount(AttachmentSlot slot) {
-            ensureFresh(slot);
-            return Math.max(1, (matchCount + COMPAT_COUNT - 1) / COMPAT_COUNT);
-        }
-
-        private int currentPage(AttachmentSlot slot) {
-            if (slot != lastSlot) {
-                lastSlot = slot;
-                page = 0;
-            }
-            page = MathHelper.clamp(page, 0, pageCount(slot) - 1);
-            return page;
-        }
-
-        private int inventoryIndexFor(AttachmentSlot slot, int compatIndex) {
-            int idx = currentPage(slot) * COMPAT_COUNT + compatIndex;
-            return idx >= 0 && idx < matchCount ? matchingIndices[idx] : -1;
-        }
-
-        private void prev(AttachmentSlot slot) {
-            int cur = currentPage(slot);
-            if (cur > 0) {
-                page = cur - 1;
-            }
-        }
-
-        private void next(AttachmentSlot slot) {
-            int cur = currentPage(slot);
-            if (cur < pageCount(slot) - 1) {
-                page = cur + 1;
-            }
-        }
-    }
-
-    /** Quick-equip cell displaying a compatible attachment from the player's inventory. */
-    private static final class CompatAttachmentWidget extends Widget<CompatAttachmentWidget> implements Interactable {
-
-        private final EntityPlayer player;
-        private final Supplier<AttachmentSlot> selectedSlot;
-        private final int compatIndex;
-        private final CompatPager pager;
-        private final AttachmentActionSyncHandler actionSync;
-        private final ItemDrawable itemDrawable = new ItemDrawable();
-
-        private RichTooltip itemTooltip;
-        private ItemStack lastTooltipStack = ItemStack.EMPTY;
-        private boolean lastTooltipShift = false;
-
-        private CompatAttachmentWidget(EntityPlayer player,
-                                       Supplier<AttachmentSlot> selectedSlot, int compatIndex,
-                                       CompatPager pager,
-                                       AttachmentActionSyncHandler actionSync) {
-            this.player = player;
-            this.selectedSlot = selectedSlot;
-            this.compatIndex = compatIndex;
-            this.pager = pager;
-            this.actionSync = actionSync;
-
-            tooltip(t -> {
-                this.itemTooltip = t;
-                t.tooltipBuilder(tooltip -> {
-                    int invIdx = findCompatibleInventoryIndex();
-                    if (invIdx >= 0) {
-                        tooltip.addFromItem(player.inventory.mainInventory.get(invIdx));
-                    }
-                });
-            });
-        }
-
-        @Override
-        @SuppressWarnings("deprecation")
-        public void draw(ModularGuiContext context, WidgetThemeEntry<?> widgetTheme) {
-            super.draw(context, widgetTheme);
-            SusyGuiTextures.SLOT.draw(context, 0, 0, SLOT_SIZE, SLOT_SIZE, widgetTheme.getTheme());
-            int invIdx = findCompatibleInventoryIndex();
-            ItemStack stack = invIdx >= 0 ? player.inventory.mainInventory.get(invIdx) : ItemStack.EMPTY;
-            if (!stack.isEmpty()) {
-                itemDrawable.setItem(stack).draw(context, 1, 1, 16, 16, widgetTheme.getTheme());
-                if (isHovering()) {
-                    GuiDraw.drawRect(1, 1, 16, 16, 0x50FFFFFF);
-                }
-            }
-            if (isHovering()) {
-                boolean shift = Interactable.hasShiftDown();
-                if (shift != lastTooltipShift || !ItemStack.areItemStacksEqual(stack, lastTooltipStack)) {
-                    lastTooltipShift = shift;
-                    lastTooltipStack = stack.isEmpty() ? ItemStack.EMPTY : stack.copy();
-                    if (itemTooltip != null) {
-                        itemTooltip.markDirty();
-                    }
-                }
-            } else if (!lastTooltipStack.isEmpty()) {
-                lastTooltipStack = ItemStack.EMPTY;
-                if (itemTooltip != null) {
-                    itemTooltip.markDirty();
-                }
-            }
-        }
-
-        @Override
-        public Result onMousePressed(int mouseButton) {
-            if (mouseButton != 0) {
-                return Result.IGNORE;
-            }
-            int invIdx = findCompatibleInventoryIndex();
-            if (invIdx < 0) {
-                return Result.ACCEPT;
-            }
-            Interactable.playButtonClickSound();
-            actionSync.equipFromInventory(selectedSlot.get(), invIdx);
-            return Result.SUCCESS;
-        }
-
-        private int findCompatibleInventoryIndex() {
-            return pager.inventoryIndexFor(selectedSlot.get(), compatIndex);
-        }
-    }
-
-    /** Server-authoritative sync handler for node clicks and quick-equip inventory buttons. */
+    /** Server-authoritative sync handler for node clicks in the 3D viewport. */
     private static final class AttachmentActionSyncHandler extends SyncHandler {
 
-        private static final int ACTION_EQUIP_FROM_INV = 0;
         private static final int ACTION_CLICK_NODE = 1;
 
         private final Supplier<ItemStack> gunSupplier;
@@ -719,13 +427,6 @@ public final class SuSyAttachmentUI {
             this.filter = filter;
         }
 
-        private void equipFromInventory(AttachmentSlot slot, int invIndex) {
-            syncToServer(ACTION_EQUIP_FROM_INV, buf -> {
-                buf.writeByte(slot.ordinal());
-                buf.writeVarInt(invIndex);
-            });
-        }
-
         private void clickNodeWithCursor(AttachmentSlot slot, boolean removeOnly) {
             syncToServer(ACTION_CLICK_NODE, buf -> {
                 buf.writeByte(slot.ordinal());
@@ -739,7 +440,7 @@ public final class SuSyAttachmentUI {
         @Override
         public void readOnServer(int id, PacketBuffer buf) throws IOException {
             ItemStack gun = gunSupplier.get();
-            if (!gunValidator.test(gun) || player == null) {
+            if (!gunValidator.test(gun) || player == null || id != ACTION_CLICK_NODE) {
                 return;
             }
             int ordinal = buf.readUnsignedByte();
@@ -752,44 +453,23 @@ public final class SuSyAttachmentUI {
                 return;
             }
 
-            if (id == ACTION_EQUIP_FROM_INV) {
-                int invIndex = buf.readVarInt();
-                if (invIndex < 0 || invIndex >= player.inventory.mainInventory.size()) {
-                    return;
+            boolean removeOnly = buf.readBoolean();
+            ItemStack cursor = player.inventory.getItemStack();
+            if (removeOnly) {
+                ItemStack previous = SuSyAttachmentData.removeAttachment(gun, slot);
+                if (previous != null && !player.inventory.addItemStackToInventory(previous)) {
+                    player.dropItem(previous, false);
                 }
-                ItemStack candidate = player.inventory.mainInventory.get(invIndex);
-                if (!filter.test(slot, candidate)) {
-                    return;
+            } else if (!cursor.isEmpty() && filter.test(slot, cursor)) {
+                ItemStack previous = swapSingle(gun, slot, cursor);
+                if (cursor.isEmpty()) {
+                    player.inventory.setItemStack(previous == null ? ItemStack.EMPTY : previous);
+                } else if (previous != null && !player.inventory.addItemStackToInventory(previous)) {
+                    player.dropItem(previous, false);
                 }
-                ItemStack previous = swapSingle(gun, slot, candidate);
-                if (previous != null) {
-                    if (candidate.isEmpty()) {
-                        player.inventory.mainInventory.set(invIndex, previous);
-                    } else if (!player.inventory.addItemStackToInventory(previous)) {
-                        player.dropItem(previous, false);
-                    }
+                if (player instanceof EntityPlayerMP mp) {
+                    mp.connection.sendPacket(new SPacketSetSlot(-1, -1, player.inventory.getItemStack()));
                 }
-            } else if (id == ACTION_CLICK_NODE) {
-                boolean removeOnly = buf.readBoolean();
-                ItemStack cursor = player.inventory.getItemStack();
-                if (removeOnly) {
-                    ItemStack previous = SuSyAttachmentData.removeAttachment(gun, slot);
-                    if (previous != null && !player.inventory.addItemStackToInventory(previous)) {
-                        player.dropItem(previous, false);
-                    }
-                } else if (!cursor.isEmpty() && filter.test(slot, cursor)) {
-                    ItemStack previous = swapSingle(gun, slot, cursor);
-                    if (cursor.isEmpty()) {
-                        player.inventory.setItemStack(previous == null ? ItemStack.EMPTY : previous);
-                    } else if (previous != null && !player.inventory.addItemStackToInventory(previous)) {
-                        player.dropItem(previous, false);
-                    }
-                    if (player instanceof EntityPlayerMP mp) {
-                        mp.connection.sendPacket(new SPacketSetSlot(-1, -1, player.inventory.getItemStack()));
-                    }
-                }
-            } else {
-                return;
             }
 
             player.inventory.markDirty();
@@ -806,6 +486,12 @@ public final class SuSyAttachmentUI {
         }
     }
 
+    private static boolean acceptsAttachment(AttachmentSlot slot, ItemStack stack) {
+        if (stack == null || stack.isEmpty()) return false;
+        SuSyAttachmentBehaviour behavior = SuSyAttachmentBehaviour.getAttachmentBehaviour(stack);
+        return behavior != null && behavior.fitsSlot(slot);
+    }
+
     private static boolean isValidGun(ItemStack gun, Item expectedItem, int expectedMeta,
                                       SuSyGunBehavior expectedBehavior) {
         if (gun == null || gun.isEmpty()) {
@@ -819,96 +505,5 @@ public final class SuSyAttachmentUI {
             return false;
         }
         return expectedBehavior == null || currentBehavior == expectedBehavior;
-    }
-
-    private static final class SlotInventory implements IItemHandlerModifiable {
-
-        private final Supplier<ItemStack> gunSupplier;
-        private final Predicate<ItemStack> gunValidator;
-        private final Set<AttachmentSlot> changeable;
-        private final BiPredicate<AttachmentSlot, ItemStack> filter;
-
-        private SlotInventory(Supplier<ItemStack> gunSupplier, Predicate<ItemStack> gunValidator,
-                              Set<AttachmentSlot> changeable, BiPredicate<AttachmentSlot, ItemStack> filter) {
-            this.gunSupplier = gunSupplier;
-            this.gunValidator = gunValidator;
-            this.changeable = changeable;
-            this.filter = filter;
-        }
-
-        @Override
-        public int getSlots() {
-            return AttachmentSlot.values().length;
-        }
-
-        @Override
-        public @NotNull ItemStack getStackInSlot(int slot) {
-            ItemStack gun = gunSupplier.get();
-            if (!gunValidator.test(gun)) return ItemStack.EMPTY;
-            ItemStack mounted = SuSyAttachmentData.getAttachment(gun, slotAt(slot));
-            return mounted == null ? ItemStack.EMPTY : mounted;
-        }
-
-        @Override
-        public @NotNull ItemStack insertItem(int slot, @NotNull ItemStack stack, boolean simulate) {
-            ItemStack gun = gunSupplier.get();
-            if (!gunValidator.test(gun) || stack.isEmpty() || !isItemValid(slot, stack) ||
-                    !getStackInSlot(slot).isEmpty()) {
-                return stack;
-            }
-            if (!simulate) {
-                SuSyAttachmentData.putAttachment(gun, slotAt(slot), stack);
-            }
-            ItemStack remaining = stack.copy();
-            remaining.shrink(1);
-            return remaining;
-        }
-
-        @Override
-        public @NotNull ItemStack extractItem(int slot, int amount, boolean simulate) {
-            ItemStack gun = gunSupplier.get();
-            if (!gunValidator.test(gun) || amount <= 0 || !changeable.contains(slotAt(slot))) {
-                return ItemStack.EMPTY;
-            }
-            ItemStack mounted = getStackInSlot(slot);
-            if (mounted.isEmpty()) return ItemStack.EMPTY;
-            if (!simulate) {
-                SuSyAttachmentData.removeAttachment(gun, slotAt(slot));
-            }
-            return mounted;
-        }
-
-        @Override
-        public int getSlotLimit(int slot) {
-            return 1;
-        }
-
-        @Override
-        public boolean isItemValid(int slot, @NotNull ItemStack stack) {
-            return filter.test(slotAt(slot), stack);
-        }
-
-        @Override
-        public void setStackInSlot(int slot, @NotNull ItemStack stack) {
-            ItemStack gun = gunSupplier.get();
-            if (!gunValidator.test(gun)) return;
-            AttachmentSlot attachmentSlot = slotAt(slot);
-            if (!changeable.contains(attachmentSlot)) return;
-            if (stack.isEmpty()) {
-                SuSyAttachmentData.removeAttachment(gun, attachmentSlot);
-            } else if (filter.test(attachmentSlot, stack)) {
-                SuSyAttachmentData.putAttachment(gun, attachmentSlot, stack);
-            }
-        }
-
-        private static boolean accepts(AttachmentSlot slot, ItemStack stack) {
-            if (stack == null || stack.isEmpty()) return false;
-            SuSyAttachmentBehaviour behavior = SuSyAttachmentBehaviour.getAttachmentBehaviour(stack);
-            return behavior != null && behavior.fitsSlot(slot);
-        }
-
-        private static AttachmentSlot slotAt(int index) {
-            return AttachmentSlot.values()[index];
-        }
     }
 }

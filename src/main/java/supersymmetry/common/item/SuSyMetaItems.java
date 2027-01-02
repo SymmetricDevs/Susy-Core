@@ -397,7 +397,8 @@ public class SuSyMetaItems {
         ADVANCED_SMG = metaItem.addItem(115, "advanced_smg").setMaxStackSize(1)
                 .addComponents(gun(400, 4, 7f, 2, CALIBER_11x24).aimTime(5)
                         .modes(FULL_AUTO, SEMI_AUTO, BURST).magazine(30, 50, 65).burst(3, 2)
-                        .setPenetration(8).setRecoil(0.06f).attachments(AttachmentSlot.MUZZLE, AttachmentSlot.TOP, AttachmentSlot.STOCK).build());
+                        .setPenetration(8).setRecoil(0.06f)
+                        .attachments(AttachmentSlot.MUZZLE, AttachmentSlot.TOP, AttachmentSlot.STOCK).build());
         BASIC_ASSAULT_RIFLE = metaItem.addItem(116, "basic_assault_rifle").setMaxStackSize(1)
                 .addComponents(gun(700, 3, 9f, 2, CALIBER_5_5x45)
                         .modes(FULL_AUTO, SEMI_AUTO).setRecoil(0.15f).magazine(20, 50, 65).aimTime(7)
@@ -484,12 +485,17 @@ public class SuSyMetaItems {
         BELT_200 = metaItem.addItem(206, "belt_200").setMaxStackSize(1)
                 .addComponents(new GunMagazineBehavior(200, 1.0));
         // 207-214: reserved for bigger belts
-        PAPER_CARTRIDGE = metaItem.addItem(215, "paper_cartridge");
-        GUNPOWDER_CARTRIDGE = metaItem.addItem(216, "gunpowder_cartridge").addComponents(new BulletTooltipBehavior());
-        STRIPPER_CLIP = metaItem.addItem(217, "stripper_clip").addComponents(new BulletTooltipBehavior())
+        PAPER_CARTRIDGE = metaItem.addItem(215, "paper_cartridge")
+                .addComponents(BulletTooltipBehavior.paperCartridge());
+        GUNPOWDER_CARTRIDGE = metaItem.addItem(216, "gunpowder_cartridge")
+                .addComponents(BulletTooltipBehavior.gunpowderCartridge());
+        STRIPPER_CLIP = metaItem.addItem(217, "stripper_clip")
+                .addComponents(BulletTooltipBehavior.stripperClip())
                 .setMaxStackSize(4);
-        SHOTGUN_SHELL = metaItem.addItem(218, "shotgun_shell").addComponents(new BulletTooltipBehavior());
-        BASIC_CARTRIDGE = metaItem.addItem(219, "basic_cartridge").addComponents(new BulletTooltipBehavior());
+        SHOTGUN_SHELL = metaItem.addItem(218, "shotgun_shell")
+                .addComponents(BulletTooltipBehavior.shotgunShell());
+        BASIC_CARTRIDGE = metaItem.addItem(219, "basic_cartridge")
+                .addComponents(BulletTooltipBehavior.metallicCartridge());
         GRENADE_40MM = metaItem.addItem(220, "grenade_40mm").setMaxStackSize(16)
                 .addComponents(new TooltipBehavior(lines -> lines.add(I18n.format("susy.gun.tooltip.grenade_40mm"))));
 

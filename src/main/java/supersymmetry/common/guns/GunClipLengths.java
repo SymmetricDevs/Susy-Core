@@ -29,6 +29,10 @@ import supersymmetry.Supersymmetry;
  */
 public final class GunClipLengths {
 
+    public static final String FIRE = "fire";
+    public static final String RELOAD = "reload";
+    public static final String EQUIP = "equip";
+
     private static final String RESOURCE_ROOT = "/assets/" + Supersymmetry.MODID + "/guns/animations/";
     private static final String RESOURCE_SUFFIX = ".animation.json";
 

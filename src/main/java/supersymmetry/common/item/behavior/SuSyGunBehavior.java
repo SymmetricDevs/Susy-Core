@@ -37,7 +37,6 @@ import supersymmetry.api.guns.attachment.AttachmentSlot;
 import supersymmetry.api.guns.attachment.AttachmentStats;
 import supersymmetry.api.input.SuSyKeyBind;
 import supersymmetry.api.util.SuSyBulletDamageSource;
-import supersymmetry.client.renderer.gun.GunAnimation;
 import supersymmetry.client.renderer.particles.SusyParticleFlame;
 import supersymmetry.common.guns.GunClipLengths;
 import supersymmetry.common.guns.bullettypes.ExplosiveBullet;
@@ -182,12 +181,20 @@ public class SuSyGunBehavior implements IItemBehaviour, IItemDurabilityManager, 
     }
 
     public int getBaseReloadTicks(ItemStack stack) {
-        float clipLength = GunClipLengths.of(stack, GunAnimation.GunAnimationNames.RELOAD);
+        float clipLength = GunClipLengths.of(stack, GunClipLengths.RELOAD);
         return clipLength > 0f ? (int) Math.ceil(clipLength) : reloadTicks;
     }
 
     public boolean supportsAttachment(AttachmentSlot slot) {
         return attachmentSlots.contains(slot);
+    }
+
+    public Set<AttachmentMountType> getAllowedMountTypes(AttachmentSlot slot) {
+        if (slot == null || !attachmentSlots.contains(slot)) {
+            return Collections.emptySet();
+        }
+        Set<AttachmentMountType> allowed = slotMountTypes.get(slot);
+        return allowed != null ? allowed : AttachmentMountType.defaultsFor(slot);
     }
 
     public boolean supportsAttachment(AttachmentSlot slot, ItemStack attachment) {
@@ -198,11 +205,7 @@ public class SuSyGunBehavior implements IItemBehaviour, IItemDurabilityManager, 
         if (behavior == null || !behavior.fitsSlot(slot)) {
             return false;
         }
-        Set<AttachmentMountType> allowedMounts = slotMountTypes.get(slot);
-        if (allowedMounts == null) {
-            allowedMounts = AttachmentMountType.defaultsFor(slot);
-        }
-        return allowedMounts.contains(behavior.getMountType());
+        return getAllowedMountTypes(slot).contains(behavior.getMountType());
     }
 
     @Nullable public ItemStack getMountedAttachment(ItemStack gun, AttachmentSlot slot) {

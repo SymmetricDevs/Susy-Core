@@ -22,6 +22,7 @@ import com.google.gson.JsonParser;
 
 import software.bernie.geckolib3.geo.render.built.GeoBone;
 import software.bernie.geckolib3.geo.render.built.GeoModel;
+import supersymmetry.common.guns.GunClipLengths;
 
 /**
  * custom reader for geckolib animation files, since the default animation controller doesn't work
@@ -642,9 +643,9 @@ public final class GunAnimation {
 
     public static final class GunAnimationNames {
 
-        public static final String FIRE = "fire";
-        public static final String RELOAD = "reload";
-        public static final String EQUIP = "equip";
+        public static final String FIRE = GunClipLengths.FIRE;
+        public static final String RELOAD = GunClipLengths.RELOAD;
+        public static final String EQUIP = GunClipLengths.EQUIP;
 
         private GunAnimationNames() {}
     }

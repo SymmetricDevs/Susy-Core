@@ -17,7 +17,6 @@ import net.minecraftforge.fml.common.gameevent.TickEvent;
 import dev.tianmi.sussypatches.api.mui2.factory.MetaItemGuiFactory;
 import gregtech.api.GregTechAPI;
 import supersymmetry.Supersymmetry;
-import supersymmetry.client.renderer.gun.GunAnimation;
 import supersymmetry.common.guns.GunClipLengths;
 import supersymmetry.common.item.SuSyMetaItems;
 import supersymmetry.common.item.behavior.GunFireMode;
@@ -305,7 +304,7 @@ public final class GunServerHandler {
     }
 
     private static void startEquip(EntityPlayerMP player, GunState state, ItemStack stack) {
-        float length = GunClipLengths.of(stack, GunAnimation.GunAnimationNames.EQUIP);
+        float length = GunClipLengths.of(stack, GunClipLengths.EQUIP);
         if (length <= 0f) {
             return;
         }
@@ -313,7 +312,7 @@ public final class GunServerHandler {
         state.burstLeft = 0;
         state.fireRequested = false;
         state.equipEnd = player.world.getTotalWorldTime() + (long) Math.ceil(length);
-        sendAnimation(player, GunAnimation.GunAnimationNames.EQUIP, true);
+        sendAnimation(player, GunClipLengths.EQUIP, true);
     }
 
     private static void startReload(EntityPlayerMP player, GunState state, SuSyGunBehavior gun, ItemStack stack) {
@@ -322,7 +321,7 @@ public final class GunServerHandler {
             return;
         }
 
-        float length = GunClipLengths.of(stack, GunAnimation.GunAnimationNames.RELOAD);
+        float length = GunClipLengths.of(stack, GunClipLengths.RELOAD);
         // guns without a reload animation fall back to the set reloadTicks
         long baseDuration = length > 0f ? (long) Math.ceil(length) : gun.getReloadTicks();
         long duration = baseDuration <= 0 ? 0 : Math.max(1L, Math.round(baseDuration));
@@ -336,7 +335,7 @@ public final class GunServerHandler {
         state.fireRequested = false;
         state.reloadEnd = player.world.getTotalWorldTime() + duration;
         if (length > 0f) {
-            sendAnimation(player, GunAnimation.GunAnimationNames.RELOAD, true, incomingMagazineSize(gun, mag));
+            sendAnimation(player, GunClipLengths.RELOAD, true, incomingMagazineSize(gun, mag));
         }
     }
 
@@ -348,7 +347,7 @@ public final class GunServerHandler {
 
     private static void startUnload(EntityPlayerMP player, GunState state, SuSyGunBehavior gun, ItemStack stack) {
         // FIXME: real unload animations
-        float length = GunClipLengths.of(stack, GunAnimation.GunAnimationNames.RELOAD);
+        float length = GunClipLengths.of(stack, GunClipLengths.RELOAD);
         long baseDuration = length > 0f ? (long) Math.ceil(length) / 2 : gun.getReloadTicks() / 2;
         float reloadMult = SuSyAttachmentData.getModifiers(stack, false, gun).getEquipTimeMultiplier();
         long duration = baseDuration <= 0 ? 0 : Math.max(1L, Math.round(baseDuration * reloadMult));
@@ -371,7 +370,7 @@ public final class GunServerHandler {
     }
 
     private static void stopReloadAnimation(EntityPlayerMP player) {
-        sendAnimation(player, GunAnimation.GunAnimationNames.RELOAD, false);
+        sendAnimation(player, GunClipLengths.RELOAD, false);
     }
 
     private static int slotOf(EntityPlayerMP player, EnumHand hand) {

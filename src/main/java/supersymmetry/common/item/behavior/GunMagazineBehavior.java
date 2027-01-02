@@ -3,21 +3,31 @@ package supersymmetry.common.item.behavior;
 import static supersymmetry.common.item.SuSyMetaItems.*;
 import static supersymmetry.common.item.behavior.SuSyGunBehavior.*;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 
 import net.minecraft.client.resources.I18n;
+import net.minecraft.creativetab.CreativeTabs;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.util.NonNullList;
 
 import org.jetbrains.annotations.Nullable;
 
 import gregtech.api.items.metaitem.MetaItem;
 import gregtech.api.items.metaitem.stats.IItemBehaviour;
 import gregtech.api.items.metaitem.stats.IItemDurabilityManager;
+import gregtech.api.items.metaitem.stats.ISubItemHandler;
 import lombok.Getter;
+import supersymmetry.api.guns.SuSyAmmoType;
+import supersymmetry.common.item.SuSyMetaItems;
 
-public class GunMagazineBehavior implements IItemBehaviour, IItemDurabilityManager {
+public class GunMagazineBehavior implements IItemBehaviour, IItemDurabilityManager, ISubItemHandler {
 
     @Getter
     private final int maxCapacity;
@@ -30,25 +40,24 @@ public class GunMagazineBehavior implements IItemBehaviour, IItemDurabilityManag
 
     @Override
     public void addInformation(ItemStack itemStack, List<String> lines) {
-        if (itemStack.hasTagCompound()) {
-            NBTTagCompound tag = itemStack.getTagCompound();
-
-            if (!tag.hasKey(NBT_AMMO) || tag.getInteger(NBT_AMMO) == 0) {
-                lines.add(I18n.format("susy.gun.tooltip.empty"));
-            } else {
-
-                if (tag.hasKey(NBT_AMMO_TYPE)) {
-                    String ammoType = tag.getString(NBT_AMMO_TYPE);
-                    lines.add(I18n.format("susy.gun.tooltip.magazine.bullet_type",
-                            I18n.format("susy.ammo_type." + ammoType)));
-                }
-                if (tag.hasKey(NBT_CALIBER)) {
-                    String caliber = tag.getString(NBT_CALIBER);
-                    lines.add(I18n.format("susy.gun.tooltip.magazine.caliber", I18n.format("susy.caliber." + caliber)));
-                }
-                lines.add(tag.getInteger(NBT_AMMO) + "/" + this.maxCapacity);
+        if (!itemStack.hasTagCompound()) {
+            lines.add(I18n.format("susy.gun.tooltip.empty"));
+            return;
+        }
+        NBTTagCompound tag = itemStack.getTagCompound();
+        if (tag == null || !tag.hasKey(NBT_AMMO) || tag.getInteger(NBT_AMMO) == 0) {
+            lines.add(I18n.format("susy.gun.tooltip.empty"));
+        } else {
+            if (tag.hasKey(NBT_AMMO_TYPE)) {
+                String ammoType = tag.getString(NBT_AMMO_TYPE);
+                lines.add(I18n.format("susy.gun.tooltip.magazine.bullet_type",
+                        I18n.format("susy.ammo_type." + ammoType)));
             }
-
+            if (tag.hasKey(NBT_CALIBER)) {
+                String caliber = tag.getString(NBT_CALIBER);
+                lines.add(I18n.format("susy.gun.tooltip.magazine.caliber", I18n.format("susy.caliber." + caliber)));
+            }
+            lines.add(tag.getInteger(NBT_AMMO) + "/" + this.maxCapacity);
         }
     }
 
@@ -143,6 +152,135 @@ public class GunMagazineBehavior implements IItemBehaviour, IItemDurabilityManag
 
     // "magazines" below this capacity will be magazines, ones above will be belts
     public static final int MIN_BELT_SIZE = 101;
+
+    public static boolean fitsGun(int capacity, @Nullable SuSyGunBehavior gun) {
+        if (gun == null || capacity <= 0) {
+            return false;
+        }
+        GunReloadMode mode = gun.getReloadMode();
+        if (mode == GunReloadMode.INTEGRAL_MAGAZINE || mode == GunReloadMode.STRIPPER_CLIP) {
+            return false;
+        }
+        if (capacity < gun.getMinMagazineSize() || capacity > gun.getMaxMagazineSize()) {
+            return false;
+        }
+        return mode == GunReloadMode.BELT ? capacity > MIN_BELT_SIZE : capacity <= MIN_BELT_SIZE;
+    }
+
+    public static String computeMagazineSubType(ItemStack itemStack) {
+        if (itemStack == null || itemStack.isEmpty() || !itemStack.hasTagCompound()) {
+            return "";
+        }
+        NBTTagCompound tag = itemStack.getTagCompound();
+        if (tag == null || !tag.hasKey(NBT_AMMO) || tag.getInteger(NBT_AMMO) <= 0 ||
+                !tag.hasKey(NBT_CALIBER) || tag.getString(NBT_CALIBER).isEmpty()) {
+            return "";
+        }
+        String caliber = tag.getString(NBT_CALIBER);
+        String ammoType = tag.hasKey(NBT_AMMO_TYPE) && !tag.getString(NBT_AMMO_TYPE).isEmpty() ?
+                tag.getString(NBT_AMMO_TYPE) : FULL_METAL_JACKET.name;
+        return caliber + ":" + ammoType;
+    }
+
+    public static ItemStack createFilledMagazine(ItemStack baseStack, int capacity, String caliber, String ammoType) {
+        ItemStack filled = baseStack.copy();
+        filled.setCount(1);
+        NBTTagCompound tag = getOrCreateTag(filled);
+        tag.setInteger(NBT_AMMO, capacity);
+        tag.setString(NBT_CALIBER, caliber);
+        tag.setString(NBT_AMMO_TYPE, ammoType);
+        return filled;
+    }
+
+    public static List<SuSyAmmoType> ammoTypesForCaliber(String caliber) {
+        return CALIBER_18_SHOTGUN.equals(caliber) ?
+                BulletTooltipBehavior.shotgunOrderedAmmoTypes() : BulletTooltipBehavior.metallicAmmoTypes();
+    }
+
+    public static List<ItemStack> getCompatibleFeedStacks(@Nullable SuSyGunBehavior gun) {
+        if (gun == null || gun.getReloadMode() == GunReloadMode.INTEGRAL_MAGAZINE) {
+            return Collections.emptyList();
+        }
+        if (gun.getReloadMode() == GunReloadMode.STRIPPER_CLIP) {
+            if (STRIPPER_CLIP == null) {
+                return Collections.emptyList();
+            }
+            ItemStack clip = STRIPPER_CLIP.getStackForm();
+            getOrCreateTag(clip).setString(NBT_CALIBER, gun.getCaliber());
+            return Collections.singletonList(clip);
+        }
+        MetaItem<?> metaItem = SuSyMetaItems.getMetaItem();
+        if (metaItem == null) {
+            return Collections.emptyList();
+        }
+        List<MetaItem<?>.MetaValueItem> matchingMags = new ArrayList<>();
+        for (MetaItem<?>.MetaValueItem valueItem : metaItem.getAllItems()) {
+            GunMagazineBehavior magBehavior = findMagBehavior(valueItem);
+            if (magBehavior != null && fitsGun(magBehavior.getMaxCapacity(), gun)) {
+                matchingMags.add(valueItem);
+            }
+        }
+        if (matchingMags.isEmpty()) {
+            return Collections.emptyList();
+        }
+        matchingMags
+                .sort(Comparator.<MetaItem<?>.MetaValueItem>comparingInt(item -> findMagBehavior(item).getMaxCapacity())
+                        .thenComparingInt(item -> item.metaValue));
+
+        String caliber = gun.getCaliber();
+        List<SuSyAmmoType> ammoTypes = ammoTypesForCaliber(caliber);
+        List<ItemStack> result = new ArrayList<>(matchingMags.size() * ammoTypes.size());
+        for (SuSyAmmoType ammoType : ammoTypes) {
+            for (MetaItem<?>.MetaValueItem valueItem : matchingMags) {
+                GunMagazineBehavior magBehavior = findMagBehavior(valueItem);
+                result.add(createFilledMagazine(valueItem.getStackForm(), magBehavior.getMaxCapacity(), caliber,
+                        ammoType.name));
+            }
+        }
+        return result;
+    }
+
+    @Nullable private static GunMagazineBehavior findMagBehavior(MetaItem<?>.MetaValueItem valueItem) {
+        for (IItemBehaviour behaviour : valueItem.getBehaviours()) {
+            if (behaviour instanceof GunMagazineBehavior mag) {
+                return mag;
+            }
+        }
+        return null;
+    }
+
+    @Override
+    public String getItemSubType(ItemStack itemStack) {
+        return computeMagazineSubType(itemStack);
+    }
+
+    @Override
+    public void getSubItems(ItemStack itemStack, CreativeTabs creativeTab, NonNullList<ItemStack> subItems) {
+        subItems.add(itemStack.copy());
+        for (String caliber : collectCompatibleCalibers(this.maxCapacity)) {
+            for (SuSyAmmoType ammoType : ammoTypesForCaliber(caliber)) {
+                subItems.add(createFilledMagazine(itemStack, this.maxCapacity, caliber, ammoType.name));
+            }
+        }
+    }
+
+    private static Set<String> collectCompatibleCalibers(int capacity) {
+        Set<String> result = new LinkedHashSet<>();
+        MetaItem<?> metaItem = SuSyMetaItems.getMetaItem();
+        if (metaItem == null) {
+            return result;
+        }
+        List<MetaItem<?>.MetaValueItem> items = new ArrayList<>(metaItem.getAllItems());
+        items.sort(Comparator.comparingInt(item -> item.metaValue));
+        for (MetaItem<?>.MetaValueItem valueItem : items) {
+            for (IItemBehaviour behaviour : valueItem.getBehaviours()) {
+                if (behaviour instanceof SuSyGunBehavior gun && fitsGun(capacity, gun)) {
+                    result.add(gun.getCaliber());
+                }
+            }
+        }
+        return result;
+    }
 
     @Nullable public static ItemStack getMagFromSize(int size) {
         if (size == 5) return MAGAZINE_5.getStackForm();
