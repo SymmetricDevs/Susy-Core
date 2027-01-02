@@ -23,7 +23,8 @@
 						"muzzle": [0, 1.8375, 17.4],
 						"attach_muzzle": [0, 1.8375, 17.4],
 						"attach_optics": [0, 3.4375, -1.6],
-						"attach_underside": [0, 0.3375, 6.4]
+						"attach_underside": [0, 0.3375, 6.4],
+						"attach_stock": [0, 1.1375, -7.45]
 					}
 				},
 				{

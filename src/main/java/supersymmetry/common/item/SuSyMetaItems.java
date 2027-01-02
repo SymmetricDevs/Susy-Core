@@ -8,6 +8,7 @@ import static supersymmetry.common.metatileentities.storage.MetaTileEntityLocked
 
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.Objects;
 
 import net.minecraft.client.resources.I18n;
 import net.minecraft.item.EnumDyeColor;
